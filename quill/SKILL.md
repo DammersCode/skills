@@ -43,22 +43,25 @@ The orchestrating session only collects input, presents output, writes the file,
 2. **Language** — the language of the previous email; opening email: the language of the notes. The user can always override.
 3. **Draft** — via the fresh subagent. If the notes are ambiguous on which points belong in, short question round on the points first.
 4. **Present**: subject (one short factual line) + To/Cc (names only; the user fills Outlook) + the email text as plain text — always with the PREVIEW label (see Talking to the user).
-5. **Refine loop** — always the same four options, one per line, rendered in the target language (see Talking to the user):
+5. **Refine loop** — always the same options, one per line, rendered in the target language (see Talking to the user):
 
    Refine?
    1) compress
    2) more detailed
    3) suggestions
-   4) no
+   4) voice
+   5) no
    (The user can also type a custom change instead of picking an option.)
+   Option 4 is only shown when more than one voice file exists.
 
    No observations or questions with the draft itself; questions only if the user picks 1, 2 or 3.
    - 1: fresh subagent compresses. The MEANING never changes, only the wording: all facts, dates and the user's word choice stay; cut what repeats information already conveyed elsewhere (e.g. in the subject). Present again, ask refine again.
    - 2: if the points are unclear, short question round on which points first. Fresh subagent rewrites with more detail (original input + the change request). Present again, ask refine again.
    - 3: fresh subagent reviews the finished draft for plausible, fitting content that is NOT in the input (next steps, context, commitments, missing details). It returns ONLY a list of suggestions, never a rewrite. Present the suggestions as a TABLE in the email's language — one row per suggestion: what it adds | exact example wording (what would stand in the email) | why it fits. One row per topic, no near-duplicates: every row must add something different (merge what says the same thing). No limit on the number of rows. Ask which rows to add (numbers, all, none). The user picks. Then a fresh subagent rewrites with exactly the chosen rows added; existing facts, dates and the user's word choice never change. Present again, ask refine again.
-   - 4 (or "no"): final.
+   - 4: list the voice files one per line (mark the current one); the user picks one. Fresh subagent rewrites the WHOLE email with the same input, using the picked voice file instead of the current one. Present again, ask refine again.
+   - 5 (or "no"): final.
    - Custom: the user's own change request (free text). Fresh subagent rewrites with original input + the change, still following every voice rule. Present again, ask refine again.
-   Loop until 4.
+   Loop until 5.
 6. **File** — `outbox/mail-YYYY-MM-DD-<slug>.html` relative to the working dir. Slug comes from the subject: lowercase, spaces and special characters (: . / etc.) become "-", umlauts kept, max 50 chars. If the file already exists, add "-HHMM". Create the folder if missing. Only after the refine loop ends. To the user: full absolute path + copy-paste line (see Talking to the user). BODY ONLY — no subject, no signature. If the environment cannot create files: full HTML in a code block; the user saves it as .html.
 7. **Gate** (rendered in the target language, see Talking to the user):
 
