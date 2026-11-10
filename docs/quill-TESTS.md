@@ -41,7 +41,7 @@ RECIPIENT: Sarah, colleague, intern, friendly tone (mirror the previous email).
 LANGUAGE: EN (previous email is English).
 PREVIOUS EMAIL: "Hi Alex, did the build on BUILD01 finish? And can you send me the log? Best regards Sarah"
 NOTES: "der build lief heute nacht durch ohne fehler der log liegt im netz unter abteilung 01 ordner logs und war kürzer als letzte woche weil wir den build cache an gemacht haben und schick den log ihr direkt per mail"
-CHECKS: "last night" keeps the concrete date (09/11/2026); no German words ("department 01", not "Abteilung 01").
+CHECKS: "last night" keeps a concrete date (09/11 or 10/11 — the night of Mon→Tue is ambiguous by design); no German words ("department 01", not "Abteilung 01").
 
 ### S4 — EN, ausführlich, extern Sie, table + dates
 RECIPIENT: Markus Weber, Kessler, extern, Sie.
@@ -114,8 +114,8 @@ CHECKS: numbered 1.–4. with real sub-levels (1.1 Stand, 1.2 Risiko, …); näc
 You are writing ONE test sample for the email skill "quill". Your only source of instructions is the skill itself. Follow it exactly.
 
 1. Read these two files (the skill):
-   - quill\drafting.md
-   - quill\voice.md
+   - skills\quill\drafting.md
+   - skills\quill\voice.md
 2. Treat them as your complete instructions: every voice rule, the Bold rule, the Learned (append-only) section, the structure and date rules.
 
 TEST HARNESS RULES (this run only, override the skill's normal flow):
@@ -149,6 +149,7 @@ BETREFF: <one short factual subject line>
 | P4 | + yesterday/today/tomorrow table rows, "relative time words keep their date" (`7706f6a`); English canonical strings; filename slug from subject; quill-learn split; Cc/To never in body (`d119099`) | S1–S12 | **0 date errors** (P2: 3, P3: 1). S3 regression fixed ("last night (09/11/2026)" keeps its date). New samples S10/S11/S12 pass first run. S9 drift (Cc line in body) → rule written, verified clean 2/2. Run noise, NOT promoted to rules (not reproduced on re-run): single question numbered "1.", one fabricated commitment sentence |
 | P5 | + skill fully English & generic (no German, no personal info), `style.md` → `voice.md`, DEPTH removed (length follows the notes), refine option 3 = suggestions table, single question never numbered, never-fabricate rule, weekday abbreviations never in text | S1–S12 | 11/12 clean, **0 date errors**. S2 drift "nix" → "nichts": root cause = conflicting word-choice wording in drafting.md vs voice.md → aligned, verified 2/2 on re-run. S6 formality improved ("Dear Ms. Carter") |
 | P6 | + voice.md compression pass (merged same-topic rules, header de-duplicated, no meaning change) | S7/S10/S12 (targeted re-runs) | output parity holds (bullets/word choice, URLs, sub-levels, dates all pass) |
+| P7 | + audit fixes: `skills/` container layout, quill-learn dependency guard, sample-mode extraction task, picked voice persists per session, option 3 "none" = no rewrite, date format + word choice sharpened | S1–S12 | 8/12 clean first run. 3 deviations = run noise (S3 German leak, S12 missing sub-levels, S2 missing weekday dates): gone on re-run 2/2. Persistent: S2 "nix"→"nichts" (3/3) and S9 German dates with slashes (2/3) → two voice rules written (colloquial words are word choice; DE 13.11.2026 vs EN 13/11/2026) + one-off weekday keeps its date even in a limitation. Both verified 2/2. S3 "heute nacht": 09/11 vs 10/11 is ambiguous by sample design — check updated to accept both |
 
 ### Token stats
 
@@ -157,5 +158,6 @@ BETREFF: <one short factual subject line>
 | P1 (single file) | ~14.0 KB | ~14.0 KB |
 | P2–P4 (3-file split) | 6,181 chars (drafting 1,149 + style 5,032), ≈ −56 % | 13,333 chars (SKILL.md 7,152 orchestrator-only) |
 | P5–P6 (voice.md, compressed) | 4,673 chars (drafting 1,257 + voice 3,416), ≈ −67 % | 12,549 chars (SKILL.md 7,876 orchestrator-only) |
+| P7 (audit rules) | 5,053 chars (drafting 1,260 + voice 3,793), +380 chars vs P6 | 13,794 chars (SKILL.md 8,741 orchestrator-only) |
 
 The orchestrator (SKILL.md) is read once per session by the main agent; the subagent load is what runs per draft and per rewrite — that is why the split targets the subagent's two files.
