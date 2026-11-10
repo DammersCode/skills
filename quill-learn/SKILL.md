@@ -14,7 +14,7 @@ The user starts it explicitly ("calibrate", "learn mode", or asks to change/exte
 - **Round mode** — the loop below: a fresh subagent drafts a sample, the user scores it, the corrections are learned.
 - **Sample mode** — the user gives his own emails (2-4) or a style description directly; the skill derives the voice rules from them, no scoring rounds.
 
-Also ask which voice to work on: the default (`voice.md`), one of the existing `voice-<name>.md` files, or a NEW voice (new `voice-<name>.md` copied from the default; all learning goes into the copy, the default stays untouched).
+Also ask which voice to work on: the default (`voice.md`), one of the existing `voice-<name>.md` files, or a NEW voice. For a new voice ask once more: start FROM THE DEFAULT (copy `voice.md` to `voice-<name>.md`) or COMPLETELY FROM SCRATCH (new `voice-<name>.md` with only the header and the empty Learned section — the voice grows purely from the samples or rounds). All learning goes into the new file; the default stays untouched.
 
 ## Sample mode
 
