@@ -7,7 +7,7 @@ description: Write finished, send-ready emails in the user's voice from raw note
 
 Turn raw input into a finished email in the user's voice. Delivery: HTML file, copy-paste ready for the new Outlook.
 
-Voice: `voice.md` next to this file — read it before drafting. Single source of truth for voice, openers, closers, formatting. Ships as a calibrated DEFAULT voice; full calibration (scoring rounds, or replacing sections from the user's own emails) is the separate skill quill-learn.
+Voices: `voice.md` next to this file is the DEFAULT voice; additional voices are `voice-<name>.md` in the same folder. If more than one voice file exists, ask the user which one to use (options one per line, default: `voice.md`) and use that file for this email. The selected voice file is the single source of truth for voice, openers, closers, formatting. Full calibration (round mode, sample mode) is the separate skill quill-learn.
 
 ## Input
 
@@ -29,7 +29,7 @@ If only parts are missing, ask for those parts only, in the same style. Never re
 ## Drafting
 
 Never draft in the session that collected the input — the conversation would leak into the voice. Dispatch a fresh subagent:
-- It reads only `drafting.md` + `voice.md` (not the rest of this file).
+- It reads only `drafting.md` + the selected voice file (default `voice.md`; not the rest of this file).
 - It receives: recipient + formality, language, previous email, notes, current date + the date table.
 - It returns: subject + body (plain text).
 
@@ -108,4 +108,4 @@ Template:
 
 ## Learning
 
-Every user correction is a voice rule: append it to voice.md at once (rule + example), so the next email already knows it. voice.md only grows; nothing is deleted without the user's word. Full calibration (scoring rounds, seeding a fresh voice.md) is the separate skill **quill-learn** ("calibrate", "learn mode").
+Every user correction is a voice rule: append it to the selected voice file at once (rule + example), so the next email already knows it. The file only grows; nothing is deleted without the user's word. Full calibration (round mode, sample mode) is the separate skill **quill-learn** ("calibrate", "learn mode").
