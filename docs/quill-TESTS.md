@@ -151,6 +151,7 @@ BETREFF: <one short factual subject line>
 | P6 | + voice.md compression pass (merged same-topic rules, header de-duplicated, no meaning change) | S7/S10/S12 (targeted re-runs) | output parity holds (bullets/word choice, URLs, sub-levels, dates all pass) |
 | P7 | + audit fixes: `skills/` container layout, quill-learn dependency guard, sample-mode extraction task, picked voice persists per session, option 3 "none" = no rewrite, date format + word choice sharpened | S1–S12 | 8/12 clean first run. 3 deviations = run noise (S3 German leak, S12 missing sub-levels, S2 missing weekday dates): gone on re-run 2/2. Persistent: S2 "nix"→"nichts" (3/3) and S9 German dates with slashes (2/3) → two voice rules written (colloquial words are word choice; DE 13.11.2026 vs EN 13/11/2026) + one-off weekday keeps its date even in a limitation. Both verified 2/2. S3 "heute nacht": 09/11 vs 10/11 is ambiguous by sample design — check updated to accept both |
 | P8 | voice.md back to the generic default: P7's three clauses removed — they were derived from one user's notes and made the shipped default voice too user-specific | not re-run (deliberate) | Default voice carries no user-specific rules again. The P7 drifts (colloquial normalization, mixed date separators) are expected on the stock default; in real use the user's correction is appended to Learned and holds from then on |
+| P9 | + audit of P8: two of the removed clauses are language rules, not taste, so they return in generic form (no personal vocabulary): date separator, colloquial forms = wording not artifacts (English example "gonna"), semicolon only where the user wrote one; drafting audit pass: "never swap a real word for a synonym or a more standard form" | S2, S9 | date separator **3/3 clean** (was 1/3 without the rule) → fixed. Colloquial: 0/2 with a principle-only wording, **3/5 with the English example** → better but run-dependent. Residual risk is covered by the refine correction → Learned. No user-specific words in the shipped files |
 
 ### Token stats
 
@@ -161,5 +162,6 @@ BETREFF: <one short factual subject line>
 | P5–P6 (voice.md, compressed) | 4,673 chars (drafting 1,257 + voice 3,416), ≈ −67 % | 12,549 chars (SKILL.md 7,876 orchestrator-only) |
 | P7 (audit rules) | 5,053 chars (drafting 1,260 + voice 3,793), +380 chars vs P6 | 13,794 chars (SKILL.md 8,741 orchestrator-only) |
 | P8 (default voice restored) | 4,662 chars (drafting 1,260 + voice 3,402), −391 chars vs P7 | 13,403 chars (SKILL.md 8,741 orchestrator-only) |
+| P9 (generic language rules) | 5,015 chars (drafting 1,300 + voice 3,715), +353 chars vs P8 | 13,756 chars (SKILL.md 8,741 orchestrator-only) |
 
 The orchestrator (SKILL.md) is read once per session by the main agent; the subagent load is what runs per draft and per rewrite — that is why the split targets the subagent's two files.
