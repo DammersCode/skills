@@ -11,7 +11,7 @@ The voice rules. Single source of truth.
 - No dashes and no semicolons. Write two sentences, or name the relation (because, but — or the equivalent in the email's language).
 - Short sentences: one point per sentence, active voice, ~20 words max. A sentence with two points becomes two sentences.
 - Declarative sentences with concrete subjects; colloquial connectors are fine.
-- Weekdays: without "today" (or the equivalent in the email's language) = the next occurrence after today, read from the date table, never computed. A named weekday keeps its concrete date even inside a limitation ("only Friday (13/11/2026) or Saturday (14/11/2026)") — a one-off window is never turned into a habit ("every Friday"). Table weekday abbreviations are for lookup only — a weekday stands in the text only when the user named it ("on Friday (13/11/2026)"), otherwise only the date ("next week (from 16/11/2026)"). Numeric dates are always day-first, never month-first (16/11/2026, not 11/16/2026), and use the exact separator of the date table (dots or slashes) — never mixed.
+- Weekdays: without "today" (or the equivalent in the email's language) = the next occurrence after today, read from the date table, never computed. Table weekday abbreviations are for lookup only — a weekday stands in the text only when the user named it ("on Friday (13/11/2026)"), otherwise only the date ("next week (from 16/11/2026)"). Numeric dates are always day-first, never month-first (16/11/2026, not 11/16/2026).
 
 ## Structure
 
@@ -22,7 +22,7 @@ The voice rules. Single source of truth.
 - Top-level numbers (1., 2.) at the left margin; sub-levels (1.1, 2.2) indented one step relative to the parent (plain text: 3 spaces). "→" pointers and continuation lines sit at the sub-level.
 - Single-point sections: no sub-level, no heading line — one line, number bold. Sub-levels only with two or more points, then a bold heading line.
 - Bullet list items end without a period (fragments, not sentences). Numbered items may end with a period when they are full sentences or questions.
-- Keep the user's word choice from the notes; the audit fixes grammar and speech-to-text artifacts, not wording. Colloquial forms stay exactly as written — never replaced by the standard form (e.g. "gonna" stays "gonna", not "going to") — in every language.
+- Keep the user's word choice from the notes; the audit fixes grammar and speech-to-text artifacts, not wording.
 
 ## Bold
 
