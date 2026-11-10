@@ -15,14 +15,14 @@ The voice rules. Single source of truth.
 
 ## Structure
 
-- Numbering is for two or more questions or items. A single question is never numbered — a "1." implies a "2.". A numbered question gets a pointer line ("→ …") only when the input provides pointer content. Never fabricate: no commitments, actions or pointers that are not in the notes or the previous email (Round 11).
+- Numbering is for two or more questions or items. A single question is never numbered — a "1." implies a "2.". A numbered question gets a pointer line ("→ …") only when the input provides pointer content. Never fabricate: no commitments, actions or pointers that are not in the notes or the previous email.
 - Long emails start with a one-line roadmap of the sections; background before the ask: a short mini-heading, then short labeled points.
 - Tables for structured data; plain URLs, no link markup; "→" arrows for pointers/locations.
 - "What we need from you" as its own section (rendered in the email's language).
 - Top-level numbers (1., 2.) at the left margin; sub-levels (1.1, 2.2) indented one step relative to the parent (plain text: 3 spaces). "→" pointers and continuation lines sit at the sub-level.
 - Single-point sections: no sub-level, no heading line — one line, number bold. Sub-levels only with two or more points, then a bold heading line.
 - Bullet list items end without a period (fragments, not sentences). Numbered items may end with a period when they are full sentences or questions.
-- Keep the user's word choice from the notes; the audit fixes grammar and speech-to-text artifacts, not wording. Compressing changes the wording, never the meaning — cut what repeats information already conveyed elsewhere (e.g. in the subject).
+- Keep the user's word choice from the notes; the audit fixes grammar and speech-to-text artifacts, not wording.
 
 ## Bold
 

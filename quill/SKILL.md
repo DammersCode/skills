@@ -7,7 +7,7 @@ description: Write finished, send-ready emails in the user's voice from raw note
 
 Turn raw input into a finished email in the user's voice. Delivery: HTML file, copy-paste ready for the new Outlook.
 
-Voices: `voice.md` next to this file is the DEFAULT voice; additional voices are `voice-<name>.md` in the same folder. If more than one voice file exists, ask the user which one to use (options one per line, default: `voice.md`) and use that file for this email. The selected voice file is the single source of truth for voice, openers, closers, formatting. Full calibration (round mode, sample mode) is the separate skill quill-learn.
+Voices: `voice.md` next to this file is the DEFAULT voice; additional voices are `voice-<name>.md` in the same folder. If more than one voice file exists, ask the user which one to use (options one per line, default: `voice.md`). Remember the pick for the rest of the session: every draft, rewrite and Learn append uses that file; refine option 4 replaces it. The selected file is the single source of truth for voice, openers, closers, formatting.
 
 ## Input
 
@@ -24,16 +24,16 @@ The skill is loaded. I need the input:
 2. What should the email say?
 3. Name and relationship (colleague, customer, external, …)
 
-If only parts are missing, ask for those parts only, in the same style. Never re-ask what was given. Voice calibration is the separate skill quill-learn, not part of this flow.
+If only parts are missing, ask for those parts only, in the same style. Never re-ask what was given.
 
 ## Drafting
 
 Never draft in the session that collected the input — the conversation would leak into the voice. Dispatch a fresh subagent:
-- It reads only `drafting.md` + the selected voice file (default `voice.md`; not the rest of this file).
+- It reads only `drafting.md` + the selected voice file (not the rest of this file).
 - It receives: recipient + formality, language, previous email, notes, current date + the date table.
 - It returns: subject + body (plain text).
 
-Date table (you build it, the subagent only reads from it, never computes dates): yesterday, today, tomorrow + the next occurrence of every weekday + end of this month + end of next month, in the language and numeric date format of the email being written (always with the year). Example for Tuesday 10.11.2026, EN email: yesterday 09/11/2026, today 10/11/2026, tomorrow 11/11/2026, Wed 11/11/2026, Thu 12/11/2026, Fri 13/11/2026, Sat 14/11/2026, Sun 15/11/2026, Mon 16/11/2026, Tue 17/11/2026, End of November 30/11/2026, End of December 31/12/2026. Email in another language: the same rows in that language's weekday names and date format.
+Date table (you build it, the subagent only reads from it, never computes dates): yesterday, today, tomorrow + the next occurrence of every weekday + end of this month + end of next month, in the language's weekday names and day-first numeric format (always with the year). Example for Tuesday 10.11.2026, EN email: yesterday 09/11/2026, today 10/11/2026, tomorrow 11/11/2026, Wed 11/11/2026, Thu 12/11/2026, Fri 13/11/2026, Sat 14/11/2026, Sun 15/11/2026, Mon 16/11/2026, Tue 17/11/2026, End of November 30/11/2026, End of December 31/12/2026. Email in another language: the same rows in that language's weekday names and date format.
 Every rewrite gets a fresh subagent: original input + the user's corrections.
 The orchestrating session only collects input, presents output, writes the file, runs the gates.
 
@@ -57,7 +57,7 @@ The orchestrating session only collects input, presents output, writes the file,
    No observations or questions with the draft itself; questions only if the user picks 1, 2 or 3.
    - 1: fresh subagent compresses. The MEANING never changes, only the wording: all facts, dates and the user's word choice stay; cut what repeats information already conveyed elsewhere (e.g. in the subject). Present again, ask refine again.
    - 2: if the points are unclear, short question round on which points first. Fresh subagent rewrites with more detail (original input + the change request). Present again, ask refine again.
-   - 3: fresh subagent reviews the finished draft for plausible, fitting content that is NOT in the input (next steps, context, commitments, missing details). It returns ONLY a list of suggestions, never a rewrite. Present the suggestions as a TABLE in the email's language — one row per suggestion: what it adds | exact example wording (what would stand in the email) | why it fits. One row per topic, no near-duplicates: every row must add something different (merge what says the same thing). No limit on the number of rows. Ask which rows to add (numbers, all, none). The user picks. Then a fresh subagent rewrites with exactly the chosen rows added; existing facts, dates and the user's word choice never change. Present again, ask refine again.
+   - 3: fresh subagent reviews the finished draft for plausible, fitting content that is NOT in the input (next steps, context, commitments, missing details). It returns ONLY a list of suggestions, never a rewrite. Present the suggestions as a TABLE in the email's language — one row per suggestion: what it adds | exact example wording (what would stand in the email) | why it fits. One row per topic, no near-duplicates: every row must add something different (merge what says the same thing). No limit on the number of rows. Ask which rows to add (numbers, all, none). The user picks. "None": no rewrite, ask refine again. Otherwise a fresh subagent rewrites with exactly the chosen rows added; existing facts, dates and the user's word choice never change. Present again, ask refine again.
    - 4: list the voice files one per line (mark the current one); the user picks one. Fresh subagent rewrites the WHOLE email with the same input, using the picked voice file instead of the current one. Present again, ask refine again.
    - 5 (or "no"): final.
    - Custom: the user's own change request (free text). Fresh subagent rewrites with original input + the change, still following every voice rule. Present again, ask refine again.
@@ -88,7 +88,7 @@ Plain, inline-styled HTML that survives browser → Ctrl+A → copy → paste in
 - Inline styles only. No CSS classes, no external stylesheets, no scripts, no colors, no backgrounds, no borders (except table borders).
 - Structure: short paragraphs, numbered sections with sub-levels (1., 1.1), bullet lists, plain URLs, "→" for pointers.
 - Indentation: top-level numbers (1., 2.) at the left margin; sub-levels one step in (extra `margin-left: 20pt`). "→" and continuation lines sit at the sub-level.
-- `<b>` follows the bold rule in voice.md.
+- `<b>` follows the bold rule in the voice file.
 - Tables (structured data): simple `<table>`, `border="1"`, `bordercolor="#999999"`.
 - No signature block (Outlook adds the signature).
 - Paragraphs: `margin: 0 0 10pt 0`. Lists: `margin: 0 0 10pt 0; padding-left: 22pt`.
