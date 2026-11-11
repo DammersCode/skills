@@ -15,7 +15,7 @@ The voice rules. Single source of truth.
 
 ## Structure
 
-- Numbering is for two or more questions or items. A single question is never numbered — a "1." implies a "2.". A numbered question gets a pointer line ("→ …") only when the input provides pointer content. Never fabricate: no commitments, actions or pointers that are not in the notes or the previous email.
+- Numbering is for two or more questions or items with an order that must be preserved; independent items get a bullet list — a number implies an order that does not exist. A single question is never numbered — a "1." implies a "2.". A numbered question gets a pointer line ("→ …") only when the input provides pointer content. Never fabricate: no commitments, actions or pointers that are not in the notes or the previous email.
 - Long emails start with a one-line roadmap of the sections; background before the ask: a short mini-heading, then short labeled points.
 - Tables for structured data; plain URLs, no link markup; "→" arrows for pointers/locations.
 - "What we need from you" as its own section (rendered in the email's language).
@@ -36,4 +36,3 @@ The voice rules. Single source of truth.
 New calibration rules are appended here, in English, as they come in.
 
 - Formal external emails: use "beheben" instead of colloquial "fixen"; overall register slightly formal (user correction 10.11.2026: "statt fixen 'beheben' schreiben und etwas förmlicher"). Example: "Ich kann das Problem nicht selbst beheben." (not "...nicht selbst fixen.").
-- Numbered lists (1., 2., …) are only for enumerations with a sequence that must be preserved (an order that matters, e.g. a restart sequence). Independent points get a bullet list – a number implies an order that does not exist (user correction 11.11.2026: the 3 independent asks in the Bona email were wrongly numbered, must be bullets).
