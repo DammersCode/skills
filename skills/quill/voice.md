@@ -34,3 +34,6 @@ The voice rules. Single source of truth.
 ## Learned (append-only)
 
 New calibration rules are appended here, in English, as they come in.
+
+- Formal external emails: use "beheben" instead of colloquial "fixen"; overall register slightly formal (user correction 10.11.2026: "statt fixen 'beheben' schreiben und etwas förmlicher"). Example: "Ich kann das Problem nicht selbst beheben." (not "...nicht selbst fixen.").
+- Numbered lists (1., 2., …) are only for enumerations with a sequence that must be preserved (an order that matters, e.g. a restart sequence). Independent points get a bullet list – a number implies an order that does not exist (user correction 11.11.2026: the 3 independent asks in the Bona email were wrongly numbered, must be bullets).
