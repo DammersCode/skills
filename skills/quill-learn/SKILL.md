@@ -1,14 +1,14 @@
 ---
 name: quill-learn
-version: 0.0.1
+version: 0.0.2
 description: Calibrate the email voice of the quill skill. Runs scoring rounds or learns from the user's own emails, into quill's voice files. Use when the user says "calibrate" or "learn mode" about email writing, or wants to change or extend the email voice or style.
 ---
 
 # Quill-Learn
 
-Calibrate the voice of the quill skill. The voices live in the quill skill's folder: `voice.md` is the DEFAULT voice; additional voices are `voice-<name>.md`. Edit only the selected voice file — never quill's SKILL.md or drafting.md.
+Calibrate the voice of the quill skill. The voices live in the `quill-voices` directory in the parent of the installed skills dir (e.g. `~/.agents/quill-voices/`), outside the skill folder, so `skills update` cannot overwrite them: `voice.md` is the DEFAULT voice, additional voices are `voice-<name>.md`. If the directory is missing, bootstrap it first by copying every `voice*.md` from the quill skill folder. The `quill-voices` directory is the single source of truth for voices — never create, edit or delete a `voice*.md` file inside the skill folder.
 
-Before starting, locate quill: `quill/SKILL.md` next to this skill's folder (same skills dir), then in the agent's global skills directory (`~/.agents/skills/quill/` or equivalent). If it is not there, stop and say: "quill is not installed. Install it first (`npx skills add DammersCode/skills`, select quill), then start me again." Never create or edit a voice file outside the quill folder.
+Before starting, locate quill: `quill/SKILL.md` next to this skill's folder (same skills dir), then in the agent's global skills directory (`~/.agents/skills/quill/` or equivalent). If it is not there, stop and say: "quill is not installed. Install it first (`npx skills add DammersCode/skills`, select quill), then start me again." Never create or edit a voice file outside the `quill-voices` directory.
 
 ## Starting
 

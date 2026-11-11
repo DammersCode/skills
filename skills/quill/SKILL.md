@@ -1,6 +1,6 @@
 ---
 name: quill
-version: 0.0.1
+version: 0.0.2
 description: Write finished, send-ready emails in the user's voice from raw notes (often speech-to-text) plus the previous email. Delivers a copy-paste-ready HTML file for the new Outlook. Use when the user asks to write, draft, or answer an email, or says "quill".
 ---
 
@@ -8,7 +8,7 @@ description: Write finished, send-ready emails in the user's voice from raw note
 
 Turn raw input into a finished email in the user's voice. Delivery: HTML file, copy-paste ready for the new Outlook.
 
-Voices: `voice.md` next to this file is the DEFAULT voice; additional voices are `voice-<name>.md` in the same folder. If more than one voice file exists, ask the user which one to use (options one per line, default: `voice.md`). Remember the pick for the rest of the session: every draft, rewrite and Learn append uses that file; refine option 4 replaces it. The selected file is the single source of truth for voice, openers, closers, formatting.
+Voices: voice files live in the `quill-voices` directory in the parent of the installed skills dir (e.g. `~/.agents/quill-voices/`), outside the skill folder, so `skills update` cannot overwrite them. On first use, copy every `voice*.md` from the skill folder into that directory (create it if missing) and use the copies from then on. `voice.md` is the DEFAULT voice; additional voices are `voice-<name>.md` in the same directory. If more than one voice file exists, ask the user which one to use (options one per line, default: `voice.md`). Remember the pick for the rest of the session: every draft, rewrite and Learn append uses that file; refine option 4 replaces it. The selected file is the single source of truth for voice, openers, closers, formatting.
 
 ## Input
 

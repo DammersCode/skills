@@ -8,19 +8,15 @@ Agent skills for writing emails in my own voice.
 npx skills add DammersCode/skills -g
 ```
 
-Private repo: `gh auth login` (or a Git credential helper) must work first.
-`-g` installs globally, so the calibrated voice is not bound to one project.
-
 ## Skills
 
-| Skill | Version | What it does | Notes |
-|-------|---------|--------------|-------|
-| **quill** | 0.0.1 | Writes a finished email from raw notes + the previous email; delivers an Outlook-ready HTML file | Self-contained |
-| **quill-learn** | 0.0.1 | Calibrates the voice files | Requires quill: installs next to it, only edits its `voice*.md` |
-
-Both install with the one command above (`npx skills add DammersCode/skills -g`); the CLI lets you pick which skills to take.
+| Skill           | Version | What it does                                                                                     | Notes                                                           |
+| --------------- | ------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| **quill**       | 0.0.2   | Writes a finished email from raw notes + the previous email; delivers an Outlook-ready HTML file | Self-contained                                                  |
+| **quill-learn** | 0.0.2   | Calibrates the voice files                                                                       | Requires quill: installs next to it, only edits its `voice*.md` |
 
 ## Voice files are your data
 
-`voice.md` and `voice-<name>.md` live inside the installed quill folder and only grow through use.
-`skills update` re-fetches the folder and can overwrite them — back them up first.
+`voice.md` and `voice-<name>.md` live in `quill-voices/` next to the skills dir (e.g. `~/.agents/quill-voices/`), outside the skill folder, so `skills update` cannot overwrite them (the CLI re-fetches the skill folder and overwrites local changes in it without asking).
+On first use the voice files are copied into `quill-voices/` from the skill folder; from then on every learning lands in the persistent copies.
+To pick up upstream changes to the default voice, compare the skill folder's `voice.md` with yours and merge what you want.
