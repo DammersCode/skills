@@ -1,5 +1,6 @@
 ---
 name: quill
+version: 0.0.1
 description: Write finished, send-ready emails in the user's voice from raw notes (often speech-to-text) plus the previous email. Delivers a copy-paste-ready HTML file for the new Outlook. Use when the user asks to write, draft, or answer an email, or says "quill".
 ---
 

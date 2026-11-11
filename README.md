@@ -13,8 +13,12 @@ Private repo: `gh auth login` (or a Git credential helper) must work first.
 
 ## Skills
 
-- **quill** — writes a finished email from raw notes + the previous email; delivers an Outlook-ready HTML file. Self-contained.
-- **quill-learn** — calibrates the voice files. Requires quill: it installs next to it and only edits its `voice*.md`.
+| Skill | Version | What it does | Notes |
+|-------|---------|--------------|-------|
+| **quill** | 0.0.1 | Writes a finished email from raw notes + the previous email; delivers an Outlook-ready HTML file | Self-contained |
+| **quill-learn** | 0.0.1 | Calibrates the voice files | Requires quill: installs next to it, only edits its `voice*.md` |
+
+Both install with the one command above (`npx skills add DammersCode/skills -g`); the CLI lets you pick which skills to take.
 
 ## Voice files are your data
 
