@@ -1,6 +1,6 @@
 ---
 name: crew
-version: 0.0.8
+version: 0.0.9
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern where one cheap main session (opusplan: Opus plans, Sonnet executes) is the only conversation partner, a Fable advisor decides only at 4 capped gates, and sessions are swappable work packages (HANDOFF.md + .crew/plan.md + repo state). The user picks one of 3 collaboration modes at session start (1 grill / 2 focused / 3 AFK); verification runs harness-level (exit-2 hooks, CI backstop) and the environment is guarded (deny rules, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or to work with CREW commands (CHECK, HANDOFF STOP, RESUME) or a CREW handoff block.
 ---
 
@@ -45,7 +45,7 @@ Suggested mode (G1 risk markers: routine - 3, any risk marker - 2, high risk - 1
 
 1. **GRILL** - the pilot asks the user about every decision: plan approval, every gate outcome (advisor or self-check), every replan. Before the plan locks it asks 1-2 sharp questions about the riskiest assumptions.
 2. **FOCUSED** (default) - only hard decisions reach the user: plan approval, G4, irreversible actions, gate fallbacks. Everything else runs automatically and is logged in OPEN.
-3. **AFK** - fully autonomous: the plan auto-locks after the G1 check; G4 cost/architecture decisions are made by the pilot within a task budget stated at start (default $1 per decision, $5 per task - the user sets it, recorded in STATE), each logged as a G4 material event; irreversible actions are never executed - the pending decision waits in ASK and the task hands off.
+3. **AFK** - fully autonomous: the plan auto-locks after the G1 check; G4 cost/architecture decisions are made by the pilot within a task budget stated at start (default $1 per decision, $5 per task - the user sets it, recorded in STATE), each logged as a G4 material event; once the budget is exhausted the remaining decisions wait in ASK (task hands off); irreversible actions are never executed - the pending decision waits in ASK and the task hands off.
 
 ## Verification & safety (harness-level; setup.md steps 8-9)
 
