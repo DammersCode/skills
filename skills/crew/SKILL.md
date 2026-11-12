@@ -1,7 +1,7 @@
 ---
 name: crew
-version: 0.0.4
-description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern where one cheap main session (opusplan: Opus plans, Sonnet executes) is the only conversation partner, a Fable advisor decides only at 4 capped gates, and sessions are swappable work packages (HANDOFF.md + .crew/plan.md + repo state). The user picks one of 3 collaboration modes at session start (1 grill / 2 focused / 3 AFK). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or to work with CREW commands (CHECK, HANDOFF STOP, RESUME) or a CREW handoff block.
+version: 0.0.5
+description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern where one cheap main session (opusplan: Opus plans, Sonnet executes) is the only conversation partner, a Fable advisor decides only at 4 capped gates, and sessions are swappable work packages (HANDOFF.md + .crew/plan.md + repo state). The user picks one of 3 collaboration modes at session start (1 grill / 2 focused / 3 AFK); verification runs harness-level (exit-2 hooks, CI backstop) and the environment is guarded (deny rules, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or to work with CREW commands (CHECK, HANDOFF STOP, RESUME) or a CREW handoff block.
 ---
 
 # CREW
@@ -45,6 +45,13 @@ Mode (1/2/3):
 1. **GRILL** - the pilot asks the user about every decision: plan approval, every gate outcome (advisor or self-check), every replan. Before the plan locks it asks 1-2 sharp questions about the riskiest assumptions.
 2. **FOCUSED** (default) - only hard decisions reach the user: plan approval, G4, irreversible actions, gate fallbacks. Everything else runs automatically and is logged in OPEN.
 3. **AFK** - fully autonomous: the plan auto-locks after the G1 check; G4 cost/architecture decisions are made by the pilot within a task budget stated at start (default $1 per decision, $5 per task - the user sets it, recorded in STATE), each logged as a G4 material event; irreversible actions are never executed - the pending decision waits in ASK and the task hands off.
+
+## Verification & safety (harness-level; setup.md steps 8-9)
+
+- MUST-RUN checks live in the harness, not the prompt: three committed hooks in .claude/settings.json - PostToolUse (lint/typecheck on Edit/Write), TaskCompleted (tests of the changed area), Stop (full suite + typecheck). All exit 2 on failure - exit 1 does NOT block (the task would be marked done anyway); exit 2 feeds stderr back to the model as the fix task. Built-in 8-block loop cap.
+- CI backstop: before "done" the repo's required CI checks are green on the last commit (no CI: one line "no CI" in VERIFY). CI and local checks are parity.
+- Evidence rule: reports cite the actual verification output (command + summary lines, e.g. "52 passed, 0 failed"); "tests passing" without output citation counts as unverified.
+- Environment guards (AFK precondition): user-level deny rules for secret files + ask rules for push/PR (harness-enforced, before the permission classifier, all modes); plain-English autoMode trust config (user/managed scope only); OS sandbox on macOS/Linux/WSL2 (strict mode, credential deny, network allowlist). Native Windows has no OS sandbox: long AFK work runs in WSL2/VM or a cloud session (fresh VM, network Limited, secrets only as network secrets - never in env vars), otherwise no Bash sidecars.
 
 ## Rules for this skill
 
