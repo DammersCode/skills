@@ -14,7 +14,7 @@ npx skills add DammersCode/skills -g
 | --------------- | ------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
 | **quill**       | 0.0.2   | Writes a finished email from raw notes + the previous email; delivers an Outlook-ready HTML file | Self-contained                                                  |
 | **quill-learn** | 0.0.2   | Calibrates the voice files                                                                       | Requires quill: installs next to it, only edits its `voice*.md` |
-| **crew**        | 0.0.2   | Sets up and runs the CREW pattern: token-efficient Claude Code working pattern, capped gates, sidecars, swappable sessions | Ships `block-a.md` (pattern prompt) + `setup.md` (one-time) |
+| **crew**        | 0.0.3   | Sets up and runs the CREW pattern: token-efficient Claude Code working pattern, 3 collaboration modes (grill/focused/AFK), capped gates, sidecars, swappable sessions | Ships `block-a.md` (pattern prompt) + `setup.md` (one-time) |
 
 ## Voice files are your data
 

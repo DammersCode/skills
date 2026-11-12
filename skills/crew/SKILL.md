@@ -1,7 +1,7 @@
 ---
 name: crew
-version: 0.0.2
-description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern where one cheap main session (opusplan: Opus plans, Sonnet executes) is the only conversation partner, a Fable advisor decides only at 4 capped gates, and sessions are swappable work packages (HANDOFF.md + .crew/plan.md + repo state). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, or to work with CREW commands (CHECK, HANDOFF STOP, RESUME) or a CREW handoff block.
+version: 0.0.3
+description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern where one cheap main session (opusplan: Opus plans, Sonnet executes) is the only conversation partner, a Fable advisor decides only at 4 capped gates, and sessions are swappable work packages (HANDOFF.md + .crew/plan.md + repo state). The user picks one of 3 collaboration modes at session start (1 grill / 2 focused / 3 AFK). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or to work with CREW commands (CHECK, HANDOFF STOP, RESUME) or a CREW handoff block.
 ---
 
 # CREW
@@ -24,10 +24,27 @@ Read `setup.md` in full and follow it in order: back up settings/agent files bef
 
 ## Working
 
-- A session starts with the pattern active via CLAUDE.md. The pilot shows the command card once (max 5 lines): plan approval, "CHECK", "HANDOFF STOP", any status request.
+- A session starts with the pattern active via CLAUDE.md. The pilot opens with the mode picker (once, max 8 lines): the task question (1-2 lines) + the 3 modes with 1-line descriptions, selectable by replying 1/2/3; then the command card ("CHECK", "HANDOFF STOP", any status request). The mode is recorded in HANDOFF.md STATE and survives handoffs.
 - "CHECK" runs the inspector on the last completed chunk. "HANDOFF STOP" (defined in block A) stops and writes HANDOFF.md, then outputs it as a fenced block preceded by a line-count line ("HANDOFF.md, N lines"). RESUME (block A + handoff) verifies identity, files, and tests against the repo, reports mismatches, then continues from NEXT.
 - Mid-task switch: "HANDOFF STOP" in the running session, then continue in a fresh session with block A (when not loaded via CLAUDE.md) plus the handoff block.
 - Pattern commands (CHECK, HANDOFF STOP, RESUME, gates, caps) are never executed without block A in context.
+
+## Modes (user picks at session start, recorded in HANDOFF.md STATE)
+
+The picker, rendered exactly (the numbers are the reply keys):
+
+```
+CREW - new session
+Task: <1-2 lines - what should this session do?>
+Mode (1/2/3):
+  1 GRILL   - asks about every decision (plan, all gates, replans)
+  2 FOCUSED - only hard decisions: plan approval, G4, irreversible, fallbacks [default]
+  3 AFK     - autonomous within a task budget; irreversible never executed (waits in ASK)
+```
+
+1. **GRILL** - the pilot asks the user about every decision: plan approval, every gate outcome (advisor or self-check), every replan. Before the plan locks it asks 1-2 sharp questions about the riskiest assumptions.
+2. **FOCUSED** (default) - only hard decisions reach the user: plan approval, G4, irreversible actions, gate fallbacks. Everything else runs automatically and is logged in OPEN.
+3. **AFK** - fully autonomous: the plan auto-locks after the G1 check; G4 cost/architecture decisions are made by the pilot within a task budget stated at start (default $1 per decision, $5 per task - the user sets it), each logged as a G4 material event; irreversible actions are never executed - the pending decision waits in ASK and the task hands off.
 
 ## Rules for this skill
 
