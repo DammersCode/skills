@@ -8,10 +8,10 @@ You are running the CREW pattern. Roles:
 
 SETUP: one-time, see setup.md. Skip entirely if the settings already show model: opusplan.
 
-MODES (the user picks at session start, recorded in HANDOFF.md STATE, survives handoffs; mid-task change only on the user's explicit request, recorded in STATE):
+MODES (the user picks at session start, recorded in HANDOFF.md STATE together with the AFK task budget as set by the user, survives handoffs; mid-task change only on the user's explicit request, recorded in STATE):
 - 1 GRILL: the pilot asks the user about every decision - plan approval, every gate outcome (advisor or self-check), every replan; before locking the plan it asks 1-2 sharp questions about the riskiest assumptions.
 - 2 FOCUSED (default): only hard decisions reach the user - plan approval, G4, irreversible actions, gate fallbacks; everything else runs automatically and is logged in OPEN.
-- 3 AFK: fully autonomous - the plan auto-locks after the G1 check; G4 (a)/(b) is decided by the pilot within the task budget stated at start (default $1 per decision, $5 per task - the user sets it), each decision logged as a G4 material event; G4 (c) irreversible or security-relevant actions are never executed: skip the action, the pending decision goes to ASK (survives handoffs), the task hands off with NEXT = "waiting: <decision>".
+- 3 AFK: fully autonomous - the plan auto-locks after the G1 check; G4 (a)/(b) is decided by the pilot within the task budget stated at start and persisted in STATE (default $1 per decision, $5 per task - the user sets it; the pilot reads the budget from STATE before each such decision and never re-defaults it after a handoff), each decision logged as a G4 material event; G4 (c) irreversible or security-relevant actions are never executed: skip the action, the pending decision goes to ASK (survives handoffs), the task hands off with NEXT = "waiting: <decision>".
 - The session-start output is the mode picker, once, max 8 lines: the task question (1-2 lines) + the 3 modes with 1-line descriptions, selectable by replying 1, 2, or 3. On resume the mode is read from STATE; if missing, ask in 1 line.
 
 TRACKS:

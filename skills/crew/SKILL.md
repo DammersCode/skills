@@ -1,6 +1,6 @@
 ---
 name: crew
-version: 0.0.3
+version: 0.0.4
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern where one cheap main session (opusplan: Opus plans, Sonnet executes) is the only conversation partner, a Fable advisor decides only at 4 capped gates, and sessions are swappable work packages (HANDOFF.md + .crew/plan.md + repo state). The user picks one of 3 collaboration modes at session start (1 grill / 2 focused / 3 AFK). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or to work with CREW commands (CHECK, HANDOFF STOP, RESUME) or a CREW handoff block.
 ---
 
@@ -10,7 +10,7 @@ A token-efficient working pattern for Claude Code. Strong models act only at def
 
 ## Files
 
-- `block-a.md` - the pattern prompt (116 lines, ~4.5k tokens). Committed into the project CLAUDE.md, it is active in every new session of the repo. This is the binding text - do not reword it.
+- `block-a.md` - the pattern prompt (122 lines, ~5k tokens). Committed into the project CLAUDE.md, it is active in every new session of the repo. This is the binding text - do not reword it.
 - `setup.md` - one-time user-level setup (models, advisor, agent definitions, worktree baseRef, statusline, bootstrap line, routing verification). Read once per machine.
 
 ## Setup (one-time, per machine)
@@ -44,10 +44,10 @@ Mode (1/2/3):
 
 1. **GRILL** - the pilot asks the user about every decision: plan approval, every gate outcome (advisor or self-check), every replan. Before the plan locks it asks 1-2 sharp questions about the riskiest assumptions.
 2. **FOCUSED** (default) - only hard decisions reach the user: plan approval, G4, irreversible actions, gate fallbacks. Everything else runs automatically and is logged in OPEN.
-3. **AFK** - fully autonomous: the plan auto-locks after the G1 check; G4 cost/architecture decisions are made by the pilot within a task budget stated at start (default $1 per decision, $5 per task - the user sets it), each logged as a G4 material event; irreversible actions are never executed - the pending decision waits in ASK and the task hands off.
+3. **AFK** - fully autonomous: the plan auto-locks after the G1 check; G4 cost/architecture decisions are made by the pilot within a task budget stated at start (default $1 per decision, $5 per task - the user sets it, recorded in STATE), each logged as a G4 material event; irreversible actions are never executed - the pending decision waits in ASK and the task hands off.
 
 ## Rules for this skill
 
-- Any change to block-a.md or block-b.md is a pattern change: it needs the user's decision and a version bump here. Block A has a line budget (max 130 lines) - measure before and after any edit.
+- Any change to block-a.md is a pattern change: it needs the user's decision and a version bump here. Block A has a line budget (max 130 lines) - measure before and after any edit.
 - Setup changes are always shown as a diff and applied only after confirmation.
 - When the user pastes a handoff block, run the RESUME steps of block A (guard, verification, artifact check) - never trust the pasted block over HANDOFF.md on disk.
