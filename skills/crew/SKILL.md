@@ -1,6 +1,6 @@
 ---
 name: crew
-version: 0.0.7
+version: 0.0.8
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern where one cheap main session (opusplan: Opus plans, Sonnet executes) is the only conversation partner, a Fable advisor decides only at 4 capped gates, and sessions are swappable work packages (HANDOFF.md + .crew/plan.md + repo state). The user picks one of 3 collaboration modes at session start (1 grill / 2 focused / 3 AFK); verification runs harness-level (exit-2 hooks, CI backstop) and the environment is guarded (deny rules, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or to work with CREW commands (CHECK, HANDOFF STOP, RESUME) or a CREW handoff block.
 ---
 
@@ -52,7 +52,7 @@ Suggested mode (G1 risk markers: routine - 3, any risk marker - 2, high risk - 1
 - MUST-RUN checks live in the harness, not the prompt: three committed hooks in .claude/settings.json - PostToolUse (lint/typecheck on Edit/Write), TaskCompleted (tests of the changed area; test-less repos: committed .crew/check.sh, exit 2 if missing), Stop (full suite + typecheck). All exit 2 on failure - exit 1 does NOT block (the task would be marked done anyway); exit 2 feeds stderr back to the model as the fix task. Built-in 8-block loop cap.
 - CI backstop: before "done" the repo's required CI checks are green on the last commit (no CI: one line "no CI" in VERIFY). CI and local checks are parity.
 - Evidence rule: reports cite the actual verification output (command + summary lines, e.g. "52 passed, 0 failed"); "tests passing" without output citation counts as unverified.
-- Environment guards (AFK precondition): user-level deny rules for secret files + ask rules for push/PR (harness-enforced, before the permission classifier, all modes); plain-English autoMode trust config (user/managed scope only); OS sandbox on macOS/Linux/WSL2 (strict mode, credential deny, network allowlist). Native Windows has no OS sandbox: long AFK work runs in WSL2/VM or a cloud session (fresh VM, network Limited, secrets only as network secrets - never in env vars), otherwise no Bash sidecars.
+- Environment guards (AFK precondition): user-level deny rules for secret files + ask rules for push/PR (harness-enforced, before the permission classifier, all modes; PreToolUse hook on push/PR commands is the AFK default hard boundary); plain-English autoMode trust config (user/managed scope only); OS sandbox on macOS/Linux/WSL2 (strict mode, credential deny, network allowlist). Native Windows has no OS sandbox: long AFK work runs in WSL2/VM or a cloud session (fresh VM, network Limited, secrets only as network secrets - never in env vars), otherwise no Bash sidecars.
 
 ## Rules for this skill
 

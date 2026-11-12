@@ -17,4 +17,4 @@ The user picks a mode at session start (reply 1, 2, or 3). The mode - and in AFK
 
 ## Verification & safety
 
-Harness-level (setup.md steps 8-9): three committed hooks (PostToolUse lint / TaskCompleted tests / Stop full suite) with the exit-2 rule (exit 1 does not block), a CI backstop before "done", the evidence rule (reports cite the actual test output), and environment guards for AFK: deny rules for secrets + ask rules for push/PR, plain-English autoMode trust config, OS sandbox (macOS/Linux/WSL2; native Windows: WSL2/VM or cloud session instead). The picker recommends a mode from the G1 risk markers.
+Harness-level (setup.md steps 8-9): three committed hooks (PostToolUse lint / TaskCompleted tests / Stop full suite) with the exit-2 rule (exit 1 does not block), a CI backstop before "done", the evidence rule (reports cite the actual test output), and environment guards for AFK: deny rules for secrets + ask rules for push/PR (PreToolUse hook default in AFK), plain-English autoMode trust config, OS sandbox (macOS/Linux/WSL2; native Windows: WSL2/VM or cloud session instead). The picker recommends a mode from the G1 risk markers.
