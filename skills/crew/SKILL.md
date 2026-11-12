@@ -1,6 +1,6 @@
 ---
 name: crew
-version: 0.0.5
+version: 0.0.6
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern where one cheap main session (opusplan: Opus plans, Sonnet executes) is the only conversation partner, a Fable advisor decides only at 4 capped gates, and sessions are swappable work packages (HANDOFF.md + .crew/plan.md + repo state). The user picks one of 3 collaboration modes at session start (1 grill / 2 focused / 3 AFK); verification runs harness-level (exit-2 hooks, CI backstop) and the environment is guarded (deny rules, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or to work with CREW commands (CHECK, HANDOFF STOP, RESUME) or a CREW handoff block.
 ---
 
@@ -10,7 +10,7 @@ A token-efficient working pattern for Claude Code. Strong models act only at def
 
 ## Files
 
-- `block-a.md` - the pattern prompt (122 lines, ~5k tokens). Committed into the project CLAUDE.md, it is active in every new session of the repo. This is the binding text - do not reword it.
+- `block-a.md` - the pattern prompt (125 lines, ~5k tokens). Committed into the project CLAUDE.md, it is active in every new session of the repo. This is the binding text - do not reword it.
 - `setup.md` - one-time user-level setup (models, advisor, agent definitions, worktree baseRef, statusline, bootstrap line, routing verification). Read once per machine.
 
 ## Setup (one-time, per machine)
@@ -24,7 +24,7 @@ Read `setup.md` in full and follow it in order: back up settings/agent files bef
 
 ## Working
 
-- A session starts with the pattern active via CLAUDE.md. The pilot opens with the mode picker (once, max 8 lines): the task question (1-2 lines) + the 3 modes with 1-line descriptions, selectable by replying 1/2/3; then the command card ("CHECK", "HANDOFF STOP", any status request). The mode is recorded in HANDOFF.md STATE and survives handoffs.
+- A session starts with the pattern active via CLAUDE.md. The pilot opens with the mode picker (once, max 8 lines): the task question (1-2 lines) + the 3 modes with 1-line descriptions + the pilot's mode recommendation (from the G1 risk markers), selectable by replying 1/2/3 - the user's reply decides; then the command card ("CHECK", "HANDOFF STOP", any status request). The mode is recorded in HANDOFF.md STATE and survives handoffs.
 - "CHECK" runs the inspector on the last completed chunk. "HANDOFF STOP" (defined in block A) stops and writes HANDOFF.md, then outputs it as a fenced block preceded by a line-count line ("HANDOFF.md, N lines"). RESUME (block A + handoff) verifies identity, files, and tests against the repo, reports mismatches, then continues from NEXT.
 - Mid-task switch: "HANDOFF STOP" in the running session, then continue in a fresh session with block A (when not loaded via CLAUDE.md) plus the handoff block.
 - Pattern commands (CHECK, HANDOFF STOP, RESUME, gates, caps) are never executed without block A in context.
@@ -40,6 +40,7 @@ Mode (1/2/3):
   1 GRILL   - asks about every decision (plan, all gates, replans)
   2 FOCUSED - only hard decisions: plan approval, G4, irreversible, fallbacks [default]
   3 AFK     - autonomous within a task budget; irreversible never executed (waits in ASK)
+Suggested mode (G1 risk markers: routine - 3, any risk marker - 2, high risk - 1): <N> - your reply decides.
 ```
 
 1. **GRILL** - the pilot asks the user about every decision: plan approval, every gate outcome (advisor or self-check), every replan. Before the plan locks it asks 1-2 sharp questions about the riskiest assumptions.
