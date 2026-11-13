@@ -1,12 +1,12 @@
 ---
 name: crew
-version: 0.0.12
-description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern where one cheap main session (opusplan: Opus plans, Sonnet executes) is the only conversation partner, a Fable advisor decides only at 4 capped gates, and sessions are swappable work packages (HANDOFF.md + .crew/plan.md + repo state). The user picks one of 3 collaboration modes at session start (1 grill / 2 focused / 3 AFK); verification runs harness-level (exit-2 hooks, CI backstop) and the environment is guarded (deny rules, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or to work with CREW commands (CHECK, HANDOFF STOP, RESUME) or a CREW handoff block.
+version: 0.0.13
+description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern: one cheap main session (opusplan: Opus plans, Sonnet executes) as the only conversation partner, a Fable advisor deciding only at 4 capped gates, swappable work packages (HANDOFF.md + .crew/plan.md + repo state), 3 collaboration modes (1 grill / 2 focused / 3 AFK), harness-level verification (exit-2 hooks, CI backstop), guarded environment (deny rules, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or use CREW commands (CHECK, HANDOFF STOP, RESUME) or a CREW handoff block.
 ---
 
 # CREW
 
-A token-efficient working pattern for Claude Code. Strong models act only at defined plan/decision points; cheap models do narrow lookup and bulk work; the expensive advisor (Fable) consults only at 4 gates with a hard 5-consult cap per task. Work is a "work package" - HANDOFF.md + .crew/plan.md + the repo state - not a session, so any session can stop and a fresh one can resume from disk.
+A token-efficient working pattern for Claude Code: strong models act only at defined gates, cheap models do narrow lookup and bulk work. Work is a "work package" on disk (HANDOFF.md + .crew/plan.md + repo state), so any session can stop and a fresh one resumes from disk.
 
 ## Files
 
@@ -24,8 +24,8 @@ Read `setup.md` in full and follow it in order: back up settings/agent files bef
 
 ## Working
 
-- A session starts with the pattern active via CLAUDE.md. The pilot opens with the mode picker (once, max 8 lines): the task question (1-2 lines) + the 3 modes with 1-line descriptions + the pilot's mode recommendation (from the G1 risk markers), selectable by replying 1/2/3 - the user's reply decides; then the command card ("CHECK", "HANDOFF STOP", any status request). The mode is recorded in HANDOFF.md STATE and survives handoffs.
-- "CHECK" runs the inspector on the last completed chunk. "HANDOFF STOP" (defined in pattern.md) stops and writes HANDOFF.md, then outputs it as a fenced block preceded by a line-count line ("HANDOFF.md, N lines"). RESUME (pattern + handoff) verifies identity, files, and tests against the repo, reports mismatches, then continues from NEXT.
+- A session starts with the pattern active via CLAUDE.md. The pilot opens with the mode picker (rendered from the Modes template, once, max 8 lines) and the command card ("CHECK", "HANDOFF STOP", any status request). The mode is recorded in HANDOFF.md STATE and survives handoffs.
+- "CHECK" runs the inspector on the last completed chunk. "HANDOFF STOP" (defined in pattern.md) stops, writes HANDOFF.md, and outputs it as a fenced block with the line-count line. RESUME (pattern + handoff) verifies identity, files, and tests against the repo, reports mismatches, then continues from NEXT.
 - Mid-task switch: "HANDOFF STOP" in the running session, then continue in a fresh session with the pattern (pattern.md, when not loaded via CLAUDE.md) plus the handoff block.
 - Pattern commands (CHECK, HANDOFF STOP, RESUME, gates, caps) are never executed without the pattern in context.
 
@@ -57,6 +57,6 @@ Suggested mode (G1 risk markers: routine - 3, any risk marker - 2, high risk - 1
 
 ## Rules for this skill
 
-- Any change to pattern.md is a pattern change: it needs the user's decision and a version bump here. pattern.md has a line budget (max 130 lines) - measure before and after any edit.
+- Any change to pattern.md is a pattern change: it needs the user's explicit decision. pattern.md has a line budget (max 130 lines) - measure before and after any edit.
 - Setup changes are always shown as a diff and applied only after confirmation.
 - When the user pastes a handoff block, run the RESUME steps of the pattern (guard, verification, artifact check) - never trust the pasted block over HANDOFF.md on disk.

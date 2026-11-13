@@ -1,6 +1,6 @@
 # skills
 
-Agent skills for writing emails in my own voice.
+Agent skills for Claude Code: CREW (token-efficient working pattern) and quill (finished emails in your own voice).
 
 ## Install
 
@@ -14,7 +14,11 @@ npx skills add DammersCode/skills -g
 | --------------- | ------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
 | **quill**       | 0.0.2   | Writes a finished email from raw notes + the previous email; delivers an Outlook-ready HTML file | Self-contained                                                  |
 | **quill-learn** | 0.0.2   | Calibrates the voice files                                                                       | Requires quill: installs next to it, only edits its `voice*.md` |
-| **crew**        | 0.0.12  | Sets up and runs the CREW pattern: token-efficient Claude Code working pattern, 3 collaboration modes (grill/focused/AFK), capped gates, harness-level verification (hooks/CI), environment guards (deny/sandbox/cloud), swappable sessions | Ships `pattern.md` (the CREW pattern prompt) + `setup.md` (one-time) |
+| **crew**        | 0.0.13  | Sets up and runs the CREW pattern: token-efficient Claude Code working pattern, 3 collaboration modes (grill/focused/AFK), capped gates, harness-level verification (hooks/CI), environment guards (deny/sandbox/cloud), swappable sessions | Ships `pattern.md` (the CREW pattern prompt) + `setup.md` (one-time) |
+
+## Conventions (repo-side)
+
+Skill versions live in each skill's `SKILL.md` frontmatter and the table above; they are bumped on every change. Installed copies are replaced wholesale by `skills update`, so version management is a repo concern - it is not part of the installed skill.
 
 ## Voice files are your data
 
