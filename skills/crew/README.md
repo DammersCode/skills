@@ -2,7 +2,7 @@
 
 A token-efficient Claude Code working pattern: one cheap main session (opusplan: Opus plans, Sonnet executes) is the only conversation partner, the Fable advisor decides only at 4 capped gates, and sessions are swappable work packages (HANDOFF.md + .crew/plan.md + repo state).
 
-Files: `SKILL.md` (workflow), `block-a.md` (the binding pattern prompt - committed into the project CLAUDE.md), `setup.md` (one-time user-level setup).
+Files: `SKILL.md` (workflow), `pattern.md` (the CREW pattern - the binding working-pattern prompt, committed into the project CLAUDE.md), `setup.md` (one-time user-level setup).
 
 ## Modes
 

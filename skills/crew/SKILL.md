@@ -1,6 +1,6 @@
 ---
 name: crew
-version: 0.0.9
+version: 0.0.10
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern where one cheap main session (opusplan: Opus plans, Sonnet executes) is the only conversation partner, a Fable advisor decides only at 4 capped gates, and sessions are swappable work packages (HANDOFF.md + .crew/plan.md + repo state). The user picks one of 3 collaboration modes at session start (1 grill / 2 focused / 3 AFK); verification runs harness-level (exit-2 hooks, CI backstop) and the environment is guarded (deny rules, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or to work with CREW commands (CHECK, HANDOFF STOP, RESUME) or a CREW handoff block.
 ---
 
@@ -10,7 +10,7 @@ A token-efficient working pattern for Claude Code. Strong models act only at def
 
 ## Files
 
-- `block-a.md` - the pattern prompt (125 lines, ~5k tokens). Committed into the project CLAUDE.md, it is active in every new session of the repo. This is the binding text - do not reword it.
+- `pattern.md` - the CREW pattern: the binding working-pattern prompt (125 lines, ~5k tokens). Committed into the project CLAUDE.md, it is active in every new session of the repo. This is the binding text - do not reword it.
 - `setup.md` - one-time user-level setup (models, advisor, agent definitions, worktree baseRef, statusline, bootstrap line, routing verification). Read once per machine.
 
 ## Setup (one-time, per machine)
@@ -19,15 +19,15 @@ Read `setup.md` in full and follow it in order: back up settings/agent files bef
 
 ## Activation (per project)
 
-1. Write the content of `block-a.md` into the committed project `CLAUDE.md` (required - pattern persistence). Pointer variant: one line "CREW pattern: read .crew/block-a.md in full at session start - it is binding." with the block committed as `.crew/block-a.md`.
+1. Write the content of `pattern.md` into the committed project `CLAUDE.md` (required - pattern persistence). Pointer variant: one line "CREW pattern: read .crew/pattern.md in full at session start - it is binding." with the pattern committed as `.crew/pattern.md`.
 2. The user-level bootstrap line (step 5 of `setup.md`) catches repos without the pattern: instead of working unpatterned, it states one line and asks the user.
 
 ## Working
 
 - A session starts with the pattern active via CLAUDE.md. The pilot opens with the mode picker (once, max 8 lines): the task question (1-2 lines) + the 3 modes with 1-line descriptions + the pilot's mode recommendation (from the G1 risk markers), selectable by replying 1/2/3 - the user's reply decides; then the command card ("CHECK", "HANDOFF STOP", any status request). The mode is recorded in HANDOFF.md STATE and survives handoffs.
-- "CHECK" runs the inspector on the last completed chunk. "HANDOFF STOP" (defined in block A) stops and writes HANDOFF.md, then outputs it as a fenced block preceded by a line-count line ("HANDOFF.md, N lines"). RESUME (block A + handoff) verifies identity, files, and tests against the repo, reports mismatches, then continues from NEXT.
-- Mid-task switch: "HANDOFF STOP" in the running session, then continue in a fresh session with block A (when not loaded via CLAUDE.md) plus the handoff block.
-- Pattern commands (CHECK, HANDOFF STOP, RESUME, gates, caps) are never executed without block A in context.
+- "CHECK" runs the inspector on the last completed chunk. "HANDOFF STOP" (defined in pattern.md) stops and writes HANDOFF.md, then outputs it as a fenced block preceded by a line-count line ("HANDOFF.md, N lines"). RESUME (block A + handoff) verifies identity, files, and tests against the repo, reports mismatches, then continues from NEXT.
+- Mid-task switch: "HANDOFF STOP" in the running session, then continue in a fresh session with the pattern (pattern.md, when not loaded via CLAUDE.md) plus the handoff block.
+- Pattern commands (CHECK, HANDOFF STOP, RESUME, gates, caps) are never executed without the pattern in context.
 
 ## Modes (user picks at session start, recorded in HANDOFF.md STATE)
 
@@ -56,6 +56,6 @@ Suggested mode (G1 risk markers: routine - 3, any risk marker - 2, high risk - 1
 
 ## Rules for this skill
 
-- Any change to block-a.md is a pattern change: it needs the user's decision and a version bump here. Block A has a line budget (max 130 lines) - measure before and after any edit.
+- Any change to pattern.md is a pattern change: it needs the user's decision and a version bump here. pattern.md has a line budget (max 130 lines) - measure before and after any edit.
 - Setup changes are always shown as a diff and applied only after confirmation.
-- When the user pastes a handoff block, run the RESUME steps of block A (guard, verification, artifact check) - never trust the pasted block over HANDOFF.md on disk.
+- When the user pastes a handoff block, run the RESUME steps of the pattern (guard, verification, artifact check) - never trust the pasted block over HANDOFF.md on disk.
