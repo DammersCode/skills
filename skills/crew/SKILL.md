@@ -1,6 +1,6 @@
 ---
 name: crew
-version: 0.0.10
+version: 0.0.11
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern where one cheap main session (opusplan: Opus plans, Sonnet executes) is the only conversation partner, a Fable advisor decides only at 4 capped gates, and sessions are swappable work packages (HANDOFF.md + .crew/plan.md + repo state). The user picks one of 3 collaboration modes at session start (1 grill / 2 focused / 3 AFK); verification runs harness-level (exit-2 hooks, CI backstop) and the environment is guarded (deny rules, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or to work with CREW commands (CHECK, HANDOFF STOP, RESUME) or a CREW handoff block.
 ---
 
@@ -10,7 +10,7 @@ A token-efficient working pattern for Claude Code. Strong models act only at def
 
 ## Files
 
-- `pattern.md` - the CREW pattern: the binding working-pattern prompt (125 lines, ~5k tokens). Committed into the project CLAUDE.md, it is active in every new session of the repo. This is the binding text - do not reword it.
+- `pattern.md` - the CREW pattern: the binding working-pattern prompt. Committed into the project CLAUDE.md, it is active in every new session of the repo. This is the binding text - do not reword it.
 - `setup.md` - one-time user-level setup (models, advisor, agent definitions, worktree baseRef, statusline, bootstrap line, routing verification). Read once per machine.
 
 ## Setup (one-time, per machine)
