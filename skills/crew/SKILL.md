@@ -25,7 +25,7 @@ Read `setup.md` in full and follow it in order: back up settings/agent files bef
 ## Working
 
 - A session starts with the pattern active via CLAUDE.md. The pilot opens with the mode picker (once, max 8 lines): the task question (1-2 lines) + the 3 modes with 1-line descriptions + the pilot's mode recommendation (from the G1 risk markers), selectable by replying 1/2/3 - the user's reply decides; then the command card ("CHECK", "HANDOFF STOP", any status request). The mode is recorded in HANDOFF.md STATE and survives handoffs.
-- "CHECK" runs the inspector on the last completed chunk. "HANDOFF STOP" (defined in pattern.md) stops and writes HANDOFF.md, then outputs it as a fenced block preceded by a line-count line ("HANDOFF.md, N lines"). RESUME (block A + handoff) verifies identity, files, and tests against the repo, reports mismatches, then continues from NEXT.
+- "CHECK" runs the inspector on the last completed chunk. "HANDOFF STOP" (defined in pattern.md) stops and writes HANDOFF.md, then outputs it as a fenced block preceded by a line-count line ("HANDOFF.md, N lines"). RESUME (pattern + handoff) verifies identity, files, and tests against the repo, reports mismatches, then continues from NEXT.
 - Mid-task switch: "HANDOFF STOP" in the running session, then continue in a fresh session with the pattern (pattern.md, when not loaded via CLAUDE.md) plus the handoff block.
 - Pattern commands (CHECK, HANDOFF STOP, RESUME, gates, caps) are never executed without the pattern in context.
 
