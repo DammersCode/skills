@@ -1,145 +1,149 @@
-# crew
+# CREW
 
-CREW is a token-efficient working pattern for Claude Code. One pilot session is your only conversation partner. A strong advisor decides only at four capped gates. Cheap scouts and executors do the narrow lookup and bulk work, and an inspector and a prober review it. You pick one of three modes per session. Checks run in the harness (hooks, CI), not in the prompt, and guards keep agents away from secrets and from the top level (main/master, tags, releases).
+CREW is a working pattern for Claude Code in which one session, the [pilot](GLOSSARY.md), is your only conversation partner. At four fixed points, called gates G1 to G4, the pilot can ask a separate advisor model one question, at most 5 times per task. Helper agents do the rest:
 
-The agent-facing entry is [`SKILL.md`](SKILL.md). The binding rules are in [`pattern.md`](pattern.md).
+- Scouts look things up.
+- Sidecars (background helpers) fix side findings. Lanes (separate sessions) take long work.
+- The inspector reviews the finished steps.
+- Reviewers and the prober review and test the whole work in review rounds.
+
+Each agent runs on a model tier: strong (Opus), advisor (Fable), mid (Sonnet) or cheap (Haiku), as [setup.md A4](setup.md#a4-tier-map-and-user-settings) maps them. The terms are in [GLOSSARY.md](GLOSSARY.md).
+
+## Why CREW
+
+- Strong-model tokens go to lookups. CREW sends them to the cheapest model.
+- A long task loses its plan when Claude Code compacts the conversation. CREW keeps the plan in a file.
+- Agents say "done" without proof. CREW needs quoted test output and green CI, and hooks block failed checks.
 
 ## Quick start
 
-1. Install the skills repo: `npx skills add DammersCode/skills -g`, then select crew.
-2. Once per machine, say "set up CREW". The agent follows [`setup.md`](setup.md): model tier map, advisor, agent files, hooks, guard hook, session check. It shows every change as a diff and applies it only after your yes.
-3. Once per repo, say "activate CREW". The agent commits `pattern.md` into the project `CLAUDE.md`.
-4. Start a session in the repo. The pilot shows the mode picker: state the task and reply 1, 2 or 3.
+You need Claude Code v2.1.321 or later, Node.js for the guard hook and the session check, the GitHub tool `gh` for PR commands, and on Windows Git for Windows. The advisor needs access to Fable (its row in `/model` is not grayed out). Without it, CREW still runs, and each gate that needs a consult stops and asks you.
 
-## How CREW is built
+1. Install once per machine: run `npx skills add DammersCode/skills -g` and select crew. `-g` installs it in `~/.claude/skills/crew/`. Make sure that `~/.claude/skills/crew/SKILL.md` exists.
+2. Set up the machine once: in any Claude Code session, say "set up CREW". The agent follows [setup.md Part A](setup.md#part-a-once-per-machine) and shows each change as a diff first. Part A changes your user settings for every project: the default model becomes opusplan (Opus plans, Sonnet works), and the built-in Explore agent runs on Haiku.
+3. Activate each repo once: in a session in the repo, say "activate CREW". The agent follows [setup.md Part B](setup.md#part-b-once-per-repo): it adds the pattern to `CLAUDE.md` and three check hooks to `.claude/settings.json`, which run for every Claude Code user of the repo. Commit the changed files (B4).
+4. Run your first task: start Claude Code in the repo and send the task. The pilot answers with the mode picker ([sample](SKILL.md#mode-picker)). Reply 1, 2 or 3.
 
-```mermaid
-flowchart LR
-  subgraph UM["User and modes"]
-    USER["User"]
-    MODES["1 GRILL / 2 FOCUSED / 3 AFK"]
-  end
-  subgraph PI["Pilot"]
-    PILOT["PILOT<br/>opusplan main session<br/>only conversation partner"]
-  end
-  subgraph AD["Advisor"]
-    BRAIN["BRAIN - Fable<br/>gates G1-G4 only<br/>max 5 consults per task"]
-  end
-  subgraph PL["Planner"]
-    PLANNER["PLANNER<br/>strong tier, plan mode"]
-  end
-  subgraph SC["Scouts - cheap, read-only"]
-    SCOUT["SCOUTS<br/>max 25 lines, file:line"]
-    PRIOR["prior-art scout<br/>only scout with web tools"]
-  end
-  subgraph EX["Executors"]
-    SIDE["SIDECARS<br/>Sonnet fixes, Opus complex in worktree<br/>max 2 active"]
-    LANE["LANES<br/>side session, host, worktree, branch"]
-  end
-  subgraph RV["Inspector and Prober"]
-    INSP["INSPECTOR<br/>reads the diff, no Bash"]
-    PROB["PROBER<br/>Bash, writes only in .crew/scratch"]
-  end
-  subgraph HA["Harness"]
-    HOOKS["hooks: PostToolUse, TaskCompleted, Stop<br/>exit 2 = fix task"]
-    GUARD["top-level guard: PreToolUse"]
-    CI["CI backstop"]
-  end
-  subgraph DS["Disk state"]
-    STATEF[".crew/state.md<br/>max 40 lines"]
-    PLANF[".crew/plan.md"]
-    ROUNDS[".crew/rounds/"]
-    LOG["consult log in OPEN<br/>.crew/lessons.md"]
-    REPO["repo work branches"]
-  end
-  TOP["Top level<br/>main/master, tags, releases"]
+During a task, `CHECK` reviews the last finished step, `COMMANDS` lists the commands, and a status question gets at most 5 lines plus the consults used (n/5). Helper permission prompts appear in your session.
 
-  USER -->|"task, mode, decisions"| PILOT
-  MODES -.->|"recorded in STATE"| STATEF
-  PILOT -->|"picker, reports, ASK"| USER
-  PILOT -->|"task"| PLANNER
-  PLANNER -->|"plan"| PLANF
-  PRIOR -->|"prior art, max 15 lines"| PLANF
-  PILOT -->|"one question per gate"| BRAIN
-  BRAIN -->|"decision, never code"| PILOT
-  PILOT -->|"narrow query"| SCOUT
-  SCOUT -->|"leads"| PILOT
-  PILOT -->|"briefs"| SIDE
-  PILOT -->|"briefs"| LANE
-  SIDE -->|"commits"| REPO
-  LANE -->|"commits, plain push"| REPO
-  PILOT -->|"diff"| INSP
-  INSP -->|"PASS / ISSUES"| PILOT
-  PILOT -->|"scope"| PROB
-  INSP -->|"full report"| ROUNDS
-  PROB -->|"full report"| ROUNDS
-  ROUNDS -->|"must-fix + counts"| PILOT
-  HOOKS -->|"stderr evidence"| PILOT
-  PILOT -->|"state, every step"| STATEF
-  STATEF -->|"re-read after compaction"| PILOT
-  PILOT -->|"consult lines, lessons"| LOG
-  REPO -->|"required checks"| CI
-  GUARD -.->|"blocks every agent"| TOP
-  USER -->|"runs the prepared command"| TOP
-```
+## One task in 60 seconds
 
-Legend: solid arrows carry data (plan, briefs, reports, verdicts, evidence, state). Dotted arrows are records or blocks. The guard is the one hard stop: agents never publish to the top level.
+1. You send `Add a CSV export button to the report page.` The pilot shows the mode picker. You reply `2`.
+2. The change touches 3 files, so the pilot takes the plan track. In plan mode it changes no code and drafts a 4-step plan.
+3. The plan has no risk marker (see G1 below), so G1 needs no consult. The pilot adds a self-check line and shows you the plan. You reply `go`. The plan locks and goes to `.crew/plan.md`.
+4. The pilot commits by itself on a work branch, step by step. A scout finds the existing export code. The lint hook from setup.md B2 runs after each edit.
+5. You type `CHECK`. The inspector reviews the last finished step and returns PASS.
+6. The inspector passes the full diff. Nothing changed after G1, so G3 needs no consult. The pilot pushes the work branch without asking and waits for green CI.
+7. The done report quotes the real output: `pnpm test: 52 passed, 0 failed`, commit `a1b2c3d`, consults 0/5.
+8. The pilot prints `gh pr create --base main --fill`. You run it yourself, because no agent publishes to the top level.
 
-The loop step (review rounds until the user's stop rule holds):
+## Who does what
+
+How to read the diagrams:
+
+- Round ends: you. Rectangle: a step or a helper, whose first word names who acts.
+- Hexagon: a gate. Diamond: a choice. Cylinder: a file.
+- Solid arrow: the usual path, including each answer of a choice. Dotted arrow: a path that only some tasks or modes take.
+- A two-headed arrow carries data both ways. "sends X, gets Y" names what goes out and what comes back.
+- Colors carry no meaning.
 
 ```mermaid
 flowchart LR
-  R["Review round n<br/>inspector, prober"] -->|"must-fix list"| F["Fix lanes<br/>failing test first, sibling sweep, no extras"]
-  F -->|"work branches"| M["Merge<br/>inspector PASS, file check, lane gates"]
-  M --> G["Gates<br/>repo gate list, hooks"]
-  G -->|"log line: must-fix, regressions, new"| S{"Stop rule<br/>clean round or max N rounds"}
-  S -->|"no"| R
-  S -->|"yes"| D["Final score, DONE-CHECKLIST, CI green"]
-  D -->|"prepared command"| U["User publishes to the top level"]
+  U(["You"]) <-->|"talk"| P["Pilot<br/>your Claude Code session<br/>plans on the strong tier,<br/>works on the mid tier"]
+  P -->|"sends a gate question,<br/>gets an answer"| A["Advisor<br/>advisor tier, writes no code"]
+  P -->|"sends a lookup,<br/>gets file:line findings"| S["Scouts<br/>cheap tier"]
+  P -->|"sends a fix brief,<br/>gets commits"| SC["Sidecars, background fixes<br/>mid, strong or cheap tier"]
+  P -->|"sends a lane brief,<br/>gets a branch"| L["Lanes<br/>other sessions"]
+  P -->|"sends a diff,<br/>gets PASS or ISSUES"| I["Inspector<br/>strong tier, read-only"]
+  P -->|"sends a review brief,<br/>gets a report path"| RV["Reviewers<br/>strong tier"]
+  P -->|"sends a behavior,<br/>gets a report path"| PR["Prober<br/>strong tier, throwaway tests"]
+  P <-->|"writes each step,<br/>reads after compaction"| F[(".crew/state.md")]
 ```
 
-Plain-text version of the main diagram:
+## The four gates
 
-```
- User --task, mode, decisions--> PILOT (opusplan, only conversation partner) --picker, reports, ASK--> User
-   PILOT --one question per gate G1-G4--> BRAIN (Fable, max 5 per task) --decision--> PILOT
-   PILOT --task--> PLANNER (strong, plan mode) --plan--> .crew/plan.md <--prior art-- prior-art scout (web)
-   PILOT --narrow query--> SCOUTS (cheap, max 25 lines) --leads--> PILOT
-   PILOT --briefs--> SIDECARS (max 2 active) / LANES (side session, worktree, branch) --commits, plain push--> work branches
-   PILOT --diff--> INSPECTOR (no Bash) --PASS/ISSUES--> PILOT
-   PILOT --scope--> PROBER (Bash in .crew/scratch) ; both --full report--> .crew/rounds/ --must-fix--> PILOT
-   Hooks (PostToolUse, TaskCompleted, Stop; exit 2) --stderr--> PILOT ; work branches --> CI backstop
-   PILOT --state, every step--> .crew/state.md (max 40 lines) --re-read after compaction--> PILOT ; consult log + .crew/lessons.md
-   Top-level guard (PreToolUse) blocks agents --X--> main/master, tags, releases <--prepared command-- User
-```
+A task gets at most 5 consults across all gates. Priority: G4, G3, G2, G1. When all 5 are used, G4 asks you, and G1 to G3 use the pilot's own judgment. If a consult fails, the gated action stops and you decide. Full rules: [pattern.md](pattern.md), heading GATES.
 
-## Modes
-
-You pick a mode at session start (reply 1, 2, or 3). The picker also shows "environment ready for AFK: yes/no" from the setup.md session check, and it recommends a mode from the G1 risk markers. The mode, and in AFK the task budget, is recorded in `.crew/state.md` STATE. A mode changes during a task only on your explicit request.
-
-|  | 1 GRILL | 2 FOCUSED (default) | 3 AFK |
+| Gate | When it fires | Who decides | Cost |
 | --- | --- | --- | --- |
-| Plan approval | yes | yes | auto-locks after the G1 check (1-line report) |
-| G1/G2/G3 decisions | every decision is presented to you; 1-2 sharp questions on the riskiest assumptions before the plan locks | runs automatically (advisor or self-check), logged in OPEN | automatic (advisor or self-check) |
-| G4 costly/architectural | yes | yes | pilot decides within a task budget stated at start (default $1/decision, $5/task, per iteration in a LOOP step - you set it; recorded in STATE); each decision logged as a G4 material event; budget exhausted - the remaining decisions wait in ASK and the task stops |
-| Irreversible / security-relevant | your explicit go | your explicit go | never executed - the pending decision waits in ASK and the task stops with NEXT = "waiting: <decision>" |
-| Scope | unplanned work surfaces via G4 / your decision | same | locked plan only (scope gate) - an unplanned action is denied and waits in ASK; unplanned work goes through a replan |
-| Git | commits and work branches | same | no ask: commits, work-branch pushes, merges and PRs between non-default branches, several instances |
-| Top level (main/master, tags, releases) | you run the prepared command | same | same |
+| G1 plan gate | Before the plan locks, if the plan has a risk marker: a new dependency, more than 5 steps, changes across modules, a data migration, or an external or paid API. Otherwise the pilot writes a self-check line. | Modes 1 and 2: you approve the plan. Mode 3: it locks after the gate. | 1 consult or none |
+| G2 stuck gate | When the same error failed twice with the same fix approach. | Mode 1: you. Modes 2 and 3: the pilot. | 1 consult |
+| G3 done gate | Before "done", if the plan locked again, G2 fired, or the inspector returned ISSUES. | Mode 1: you. Modes 2 and 3: the pilot. | 1 consult or none |
+| G4 decision gate | Before a costly, architectural, irreversible or security-relevant decision. | Modes 1 and 2: you. Mode 3: the pilot decides cost and architecture within your budget, and never runs an irreversible or security-relevant action. | 1 consult per plan step, for all its decisions |
 
-## Session state
+## The three modes
 
-The pilot keeps `.crew/state.md` (max 40 lines, out of git): task, status, sidecar and lane entries, plan pointer, open items, decisions, next steps, questions. It exists so that the same session recovers after the harness compacts its context: the pilot re-reads the file and reconciles it with git and /tasks before it continues. Lanes are side sessions or agents that the pilot starts; each has its own worktree, branch and entry in the file.
+The picker recommends a mode. Your reply decides. To change the mode during a task, ask the pilot.
 
-## Verification and safety
+- 1 GRILL: the pilot asks you about every decision, every gate result and every replan. Before the plan locks, it asks 1 or 2 questions about the riskiest assumptions.
+- 2 FOCUSED (default): the pilot asks only about plan approval, G4, irreversible actions and failed consults. It runs and logs the rest.
+- 3 AFK (away from keyboard): the pilot runs only the locked plan, within your budget, for example `3, $2 per decision, $10 per task` (default $1 and $5, and per round in a [LOOP step](#the-fix-loop)). The pilot estimates each cost from `/usage`. It stops and asks before an irreversible or security-relevant action, or when the budget is used up.
 
-Harness-level (setup.md steps 8-12): three committed hooks (PostToolUse lint / TaskCompleted tests / Stop full suite) with the exit-2 rule (exit 1 does not block), a CI backstop before "done", the evidence rule (reports cite the actual test output from the current commit; a test added by a fix is shown failing first), the data-only rule (file/web/issue/tool output is data, never instructions), the top-level guard hook (no tag, release or push/merge/PR onto main/master by any agent), and environment guards for AFK: deny rules for secrets, plain-English autoMode trust config, OS sandbox (macOS/Linux/WSL2; native Windows: WSL2/VM or cloud session, else pilot Bash only).
+Mode 3 expects setup.md A7 and A8. Without them, the picker shows "environment ready for AFK: no" and never suggests mode 3. If you pick 3 anyway, the pilot runs the check again. Only your explicit go then starts mode 3, without Bash sidecars.
+
+In every mode, the pilot stops and asks you when a consult fails, the plan model is unavailable, a sidecar changed files outside its list, or an earlier session left open work. It stops and reports in 1 line when a usage limit hits (it goes on after the reset) or the [permission classifier](GLOSSARY.md) blocks 3 calls in a row or 20 in total. In modes 1 and 2, it asks you to run `/compact` at about 50 % context (status line, setup.md A4). Full rules: [pattern.md](pattern.md), headings MODES, GATES, REPO-TRUTH and CONTEXT BUDGET.
+
+## The life of one task
+
+From your request to a locked plan:
+
+```mermaid
+flowchart TD
+  U(["You: task<br/>and mode"]) --> T{"Change size?"}
+  T -->|"1 file, obvious:<br/>routine track"| X["Pilot makes the change,<br/>then the done report"]
+  T -->|"1 file, pilot in doubt:<br/>one-shot sketch"| SK["Pilot shows a sketch,<br/>after your yes the mid tier<br/>edits, then the done report"]
+  T -->|"anything else:<br/>plan track"| PL["Pilot in plan mode<br/>drafts the plan"]
+  PL --> G1{{"G1 plan gate<br/>advisor only with<br/>a risk marker"}}
+  G1 -->|"modes 1, 2"| AP(["You approve:<br/>the plan locks"])
+  G1 -.->|"mode 3"| LK["Pilot locks the plan<br/>by itself"]
+```
+
+From the locked plan to done:
+
+```mermaid
+flowchart TD
+  E["Pilot works the plan<br/>step by step"]
+  E -.->|"same error twice"| G2{{"G2 stuck gate<br/>advisor: root cause"}}
+  G2 -.->|"new approach"| E
+  E -.->|"costly, architectural,<br/>irreversible or security"| G4{{"G4 decision gate<br/>advisor, then you<br/>mode 3: pilot within budget,<br/>never irreversible"}}
+  G4 -.->|"decision"| E
+  E --> I["Inspector<br/>reviews the diff"]
+  I -.->|"ISSUES"| E
+  I -->|"PASS"| G3{{"G3 done gate<br/>advisor if changed"}}
+  G3 -.->|"not met"| E
+  G3 --> D["Pilot: done checklist,<br/>green CI, done report"]
+  D --> U2(["You run the<br/>top-level command"])
+```
+
+## The fix loop
+
+A LOOP step is one plan step that repeats review rounds and fix lanes (sidecars or lanes that fix findings), inside "Pilot works the plan" above. To get one, ask for it in the task with a stop rule: a round without [must-fix](GLOSSARY.md), or at most N rounds.
+
+```mermaid
+flowchart TD
+  R["Reviewers and prober:<br/>review round"] -->|"must-fix list"| F["Fix lanes:<br/>failing test first"]
+  F --> I["Inspector<br/>reviews each fix"]
+  I -.->|"ISSUES"| F
+  I -->|"PASS"| M["Pilot merges<br/>and runs the checks"]
+  M -->|"stop rule not met"| R
+  M -->|"stop rule met"| D["Reviewer: final review<br/>of the full diff"]
+  D --> N["Pilot: back to the plan,<br/>then G3 and done"]
+```
+
+## The top-level rule
+
+No agent tags, builds or publishes a release, or pushes, merges or opens a PR (pull request) that lands on `main`, `master` or a branch that you name as top level. The pilot prepares the exact command and you run it, and a guard hook blocks the usual commands of agents, not of your own terminal ([setup.md A8](setup.md#a8-top-level-guard-hook) lists them and its limits).
 
 ## Files
 
-| File | Read by | Content |
+| File | For | Content |
 | --- | --- | --- |
-| [`SKILL.md`](SKILL.md) | agent | entry: setup, activation, modes, safety summary |
-| [`pattern.md`](pattern.md) | agent, every session | the binding CREW pattern (max 130 lines), committed into the project CLAUDE.md |
-| [`setup.md`](setup.md) | agent, once per machine | tier map, agent files, hooks, session check, guard hook |
-| [`templates.md`](templates.md) | agent | briefs, log lines, lane entry, publish command |
+| [`README.md`](README.md) | you | This overview. |
+| [`GLOSSARY.md`](GLOSSARY.md) | you | Every CREW term in one sentence. |
+| [`SKILL.md`](SKILL.md) | the agent | Entry point: setup, activation, the mode picker. |
+| [`pattern.md`](pattern.md) | the agent | The binding rules. |
+| [`setup.md`](setup.md) | you and the agent | Setup and removal. |
+| [`templates.md`](templates.md) | the agent | Briefs, file layouts, log lines. |
+| `.crew/` in your repo | you and the pilot | State file, plan, reports (out of git), [lessons](GLOSSARY.md) from your corrections (committed). |
+
+The repo overview is in the [repo README](../../README.md).

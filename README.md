@@ -6,13 +6,13 @@ A skills repo for Claude Code and other agents that support agent skills. A skil
 
 | Skill | Version | What it does |
 | --- | --- | --- |
-| [crew](skills/crew/README.md) | 0.0.15 | Token-efficient Claude Code working pattern: one pilot session, an advisor at capped gates, cheap workers, three modes (grill / focused / AFK), harness-level checks, guarded environment |
-| [quill](skills/quill/README.md) | 0.0.2 | Writes a finished email in your voice from raw notes and the previous email; delivers an Outlook-ready HTML file |
-| [quill-learn](skills/quill-learn/README.md) | 0.0.2 | Calibrates quill's voice files; requires quill |
+| [crew](skills/crew/README.md) | 0.0.16 | A Claude Code working pattern that saves tokens. One main session talks to you. An advisor model answers at most 5 questions per task. Cheap helpers look things up, and helpers sized to the fix make fixes. Three modes, and checks in hooks and CI (continuous integration). |
+| [quill](skills/quill/README.md) | 0.0.2 | Writes a finished email in your voice from raw notes and the previous email; delivers an Outlook-ready HTML file. |
+| [quill-learn](skills/quill-learn/README.md) | 0.0.2 | Calibrates quill's voice files; requires quill. |
 
 ## Install and update
 
-Install all skills, or select the ones you want:
+Install all skills, or select the ones you want. `skills` is an installer for agent skills, and `-g` installs them for your user account, so that every project sees them:
 
 ```
 npx skills add DammersCode/skills -g
