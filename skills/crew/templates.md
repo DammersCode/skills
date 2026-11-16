@@ -52,7 +52,7 @@ lane <name>: host <machine>, session <id>, worktree <path>, branch <name>, head 
 <owner/repo>@<commit> - <licence> - technique: <one line> - copy/avoid: <one line> - idea only: <yes|no>
 ```
 
-## Publish handover (after DONE-CHECKLIST)
+## Publish command (after DONE-CHECKLIST)
 
 ```
 Ready for top level: <target>. Run: <exact command>. Checks: <gate output lines, commit>.

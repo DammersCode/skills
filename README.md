@@ -1,27 +1,44 @@
 # skills
 
-Agent skills for Claude Code: CREW (token-efficient working pattern) and quill (finished emails in your own voice).
+A skills repo for Claude Code and other agents that support agent skills. A skill is a folder with a `SKILL.md` file: its frontmatter (name, version, description) tells the agent when to load it, and its body tells the agent what to do. The agent loads a skill only when a task matches the description.
 
-## Install
+## Skills
+
+| Skill | Version | What it does |
+| --- | --- | --- |
+| [crew](skills/crew/README.md) | 0.0.15 | Token-efficient Claude Code working pattern: one pilot session, an advisor at capped gates, cheap workers, three modes (grill / focused / AFK), harness-level checks, guarded environment |
+| [quill](skills/quill/README.md) | 0.0.2 | Writes a finished email in your voice from raw notes and the previous email; delivers an Outlook-ready HTML file |
+| [quill-learn](skills/quill-learn/README.md) | 0.0.2 | Calibrates quill's voice files; requires quill |
+
+## Install and update
+
+Install all skills, or select the ones you want:
 
 ```
 npx skills add DammersCode/skills -g
 ```
 
-## Skills
+Update the installed copies:
 
-| Skill           | Version | What it does                                                                                     | Notes                                                           |
-| --------------- | ------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| **quill**       | 0.0.2   | Writes a finished email from raw notes + the previous email; delivers an Outlook-ready HTML file | Self-contained                                                  |
-| **quill-learn** | 0.0.2   | Calibrates the voice files                                                                       | Requires quill: installs next to it, only edits its `voice*.md` |
-| **crew**        | 0.0.13  | Sets up and runs the CREW pattern: token-efficient Claude Code working pattern, 3 collaboration modes (grill/focused/AFK), capped gates, harness-level verification (hooks/CI), environment guards (deny/sandbox/cloud), swappable sessions | Ships `pattern.md` (the CREW pattern prompt) + `setup.md` (one-time) |
+```
+npx skills update
+```
 
-## Conventions (repo-side)
+The update replaces each installed skill folder as a whole. Local edits inside a skill folder are lost. A skill that keeps user data stores it outside its folder (quill: see its README).
 
-Skill versions live in each skill's `SKILL.md` frontmatter and the table above; they are bumped on every change. Installed copies are replaced wholesale by `skills update`, so version management is a repo concern - it is not part of the installed skill.
+## Layout
 
-## Voice files are your data
+```
+skills/<name>/SKILL.md    agent entry (frontmatter: name, version, description)
+skills/<name>/README.md   human overview of that skill only
+skills/<name>/...         the skill's other files
+docs/                     repo-level test material (quill A/B test suite)
+AGENTS.md                 rules for editing the skills in this repo
+```
 
-`voice.md` and `voice-<name>.md` live in `quill-voices/` next to the skills dir (e.g. `~/.agents/quill-voices/`), outside the skill folder, so `skills update` cannot overwrite them (the CLI re-fetches the skill folder and overwrites local changes in it without asking).
-On first use the voice files are copied into `quill-voices/` from the skill folder; from then on every learning lands in the persistent copies.
-To pick up upstream changes to the default voice, compare the skill folder's `voice.md` with yours and merge what you want.
+## Conventions
+
+- Everything is written in English.
+- Each skill's version lives in its `SKILL.md` frontmatter and in the table above. Every change to a skill bumps it (0.0.x to the next number) in both places.
+- Version management is a repo concern. Installed copies are replaced as a whole by an update, so a skill never carries rules about its own versioning.
+- Each skill's `README.md` describes only that skill. This file describes the repo.
