@@ -20,8 +20,9 @@ function write(lines) {
   const order = (l) => { const i = KEYS.indexOf(keyOf(l)); return i < 0 ? KEYS.length : i; };
   const sorted = lines.map((l, i) => [l, i]).sort((a, b) => order(a[0]) - order(b[0]) || a[1] - b[1]).map((x) => x[0]);
   fs.mkdirSync('.crew', { recursive: true });
-  fs.writeFileSync(FILE + '.tmp', sorted.join('\n') + '\n');
-  fs.renameSync(FILE + '.tmp', FILE);
+  const tmp = `${FILE}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, sorted.join('\n') + '\n');
+  fs.renameSync(tmp, FILE);
 }
 
 function checkKey(key) {

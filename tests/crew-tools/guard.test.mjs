@@ -83,6 +83,8 @@ describe('findings of the security review', () => {
     ['gh api release', 'gh api repos/o/r/releases -f tag_name=v1'],
     ['graphql merge mutation', "gh api graphql -f query='mutation{mergePullRequest(input:{pullRequestId:\"x\"}){clientMutationId}}'"],
     ['graphql mutation with a fragment', "gh api graphql -f query='mutation{...F} fragment F on Mutation{mergePullRequest(input:{pullRequestId:1}){clientMutationId}}'"],
+    ['graphql merge after a comment text', `gh api graphql -f query='mutation{addComment(input:{subjectId:"X",body:"ok (done)"}){clientMutationId} mergePullRequest(input:{pullRequestId:"X"}){clientMutationId}}'`],
+    ['issue state change through PATCH', 'gh api repos/o/r/issues/5 -X PATCH -f state=closed'],
     ['graphql query from a file', 'gh api graphql -f query=@q.graphql'],
     ['graphql with --input', 'gh api graphql --input q.json'],
     ['gh api that writes with a field', 'gh api repos/o/r/merges -f base=main'],
@@ -131,7 +133,7 @@ describe('second security review', () => {
 
   it.each([
     'gh api repos/o/r', 'gh api -X GET repos/o/r', 'gh api repos/o/r --paginate --jq .[]', 'gh api repos/o/r -H "Accept: application/json"',
-    'gh api repos/o/r -XGET', 'gh api repos/o/r/issues/3/comments -f body=hi', 'gh api repos/o/r/issues -f title=x -f body=y', 'gh api repos/o/r/pulls/3/comments/9/replies -f body=ok', `gh api graphql -f query='query{viewer{login}}'`, `gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=T1`, 'gh api repos/o/r/issues --method=GET', 'gh pr view 5', 'gh issue list',
+    'gh api repos/o/r -XGET', 'gh api repos/o/r/issues/3/comments -f body=hi', 'gh api repos/o/r/issues/comments/9 -X PATCH -f body=fixed', `gh api graphql -f query='mutation{addComment(input:{subjectId:"X",body:"Fixed (see commit abc)"}){clientMutationId}}'`, `gh api graphql -f query='mutation{addComment(input:{subjectId:"X",body:"say \\"merge(1)\\" ..."}){clientMutationId}}'`, 'gh api repos/o/r/issues -f title=x -f body=y', 'gh api repos/o/r/pulls/3/comments/9/replies -f body=ok', `gh api graphql -f query='query{viewer{login}}'`, `gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=T1`, 'gh api repos/o/r/issues --method=GET', 'gh pr view 5', 'gh issue list',
     'git status', 'git log --oneline -n 5', 'git diff HEAD~1', 'git stash', 'git ls-remote origin', 'git fetch origin', 'git rebase work',
     "git commit -m 'it is fine'", "echo $'a\\tb'",
   ])('allows %s', (command) => expect(bash(command)).toBeNull());

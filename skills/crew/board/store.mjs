@@ -45,10 +45,11 @@ export function apply({ op, ...a }) {
     rm: () => { need(); board.tasks = board.tasks.filter((t) => t !== task); },
     prune: () => { board.tasks = board.tasks.filter((t) => t.status !== 'done'); },
   };
-  (ops[op] || (() => fail('usage: add|set|tag|detail|consults|ask|rm|prune')))();
+  (Object.hasOwn(ops, op) ? ops[op] : () => fail('usage: add|set|tag|detail|consults|ask|rm|prune'))();
 
   board.updated = Date.now();
   fs.mkdirSync('.crew', { recursive: true });
-  fs.writeFileSync(file + '.tmp', JSON.stringify(board));
-  renameRetry(file + '.tmp', file);
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(board));
+  renameRetry(tmp, file);
 }

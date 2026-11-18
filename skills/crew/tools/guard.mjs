@@ -42,7 +42,7 @@ const COMMAND_VERBS = /^(?:push|merge|pull|tag|publish|release)$/;
 const UNVERIFIABLE = /[$`*?[{~]/;
 const NO_VARIABLE_OR_GLOB = /[$`*?[{]/;
 
-const top = (what) => `BLOCKED: ${what} is top level. Nothing may land in main or master automatically - a person must do this. Prepare the exact command and hand it to the user.`;
+const top = (what) => `BLOCKED: ${what} is top level. Nothing may be published or land on a protected branch automatically - a person must do this. Prepare the exact command and hand it to the user.`;
 const isTop = (ref) => TOP.includes(String(ref).replace(/^\+/, '').replace(/^refs\/heads\//, ''));
 
 // escapes inside $'...'
@@ -111,11 +111,13 @@ function checkMcp(name, input) {
 }
 
 // writes that stay allowed: issues, comments, reviews and reactions; never a PR edit, ref, tag, release or merge
+const GH_SAFE_PATCH = /^repos\/[^/]+\/[^/]+\/(?:issues|pulls)\/comments\/\d+$/;
 const GH_SAFE_WRITE = /^repos\/[^/]+\/[^/]+\/(?:issues(?:\/\d+(?:\/(?:comments|labels|assignees|reactions))?)?|issues\/comments\/\d+(?:\/reactions)?|pulls\/\d+\/(?:comments|reviews|requested_reviewers)|pulls\/\d+\/comments\/\d+\/replies|pulls\/comments\/\d+(?:\/reactions)?)$/;
 const GH_SAFE_MUTATIONS = new Set('resolveReviewThread unresolveReviewThread addComment addPullRequestReview addPullRequestReviewComment addPullRequestReviewThread addPullRequestReviewThreadReply submitPullRequestReview addReaction removeReaction addLabelsToLabelable removeLabelsFromLabelable createIssue updateIssueComment minimizeComment'.split(' '));
 
-function graphqlWrites(query) {
-  if (query.startsWith('@')) return 'a graphql query read from a file cannot be checked';
+function graphqlWrites(source) {
+  if (source.startsWith('@')) return 'a graphql query read from a file cannot be checked';
+  const query = source.replace(/"""[\s\S]*?"""|"(?:[^"\\]|\\.)*"/g, '""');
   if (!/\bmutation\b/i.test(query)) return null;
   if (/\bfragment\b|\.\.\./i.test(query)) return 'a graphql mutation with a fragment cannot be checked';
   const roots = [...query.replace(/\bmutation\s+\w+/gi, 'mutation').matchAll(/\b([A-Za-z_]\w*)\s*\(/g)].map((m) => m[1]).filter((r) => r !== 'mutation');
@@ -145,7 +147,7 @@ function checkGhApi(args) {
     if (input || query === null) return 'a graphql call without a visible query cannot be checked';
     return graphqlWrites(query);
   }
-  return ['POST', 'PATCH'].includes(effective) && GH_SAFE_WRITE.test(path_) ? null : top('a gh api write outside issues, comments and reviews');
+  return (effective === 'POST' && GH_SAFE_WRITE.test(path_)) || (effective === 'PATCH' && GH_SAFE_PATCH.test(path_)) ? null : top('a gh api write outside issues, comments and reviews');
 }
 
 // one git or gh command, tokens start at the git or gh word; returns the reason to block, or null
@@ -376,28 +378,28 @@ export function check(input, { run = defaultRun } = {}) {
 
 // why a call is blocked and what to do instead, shown with every block that does not already say so
 const ADVICE = [
-  [/a person must do this/, null],
   [/environment override/, ['GIT_*, PAGER, EDITOR and similar variables change what git runs or where it pushes.', 'run the plain command without setting them']],
   [/secret file/, ['secrets must never enter the conversation.', 'read the value from an environment variable, and name a file that holds no secret']],
   [/never closed/, ['the guard cannot tell where the commands end.', 'close the quote or heredoc, or write the text to a file with the Write tool']],
   [/nested too deeply/, ['the guard checks only a few levels of substitution.', 'split the command into separate steps']],
-  [/shell that reads its commands from input|standard input|process substitution|eval/, ['the commands are not visible to the guard.', 'write them to a script file with the Write tool and run the file']],
+  [/shell that reads its commands from input|standard input|process substitution|eval/, ['the commands are not visible to the guard.', 'run each command on its own, as a plain command']],
   [/command word with a variable|in front of push, merge, tag/, ['the variable or wildcard could be any command.', 'write the command name and the branch literally']],
   [/escape sequence/, ['the guard cannot decode the word exactly.', 'write the text without the escape']],
   [/ref, base or branch|ref with a variable|base with a variable|git command with a variable|gh command with a variable/, ['the guard cannot know what a variable or wildcard expands to.', 'name the branch or ref literally']],
   [/current branch cannot be read/, ['the guard needs the branch to judge the command.', 'name the remote and the branch, for example push origin work-branch']],
   [/remote push setting|push\.default/, ['a setting decides where this push goes.', 'push with an explicit remote and branch name']],
-  [/not on the safe list|--config-env|setting that is not/, ['a git setting can change a command, a remote or a destination.', 'run the command without the -c setting']],
   [/runs a program|runs commands|opens a program|name a program|clone template/, ['this option starts a program the guard cannot see.', 'run the command without that option']],
+  [/not on the safe list|--config-env/, ['a git setting can change a command, a remote or a destination.', 'run the command without the -c setting']],
   [/not on the allowed list/, ['an alias or a plumbing command can hide a push.', 'use a standard git command, or ask the user']],
   [/gh api/, ['gh api can write anything on GitHub.', 'only issues, comments, reviews, reactions and a few graphql mutations are allowed; use gh pr or gh issue otherwise']],
   [/graphql/, ['only queries and a short list of mutations can be checked.', 'write the query inline with -f query=..., no file and no fragment']],
   [/git config may only read/, ['a setting can change where a push goes.', 'ask the user to set it']],
 ];
 export function explain(reason) {
+  if (/a person must do this/.test(reason)) return reason;
   const hit = ADVICE.find(([re]) => re.test(reason));
   if (!hit) return reason;
-  return hit[1] ? `${reason}\n  Why: ${hit[1][0]}\n  Instead: ${hit[1][1]}` : reason;
+  return `${reason}\n  Why: ${hit[1][0]}\n  Instead: ${hit[1][1]}`;
 }
 
 async function main() {

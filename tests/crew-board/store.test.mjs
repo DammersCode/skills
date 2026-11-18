@@ -17,6 +17,14 @@ afterEach(() => {
 const read = () => JSON.parse(fs.readFileSync('.crew/board.json', 'utf8'));
 
 describe('store', () => {
+  it('refuses an inherited name as an operation and leaves no temp file', () => {
+    expect(() => apply({ op: 'constructor' })).toThrow('usage');
+    expect(() => apply({ op: 'toString' })).toThrow('usage');
+    expect(fs.existsSync('.crew/board.json')).toBe(false);
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    expect(fs.readdirSync('.crew').filter((f) => f.endsWith('.tmp'))).toEqual([]);
+  });
+
   it('adds a task in backlog and stamps the update time', () => {
     apply({ op: 'add', id: 'T1', title: 'First', detail: 'x' });
     const b = read();
