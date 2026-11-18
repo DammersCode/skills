@@ -44,7 +44,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Gate | One of the four fixed points G1 to G4 where the pilot can consult the advisor. | [README: gates](README.md#the-four-gates) |
 | Gate fallback | A gate whose consult failed, so that you decide how to go on. | [pattern.md](pattern.md) (MODES) |
 | GRILL | Mode 1, in which the pilot asks you about every decision. | [README: modes](README.md#the-three-modes) |
-| Guard hook | The hook `crew-git-guard.js` that blocks the usual top-level commands for every agent. | [setup.md A8](setup.md#a8-top-level-guard-hook) |
+| Guard hook | The hook `guard.mjs` that blocks top-level commands and secret reads for every agent, and blocks the call on any error. | [setup.md A8](setup.md#a8-top-level-guard-hook) |
 | Hook | A command that Claude Code runs on an event, which blocks the agent and returns the error text when it exits with code 2. | [setup.md B2](setup.md#b2-check-hooks) |
 | Inspector | A read-only helper on the strong tier that reviews a diff, returns PASS or ISSUES, and never changes files, runs tests or merges. | [README: who does what](README.md#who-does-what) |
 | ISSUES | The inspector's answer when it found problems, each with file:line. | [README: life of a task](README.md#the-life-of-one-task) |

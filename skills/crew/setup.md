@@ -80,16 +80,18 @@ pattern.md names model tiers only. This table maps each tier to a model. When mo
   Return PASS or ISSUES with concrete findings (file:line). Makes no code changes.
   ```
 
-  Create the other four files the same way:
+  Create the other six files the same way:
 
   | File | model, effort | tools | Description and body |
   | --- | --- | --- | --- |
   | `Explore.md` (name `Explore`) | `haiku`, `low` | Read, Grep, Glob | "Read-only scout for one narrow lookup." Body: "Answer the query only. Return at most 25 lines, one finding per line with file:line. No summary." |
   | `prober.md` | `opus`, `high` | Read, Grep, Glob, Write, Bash | "Behavior prober." Body: "Write and run throwaway tests only in .crew/scratch/ or a throwaway worktree. Never edit, stage or commit repo files. Write the full report to .crew/rounds/; return only must-fix + counts + the report path." |
   | `sidecar.md` | `sonnet`, `medium` | Read, Grep, Glob, Write, Edit, Bash | "Background fixer for one simple side finding." Body: "Fix only the finding in the brief, in the listed files. Report at most 10 lines: files, test output, deviations, commit hash." |
-  | `sidecar-complex.md` | `opus`, `high`, plus `isolation: worktree` | Read, Grep, Glob, Write, Edit, Bash | "Background fixer for a complex, multi-file or architectural finding, on its own branch." Body: same as `sidecar`. |
+  | `sidecar-lite.md` | `sonnet`, `medium` | Read, Grep, Glob, Write, Edit | "Background fixer without Bash, for mode 3 on a machine without a sandbox." Body: same as `sidecar`, plus "You cannot run commands. The pilot runs the tests." |
+| `reviewer.md` | `opus`, `high` | Read, Grep, Glob, Write | "Reviewer for review rounds." Body: "Review the work against the brief. Write the full report only to .crew/rounds/. Return only must-fix + counts + the report path." |
+| `sidecar-complex.md` | `opus`, `high`, plus `isolation: worktree` | Read, Grep, Glob, Write, Edit, Bash | "Background fixer for a complex, multi-file or architectural finding, on its own branch." Body: same as `sidecar`. |
 
-- Expect: `/agents` lists all five.
+- Expect: `/agents` lists all seven.
 - If not: check the file name, the `---` lines and the `name` field. If the `agents` folder is new, start a new session.
 
 Notes:
@@ -97,7 +99,8 @@ Notes:
 - The `Explore` file replaces the built-in Explore agent on every project of the machine, so open questions never go to it (pattern.md SCOUT RULES). To limit it to CREW, name it `crew-scout` and dispatch scouts to that name.
 - The inspector has no Bash, Write or Edit, so the tool list enforces read-only. Running tests stays a pilot duty.
 - The prober's scratch-only rule is a prompt rule, not a tool limit. The pilot compares `git status` before and after each run (pattern.md, PROBER role).
-- Reviewers have no agent file. The pilot dispatches a general-purpose agent with `model: opus` and the reviewer brief from templates.md.
+- Reviewers use `reviewer.md`: Bash and Edit are not in its tool list. Its limit to write only in `.crew/rounds/` is a prompt rule, so the pilot compares `git status` before and after each reviewer run, as for the prober. Reviewer brief: templates.md.
+- `sidecar-lite` has no Bash. The pilot dispatches it in mode 3 on a machine without a sandbox, where sidecars must not run shell commands.
 - For a text-only fix, the pilot dispatches `sidecar` with `model: haiku`. The pilot merges a `sidecar-complex` branch after an inspector PASS. The inspector never merges.
 
 ### A6. Bootstrap line
@@ -164,69 +167,27 @@ Push and PR (pull request) need no ask rules, because the guard hook (A8) is the
 
 ### A8. Top-level guard hook
 
-This hook enforces the top-level rule (pattern.md SAFETY). Do (Agent): save this file as `~/.claude/hooks/crew-git-guard.js`:
+The guard enforces the top-level rule and blocks secret reads in Bash (pattern.md SAFETY). It is the file `tools/guard.mjs`. Any error makes it block the call (fail closed).
 
-```js
-// CREW top-level guard (PreToolUse, matcher Bash): exit 2 blocks the call and sends stderr to the model.
-const { execFileSync } = require('child_process');
-const TOP = ['main', 'master']; // top-level branches for every repo on this machine
-const RELEASE = /^(gh\s+release\s+(create|upload|edit)|(npm|pnpm|yarn)\s+(npm\s+)?publish|(npm|pnpm|yarn)\s+(run\s+)?release)\b/;
-let raw = '';
-process.stdin.on('data', (d) => (raw += d)).on('end', () => {
-  const { tool_input = {}, cwd } = JSON.parse(raw || '{}');
-  const block = (what) => {
-    process.stderr.write(`CREW guard: ${what} is top level - prepare the exact command for the user\n`);
-    process.exit(2);
-  };
-  const run = (dir, ...args) => {
-    try { return execFileSync(args[0], args.slice(1), { cwd: dir, encoding: 'utf8', timeout: 10000 }).trim(); } catch { return ''; }
-  };
-  const isTop = (ref) => TOP.includes(ref.replace(/^\+/, '').replace(/^refs\/heads\//, ''));
-  let branch = null; // null = read from git on first use
-  for (const seg of String(tool_input.command || '').split(/&&|\|\||[;|\n]/).map((s) => s.trim())) {
-    if (RELEASE.test(seg)) block('release publish');
-    const gh = seg.match(/^gh\s+pr\s+(create|merge)\b(.*)$/);
-    if (gh) {
-      const base = gh[2].match(/(?:--base|-B)[\s=]+(\S+)/);
-      if (gh[1] === 'create' && (!base || isTop(base[1]))) block('PR without a non-default --base');
-      const pr = gh[2].trim().split(/\s+/).find((a) => a && !a.startsWith('-'));
-      if (gh[1] === 'merge' && isTop(run(cwd, 'gh', 'pr', 'view', ...(pr ? [pr] : []), '--json', 'baseRefName', '-q', '.baseRefName') || TOP[0])) block('PR merge into the default branch');
-    }
-    const m = seg.match(/^git((?:\s+-[cC]\s+\S+)*)\s+(\S+)(.*)$/);
-    if (!m) continue;
-    const dir = (m[1].match(/-C\s+(\S+)/) || [])[1] || cwd;
-    const [sub, args] = [m[2], m[3].trim().split(/\s+/).filter(Boolean)];
-    const current = () => (branch ??= run(dir, 'git', 'rev-parse', '--abbrev-ref', 'HEAD'));
-    if (['switch', 'checkout'].includes(sub)) { const t = args.find((a) => !a.startsWith('-')); if (t) branch = t; continue; }
-    if (sub === 'tag' && args.some((a) => !a.startsWith('-')) && !args.some((a) => /^(-l|--list|-d|--delete|-v|--verify)$/.test(a))) block('tag creation');
-    if (sub === 'push') {
-      if (args.some((a) => /^(-f|--force.*|--tags|--follow-tags|--all|--mirror)$/.test(a) || a.startsWith('+'))) block('force/tags/all push');
-      const refs = args.filter((a) => !a.startsWith('-')).slice(1);
-      if (refs.some((r) => isTop(r.split(':').pop().replace(/^HEAD$/, current())) || r.startsWith('refs/tags/'))) block('push to the default branch or a tag');
-      if (!refs.length && isTop(current())) block(`push from ${current()}`);
-    }
-    if (['merge', 'pull'].includes(sub) && isTop(current())) block(`${sub} on ${current()}`);
-  }
-});
-```
+- Do (Agent): copy the folder `tools/` from the installed skill folder to `~/.claude/crew-tools/`. Register the hook in `~/.claude/settings.json`. Replace `<home>` with your home folder as an absolute path with forward slashes (for example `C:/Users/ana` or `/home/ana`), because the docs do not promise that `~` expands in a hook command:
 
-Do (Agent): register it in `~/.claude/settings.json`. Replace `<home>` with your home folder as an absolute path with forward slashes (for example `C:/Users/ana` or `/home/ana`), because the docs do not promise that `~` expands in a hook command:
+  ```json
+  "hooks": { "PreToolUse": [ { "matcher": "Bash|PowerShell|mcp__.*", "hooks": [ { "type": "command", "command": "node \"<home>/.claude/crew-tools/guard.mjs\" || exit 2" } ] } ] }
+  ```
 
-```json
-"hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "node \"<home>/.claude/hooks/crew-git-guard.js\"" } ] } ] }
-```
+  The `|| exit 2` makes a missing `node` block too, because Claude Code blocks a call only on exit code 2. If you installed the earlier guard (`~/.claude/hooks/crew-git-guard.js`), replace its hook entry with this one and delete the old file.
+- Do (You): test it in a repo. The test only feeds text to the hook and runs no push:
 
-Do (You): test it in a repo. The test only feeds text to the hook and runs no push:
+  ```sh
+  echo '{"tool_input":{"command":"git push origin HEAD:main"},"cwd":"."}' | node "$HOME/.claude/crew-tools/guard.mjs"; echo "exit $?"
+  echo '{"tool_input":{"command":"git push origin my-branch"},"cwd":"."}' | node "$HOME/.claude/crew-tools/guard.mjs"; echo "exit $?"
+  echo 'not json' | node "$HOME/.claude/crew-tools/guard.mjs"; echo "exit $?"
+  ```
 
-```sh
-echo '{"tool_input":{"command":"git push origin HEAD:main"},"cwd":"."}' | node "$HOME/.claude/hooks/crew-git-guard.js"; echo "exit $?"
-echo '{"tool_input":{"command":"git push origin my-branch"},"cwd":"."}' | node "$HOME/.claude/hooks/crew-git-guard.js"; echo "exit $?"
-```
-
-- Expect: the first line prints `CREW guard: push to the default branch or a tag is top level ...` and `exit 2`. The second prints `exit 0`.
+- Expect: the first prints `CREW guard: a push to the default branch or a tag is top level ...` and `exit 2`. The second prints `exit 0`. The third prints `CREW guard error, call blocked (fail closed) ...` and `exit 2`.
 - If not: check the file path and that `node --version` works in your shell.
 
-The hook blocks these commands with exit code 2:
+The hook blocks these calls with exit code 2:
 
 - Tag creation.
 - `gh release create/upload/edit`, npm, pnpm or yarn publish, and `release` scripts.
@@ -234,17 +195,22 @@ The hook blocks these commands with exit code 2:
 - A push to a top-level branch: `HEAD:main`, `refs/heads/master`, or a bare push or `push origin HEAD` while main is checked out.
 - A merge or pull while main is checked out, also after `git switch main &&` in the same command.
 - `gh pr create` without a non-default `--base`, and `gh pr merge` when the PR base is top level. No answer from `gh pr view` means blocked.
+- The same git and gh commands behind an environment prefix (`FOO=1 git ...`, `env`, `sudo`), git global options (`git --git-dir=x push`, `-C`, `-c`), a single `&`, a subshell, `$(...)`, backticks, `bash -c`, `sh -c`, `eval`, and a full path such as `/usr/bin/git`.
+- MCP tools that merge a pull request, create a release or a tag, delete a branch, open a pull request without a non-default `base`, or write files to the default branch (or without a `branch`).
+- Reading a secret file in Bash: `.env` files, `*.pem`, `*.key`, `*.token`, `secrets/`, `~/.ssh`, `~/.aws` and `~/.config/gh`, with readers such as `cat`, `less`, `grep`, `cp`, `curl`, `source` or a `<` redirect.
+- A branch that cannot be read (`git rev-parse` fails) when a push, merge or pull needs it.
 
 Everything else passes: commits, work-branch pushes, and merges and PRs between non-default branches.
 
-The hook does not see these commands:
+The hook does not see these:
 
-- A script or alias that runs git inside.
+- A script or alias that runs git inside, and an option value that looks like a command (`sudo -u root git push`).
 - A release build under a script name that `RELEASE` does not match, for example `npm run build:release`. pattern.md SAFETY forbids release builds, so add such script names to `RELEASE`.
+- A secret read through a tool that is not in the reader list, or a path that the secret patterns do not name.
 
-The hook checks each command segment (split at `&&`, `||`, `;`, `|` and newline) from its start. So it also blocks a heredoc or quoted line that starts with a git push, although nothing is pushed.
+The hook checks each command segment (split at `&&`, `||`, `;`, `|`, `&` and newline) from its start. So it also blocks a heredoc or quoted line that starts with a git push, although nothing is pushed.
 
-Branch protection on main stays the backstop. If the user names another top-level branch in STATE (a section of `.crew/state.md`), add it to `TOP`. `TOP` applies to every repo on the machine.
+Branch protection on main stays the backstop. If the user names another top-level branch in STATE (a section of `.crew/state.md`), add it to `TOP` in `~/.claude/crew-tools/guard.mjs`. `TOP` applies to every repo on the machine, and a skill update overwrites the file, so repeat the edit.
 
 ### A9. Routing test
 
@@ -256,7 +222,7 @@ Run this test again after every Claude Code update or model change. Also run `/d
 
 ### A10. Session check once
 
-- Do (Agent): save the script from C1, then run it once in any git repo. Outside a repo it reads only the user settings.
+- Do (Agent): run `node "$HOME/.claude/crew-tools/session-check.mjs"` once in any git repo (A8 installed it). Outside a repo it reads only the user settings.
 - Expect: `environment ready for AFK: yes` if you want mode 3.
 - If not: the line names what is missing. Repeat A7 or A8.
 
@@ -276,7 +242,7 @@ CLI, run in the repo root: `node ~/.claude/crew-board/board.mjs add <id> <title>
 
 ### A12. State helper
 
-- Do (Agent): copy the folder `tools/` from the installed skill folder to `~/.claude/crew-tools/`. Then run `node ~/.claude/crew-tools/state.mjs lines` in any repo.
+- Do (Agent): copy the folder `tools/` from the installed skill folder to `~/.claude/crew-tools/` (A8 did this already; do it again after a skill update). Then run `node ~/.claude/crew-tools/state.mjs lines` in any repo.
 - Expect: it prints `0/40`, or the line count of the current `.crew/state.md`.
 - If not: Node 18 or later is required. Check `node --version`.
 
@@ -352,29 +318,13 @@ Rules for the hooks:
 
 The pilot runs this at every session start. Its result fills the picker line "environment ready for AFK: yes/no". It is read-only. It reads the deny rules, the ask rules, the guard hook and the sandbox from the user and project settings. It does not read managed settings.
 
-- Do (Agent, once in A10): save this script as `~/.claude/crew-session-check.js`:
-
-  ```js
-  const fs = require('fs'), p = require('path'), home = require('os').homedir();
-  const files = [p.join(home, '.claude/settings.json'), '.claude/settings.json', '.claude/settings.local.json'];
-  let deny = 0, ask = 0, guard = false, sandbox = false;
-  for (const f of files) {
-    let j; try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { continue; }
-    deny += (j.permissions?.deny || []).length; ask += (j.permissions?.ask || []).length;
-    guard ||= JSON.stringify(j.hooks?.PreToolUse || []).includes('crew-git-guard');
-    sandbox ||= j.sandbox?.enabled === true;
-  }
-  console.log('deny ' + deny + ', ask ' + ask + ', git guard ' + guard + ', sandbox ' + sandbox);
-  console.log('environment ready for AFK: ' + (deny > 0 && guard ? 'yes' : 'no') + (sandbox ? '' : ' (no Bash sidecars)'));
-  ```
-
-- Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-session-check.js"`. The command works in Git Bash and in PowerShell.
+- Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-tools/session-check.mjs"` (A8 installed it). The command works in Git Bash and in PowerShell.
 - Do (Agent, at every session start, after the check): start the board in the background from the repo root with `node "$HOME/.claude/crew-board/server.mjs"`. It prints `board http://127.0.0.1:6787`. If it prints `port 6787 busy`, another repo or an earlier session uses the port: say that in 1 line and ask the user. Skip this line unless the project `CLAUDE.md` has the line `CREW board is on`.
-- Expect: two lines, for example `deny 10, ask 0, git guard true, sandbox true` and `environment ready for AFK: yes`.
-- If not: `deny 0` means A7 step 1 is missing, and `git guard false` means A8 is missing. `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars.
+- Expect: two lines, for example `deny 10, ask 0, secrets rule true, git guard true, sandbox true` and `environment ready for AFK: yes`.
+- If not: `secrets rule false` means no `Read(**/.env...)` deny rule exists (A7 step 1). `git guard false` means A8 is missing, or the guard did not block the sample push (the script runs it once with a sample push and a harmless command). `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars.
 - Repos with browser tests: run the smallest browser test file once. A missing-browser error turns the line into "no (browser missing)". A browser download (for example `npx playwright install chromium`) runs only after the user's yes.
 
 ## Remove CREW
 
 - From a repo: delete the pattern (or the pointer line and `.crew/pattern.md`) from `CLAUDE.md` and the three hooks from `.claude/settings.json`, and commit. In each later session in that repo, the bootstrap line asks: reply that you accept a session without CREW.
-- From the machine: restore the backups from A2. The restore also removes settings that you changed after A2, so compare the files first. Then delete the A5 agent files in `~/.claude/agents/` (`inspector.md`, `prober.md`, `sidecar.md`, `sidecar-complex.md`, `Explore.md`) unless the backup has a file of the same name, and delete `~/.claude/hooks/crew-git-guard.js`, `~/.claude/crew-session-check.js`, the folders `~/.claude/crew-board/` and `~/.claude/crew-tools/` and the bootstrap line in `~/.claude/CLAUDE.md`. Last, delete the skill folder `~/.claude/skills/crew/`.
+- From the machine: restore the backups from A2. The restore also removes settings that you changed after A2, so compare the files first. Then delete the A5 agent files in `~/.claude/agents/` (`inspector.md`, `prober.md`, `sidecar.md`, `sidecar-complex.md`, `sidecar-lite.md`, `reviewer.md`, `Explore.md`) unless the backup has a file of the same name, and delete the folders `~/.claude/crew-board/` and `~/.claude/crew-tools/` and the bootstrap line in `~/.claude/CLAUDE.md`. Last, delete the skill folder `~/.claude/skills/crew/`.
