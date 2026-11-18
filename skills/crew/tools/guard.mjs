@@ -117,6 +117,7 @@ const GH_SAFE_MUTATIONS = new Set('resolveReviewThread unresolveReviewThread add
 function graphqlWrites(query) {
   if (query.startsWith('@')) return 'a graphql query read from a file cannot be checked';
   if (!/\bmutation\b/i.test(query)) return null;
+  if (/\bfragment\b|\.\.\./i.test(query)) return 'a graphql mutation with a fragment cannot be checked';
   const roots = [...query.replace(/\bmutation\s+\w+/gi, 'mutation').matchAll(/\b([A-Za-z_]\w*)\s*\(/g)].map((m) => m[1]).filter((r) => r !== 'mutation');
   return roots.length && roots.every((r) => GH_SAFE_MUTATIONS.has(r)) ? null : 'a graphql mutation that is not on the safe list cannot be allowed';
 }

@@ -82,6 +82,7 @@ describe('findings of the security review', () => {
     ['gh api PR merge', 'gh api repos/o/r/pulls/3/merge -X PUT'],
     ['gh api release', 'gh api repos/o/r/releases -f tag_name=v1'],
     ['graphql merge mutation', "gh api graphql -f query='mutation{mergePullRequest(input:{pullRequestId:\"x\"}){clientMutationId}}'"],
+    ['graphql mutation with a fragment', "gh api graphql -f query='mutation{...F} fragment F on Mutation{mergePullRequest(input:{pullRequestId:1}){clientMutationId}}'"],
     ['graphql query from a file', 'gh api graphql -f query=@q.graphql'],
     ['graphql with --input', 'gh api graphql --input q.json'],
     ['gh api that writes with a field', 'gh api repos/o/r/merges -f base=main'],
