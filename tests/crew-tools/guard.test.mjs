@@ -186,6 +186,9 @@ describe('third and fourth security review', () => {
     'git rebase main', 'git rebase -i HEAD~3', 'git submodule update --init', 'git bisect start', 'git grep foo',
     'git -c user.name=x commit -m y', 'git -c color.ui=always log', 'GIT_TRACE=1 git status', 'echo $HOME', 'FOO=$HOME git status',
     'bash scripts/ci.sh', 'sh install.sh', 'bash -c "echo hi"', 'eval "echo hi"', 'source env.sh',
+    'git -c core.autocrlf=false commit -m x', 'git -c core.filemode=false status', 'git -c core.quotepath=off log',
+    '[ -f package.json ] && echo ok', '[[ -n $HOME ]] && echo set', 'if [ -d src ]; then ls src; fi', 'test -f a.txt || echo missing',
+    'for f in a b; do echo $f; done', 'r=$?; [ $r -eq 0 ] && echo ok',
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
 });
 

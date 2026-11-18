@@ -21,7 +21,7 @@ const GIT_ALLOWED = new Set(('add am apply archive bisect blame branch bundle ch
 const GH_API_VALUE_OPTIONS = new Set(['-H', '--header', '-q', '--jq', '-t', '--template', '--hostname', '--cache', '-X', '--method', '-p', '--preview']);
 const GH_API_FLAG_OPTIONS = new Set(['--paginate', '--slurp', '-i', '--include', '--silent', '--verbose']);
 // settings that can change a command, its remote or its destination
-const DANGEROUS_CONFIG = /^(?:remote|branch|push|alias|url|core|include|includeif|credential|receive|uploadpack|transfer|diff|merge|filter|pager|gpg|sequence|submodule|protocol|http|https|ssh|fetch|pull|rebase|init|interactive|mergetool|difftool)\./i;
+const DANGEROUS_CONFIG = /^(?:(?:remote|branch|push|alias|url|include|includeif|credential|receive|uploadpack|transfer|diff|merge|filter|pager|gpg|sequence|submodule|protocol|http|https|ssh|fetch|pull|rebase|init|interactive|mergetool|difftool)\.|core\.(?:sshcommand|hookspath|pager|editor|fsmonitor|gitproxy|askpass|worktree|bare|alternaterefscommand|attributesfile|excludesfile)$)/i;
 const GIT_ENV = /\bGIT_(?:CONFIG|DIR|WORK_TREE|EXEC_PATH|SSH)\w*\s*=/;
 // options that make git run a program
 const GIT_EXEC_OPTION = /^(?:--upload-pack|--receive-pack|--exec|--extcmd|--open-files-in-pager|--exec-path)(?:=|$)/;
@@ -139,8 +139,8 @@ function checkGitCommand(tokens, ctx) {
   while (i < tokens.length && tokens[i].startsWith('-')) {
     const value = tokens[i + 1] || '';
     if (tokens[i] === '-C' && value) dir = path.resolve(cwd, value);
-    if (tokens[i] === '-c' && DANGEROUS_CONFIG.test(value)) return 'a git setting that can change a command or its destination cannot be checked';
-    if (/^--config-env(=|$)/.test(tokens[i]) && DANGEROUS_CONFIG.test(tokens[i].includes('=') ? tokens[i].split('=')[1] : value)) return 'a git setting that can change a command or its destination cannot be checked';
+    if (tokens[i] === '-c' && DANGEROUS_CONFIG.test(value.split('=')[0])) return 'a git setting that can change a command or its destination cannot be checked';
+    if (/^--config-env(=|$)/.test(tokens[i]) && DANGEROUS_CONFIG.test((tokens[i].includes('=') ? tokens[i].slice(tokens[i].indexOf('=') + 1) : value).split('=')[0])) return 'a git setting that can change a command or its destination cannot be checked';
     i += GIT_VALUE_OPTIONS.has(tokens[i]) ? 2 : 1;
   }
   const sub = tokens[i], args = tokens.slice(i + 1);
@@ -226,7 +226,7 @@ function checkCommand(command, cwd, run, depth = 0) {
 
     if (tokens.some((t) => t.includes('\0'))) return 'an escape sequence that cannot be decoded exactly is blocked';
     const word = tokens.find((t) => !/^\w+=/.test(t));
-    if (word && NO_VARIABLE_OR_GLOB.test(word)) return 'a command word with a variable or wildcard cannot be checked';
+    if (word && word !== '[' && word !== '[[' && NO_VARIABLE_OR_GLOB.test(word)) return 'a command word with a variable or wildcard cannot be checked';
     // a variable or wildcard in front of push, merge, tag or publish could be the command itself (sudo $G push)
     const verb = tokens.findIndex((t) => COMMAND_VERBS.test(t));
     if (verb > 0 && tokens.slice(0, verb).some((t) => !/^\w+=/.test(t) && NO_VARIABLE_OR_GLOB.test(t))) return 'a variable or wildcard in front of push, merge, tag or publish cannot be checked';
