@@ -303,6 +303,25 @@ describe('eighth security review', () => {
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
 });
 
+describe('ninth security review', () => {
+  it.each([
+    ['busybox hush -c', 'busybox hush -c "git push origin main"'],
+    ['pipe into hush', 'echo "git push origin main" | hush'],
+    ['msh -s', 'msh -s'],
+    ['SetEnvironmentVariable with a safe-looking name', '[Environment]::SetEnvironmentVariable("FOO","1")'],
+    ['System.Environment SetEnvironmentVariable', '[System.Environment]::SetEnvironmentVariable("FOO","1","User")'],
+    ['Environment provider path', 'Set-Item Microsoft.PowerShell.Core\\Environment::FOO 1'],
+    ['Environment provider read through Get-Item', 'Get-Item Environment::PATH'],
+    ['Remove-Item on the env drive', 'Remove-Item env:FOO'],
+    ['Clear-Item on the env drive', 'Clear-Item env:FOO'],
+    ['New-Item on the env drive without a sensitive name', 'New-Item -Path env: -Name FOO -Value 1'],
+  ])('blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
+
+  it.each([
+    'Get-ChildItem env:', 'gci env:', 'echo $env:HOME', 'Write-Output $env:PATH', 'Test-Path env:HOME', 'Get-Item env:HOME',
+  ])('allows %s', (command) => expect(bash(command)).toBeNull());
+});
+
 describe('releases and pull requests', () => {
   it.each(['gh release create v1', 'npm publish', 'pnpm run release', 'yarn publish'])('blocks %s', (c) => {
     expect(bash(c)).toMatch(/release publish/);

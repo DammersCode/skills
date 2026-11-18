@@ -26,8 +26,11 @@ const SAFE_CONFIG = /^(?:user\.(?:name|email)|color\.[\w.-]+|advice\.[\w.-]+|i18
 // environment names that change git or run a program; PAGER=cat is what agents set to avoid a pager, so it passes
 const GIT_ENV = /\b(?:GIT_(?:CONFIG|DIR|WORK_TREE|EXEC_PATH|SSH|SEQUENCE_EDITOR|EXTERNAL_DIFF|ASKPASS|PROXY_COMMAND|TEMPLATE_DIR|EDITOR|PAGER(?!\s*=\s*cat(?![^\s;&|])))|SSH_ASKPASS|PAGER(?!\s*=\s*cat(?![^\s;&|]))|EDITOR|VISUAL)\w*\s*=/;
 const PS_ENV_WRITE = /\benv:[\\/]?\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)|SetEnvironmentVariable\s*\(\s*['"]\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)/i;
-const PS_ENV_CMDLET = /\b(?:Set-Item|New-Item|Set-Content|Add-Content|Clear-Item|Rename-Item|Copy-Item|Move-Item|si|ni|sc|ac|cli|rni|ci|mi|cpi)\b[^;|&\n]*\benv:/i;
-const psEnvWrite = (c) => PS_ENV_WRITE.test(c) || PS_ENV_CMDLET.test(c) || (/\benv:/i.test(c) && /GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS/i.test(c));
+const PS_READ = /^\s*(?:Get-ChildItem|gci|ls|dir|Get-Item|gi|Test-Path|Write-Output|echo)\b/i;
+// the provider path (env:NAME), Environment:: and SetEnvironmentVariable all write; reading $env:NAME is fine
+const psEnvWrite = (c) => PS_ENV_WRITE.test(c)
+  || (/\benv:/i.test(c) && /GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS/i.test(c))
+  || c.split(/[;|&\n]/).some((part) => /\bEnvironment::|SetEnvironmentVariable/i.test(part) || (/(?<!\$)\benv:/i.test(part) && !PS_READ.test(part)));
 const stdinPath = (t) => { const p = path.posix.normalize(String(t).replace(/\\/g, '/')); return /^\/(?:dev|proc)\//.test(p) && p !== '/dev/null'; };
 // git accepts an unambiguous abbreviation of a long option, so any prefix of these counts
 const DANGEROUS_LONG = ['upload-pack', 'receive-pack', 'exec', 'extcmd', 'open-files-in-pager', 'exec-path', 'template', 'config', 'config-env'];
@@ -225,7 +228,7 @@ function checkCommand(command, cwd, run, depth = 0) {
     if (!tokens.length) continue;
 
     // a nested shell or eval: check the inner text, and then still check the whole segment
-    const shell = tokens.findIndex((t) => /^(?:r?(?:ba|z|da|k|mk|c|tc|a|y|po)?sh|fish|pwsh|powershell)(?:\.exe)?$/i.test(path.basename(t)));
+    const shell = tokens.findIndex((t) => /^(?:r?(?:ba|z|da|k|mk|c|tc|a|y|po|hu|m)?sh|fish|pwsh|powershell)(?:\.exe)?$/i.test(path.basename(t)));
     const flag = shell < 0 ? -1 : tokens.findIndex((t, k) => k > shell && /^-\w*c\w*$/i.test(t));
     const evalAt = tokens.findIndex((t) => /^(?:eval|iex|invoke-expression)$/i.test(t));
     const evalLike = evalAt >= 0;
