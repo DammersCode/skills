@@ -44,12 +44,16 @@ describe('board server', () => {
     expect((await request('GET', '/')).body).toContain('CREW board');
     expect((await request('GET', '/fuzzy.mjs')).headers['content-type']).toContain('javascript');
     expect((await request('GET', '/wave.mjs')).body).toContain('createWave');
+    expect((await request('GET', '/xmb/spline.js')).body).toContain('createSplineLayer');
     expect(JSON.parse((await request('GET', '/board.json')).body).tasks).toHaveLength(1);
   });
 
   it('serves nothing else', async () => {
     expect((await request('GET', '/store.mjs')).status).toBe(404);
     expect((await request('GET', '/../server.mjs')).status).toBe(404);
+    expect((await request('GET', '/xmb/LICENSE')).status).toBe(404);
+    expect((await request('GET', '/xmb/../server.mjs')).status).toBe(404);
+    expect((await request('GET', '/__proto__')).status).toBe(404);
   });
 
   it('rejects a foreign Host header', async () => {

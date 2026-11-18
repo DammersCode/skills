@@ -38,7 +38,7 @@ export function apply({ op, ...a }) {
     },
     ask: () => {
       need();
-      if ((board.consults || 0) >= 5) fail('advisor cap: 5 questions per task');
+      if ((board.consults || 0) >= 5) fail('advisor cap: 5 questions in total');
       task.asks = (task.asks || 0) + 1;
       board.consults = (board.consults || 0) + 1;
     },

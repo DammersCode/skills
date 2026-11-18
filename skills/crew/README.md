@@ -144,7 +144,7 @@ No agent tags, builds or publishes a release, or pushes, merges or opens a PR (p
 | [`pattern.md`](pattern.md) | the agent | The binding rules. |
 | [`setup.md`](setup.md) | you and the agent | Setup and removal. |
 | [`templates.md`](templates.md) | the agent | Briefs, file layouts, log lines. |
-| [`board/`](board/) | you and the pilot | Kanban board at `http://127.0.0.1:6787`: the pilot mirrors its tasks, you track them, drag or keyboard-move cards, search with typo tolerance and open a card for details. A silk wave over a month-colored gradient moves only while work is in progress (idea and colors from [PlayStation-3-XMB](https://github.com/linkev/PlayStation-3-XMB), MIT). Setup: A11. |
+| [`board/`](board/) | you and the pilot | Kanban board at `http://127.0.0.1:6787`: the pilot mirrors its tasks, you track them, drag or keyboard-move cards, search with typo tolerance and open a card for details. The PlayStation 3 XMB wave with particles over a month-colored gradient moves only while work is in progress (code from [PlayStation-3-XMB](https://github.com/linkev/PlayStation-3-XMB), MIT, kept in `board/xmb/`). Setup: A11. |
 | `.crew/` in your repo | you and the pilot | State file, plan, reports (out of git), [lessons](GLOSSARY.md) from your corrections (committed). |
 
 The repo overview is in the [repo README](../../README.md).
