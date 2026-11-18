@@ -63,6 +63,7 @@ main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1
 .card .meta{display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--mfg)}
 .card.issues{border-color:var(--bad)}
 .card .bad{color:var(--bad)}
+.ask{display:inline-flex;align-items:center;gap:4px}
 .card.dim{opacity:.3}
 .card.ghost{opacity:.35}
 .card.lifted{transform:scale(1.03) rotate(1deg);box-shadow:0 12px 28px #0005;border-color:var(--fg)}
@@ -230,6 +231,11 @@ function armable(b, run) {
   };
 }
 
+function askBadge(t, size) {
+  const b = el('span', 'ask'); b.append(ic('lightbulb', size), el('span', 'badge', t.asks));
+  b.title = `The advisor was asked ${t.asks} time${t.asks === 1 ? '' : 's'} about this task.`;
+  return b;
+}
 function card(t) {
   const c = el('div', 'card' + (lift && lift.id === t.id ? ' lifted' : '') + (t.status === 'issues' ? ' issues' : ''));
   c.tabIndex = 0; c.dataset.id = t.id; c.setAttribute('role', 'button');
@@ -237,6 +243,7 @@ function card(t) {
   const meta = el('div', 'meta');
   if (t.status === 'issues') { const i = ic('alert-triangle', 14); i.classList.add('bad'); i.title = 'Issues'; meta.append(i); }
   if (t.tag) { const i = ic(TAG_ICON[t.tag] || 'tag', 14); i.title = t.tag; meta.append(i); }
+  if (t.asks) meta.append(askBadge(t, 14));
   c.append(el('div', 't', t.title));
   if (meta.children.length) c.append(meta);
   c.onpointerdown = (e) => cardDown(e, t, c);
@@ -393,6 +400,7 @@ function helpBody() {
     [ic('bot'), 'A sidecar (helper agent) works on it.'],
     [ic('git-branch'), 'A lane (separate long-running session) works on it.'],
     [ic('tag'), 'Any other tag.'],
+    [ic('lightbulb'), 'How often the advisor was asked about this task (the number).'],
   ]);
   section('Task window', [
     [ic('circle-half'), 'The four column icons at the top set the status.'],
@@ -487,6 +495,7 @@ function fillWin(w) {
   meta.append(el('span', 'id', t.id));
   if (t.status === 'issues') { const i = ic('alert-triangle', 14); i.classList.add('bad'); i.style.color = 'var(--bad)'; i.title = 'Issues'; meta.append(i); }
   if (t.tag) { const i = ic(TAG_ICON[t.tag] || 'tag', 14); i.title = t.tag; meta.append(i); }
+  if (t.asks) meta.append(askBadge(t, 14));
   meta.firstChild.style.font = '12px ui-monospace,monospace';
   const f = document.activeElement, keep = w.box.contains(f) ? f.getAttribute('aria-label') : null;
   w.body.replaceChildren(bar, meta, detailView(t.detail));

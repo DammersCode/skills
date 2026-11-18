@@ -36,7 +36,9 @@ void main() {
   float width = 0.05 + 0.11 * twist;
   float fold = sin(x * 5.0 - t * 0.5 + z * 4.2) * 0.03 * (0.4 + 0.6 * twist);
   float y = swell + z * width + fold - 0.05;
-  float depth = z * 0.5 + sin(x * 2.0 + t * 0.3) * 0.25;
+  float ripple = sin(z * 28.0 + x * 3.0 + t * 0.5);
+  float depth = z * 0.5 + sin(x * 2.0 + t * 0.3) * 0.25 + ripple * 0.06;
+  y += ripple * 0.002;
   gl_Position = vec4(x, y, depth, 1.0);
   vPos = vec3(x, y, depth);
 }`;
@@ -50,8 +52,7 @@ void main() {
   vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
   float rim = pow(clamp(1.0 - abs(n.z), 0.0, 1.0), uPower) * uScale;
   float edge = smoothstep(1.0, 0.65, abs(vPos.x));
-  float strands = 0.55 + 0.45 * sin(vPos.z * 46.0 + vPos.x * 5.0);
-  float a = clamp((rim * strands + 0.09) * uAlpha * edge, 0.0, 1.0);
+  float a = clamp((rim + 0.05) * uAlpha * edge, 0.0, 1.0);
   oColor = vec4(vec3(a), a);
 }`;
 
@@ -59,9 +60,9 @@ const GRID = 140;
 
 // Returns null when WebGL2 or the shaders are unavailable; the page then keeps the plain gradient.
 export function createWave(canvas, reduceMotion) {
-  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
+  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true });
   if (!gl) return null;
-  const params = { power: 3.0, scale: 2.0, alpha: 0.8 };
+  const params = { power: 7.0, scale: 2.2, alpha: 0.6 };
   let program, vao, indexCount, uniforms;
   let phase = 0, speed = 0, target = 0, raf = 0, last = 0;
 
@@ -126,7 +127,10 @@ export function createWave(canvas, reduceMotion) {
   return {
     params,
     draw,
-    resize(w, h) { canvas.width = Math.ceil(w * 0.75); canvas.height = Math.ceil(h * 0.75); draw(); },
+    resize(w, h) {
+      const scale = Math.min(globalThis.devicePixelRatio || 1, 2);
+      canvas.width = Math.ceil(w * scale); canvas.height = Math.ceil(h * scale); draw();
+    },
     setWorking(on) {
       target = on && !reduceMotion.matches ? 1 : 0;
       if (target && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }

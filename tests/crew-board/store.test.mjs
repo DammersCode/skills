@@ -49,6 +49,22 @@ describe('store', () => {
     expect(read().consults).toBe(3);
   });
 
+  it('counts an advisor question on the card and in the total, up to 5', () => {
+    apply({ op: 'add', id: 'A', title: 'A' });
+    apply({ op: 'add', id: 'B', title: 'B' });
+    apply({ op: 'ask', id: 'A' });
+    apply({ op: 'ask', id: 'A' });
+    apply({ op: 'ask', id: 'B' });
+    const b = read();
+    expect(b.tasks.map((t) => t.asks)).toEqual([2, 1]);
+    expect(b.consults).toBe(3);
+    apply({ op: 'ask', id: 'B' });
+    apply({ op: 'ask', id: 'B' });
+    expect(() => apply({ op: 'ask', id: 'B' })).toThrow('cap');
+    expect(read().consults).toBe(5);
+    expect(() => apply({ op: 'ask', id: 'ghost' })).toThrow('unknown id');
+  });
+
   it('removes one task', () => {
     apply({ op: 'add', id: 'T1', title: 'A' });
     apply({ op: 'add', id: 'T2', title: 'B' });

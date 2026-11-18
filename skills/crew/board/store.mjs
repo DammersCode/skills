@@ -36,10 +36,16 @@ export function apply({ op, ...a }) {
       if (!Number.isInteger(a.n) || a.n < 0 || a.n > 5) fail('consults: 0-5');
       board.consults = a.n;
     },
+    ask: () => {
+      need();
+      if ((board.consults || 0) >= 5) fail('advisor cap: 5 questions per task');
+      task.asks = (task.asks || 0) + 1;
+      board.consults = (board.consults || 0) + 1;
+    },
     rm: () => { need(); board.tasks = board.tasks.filter((t) => t !== task); },
     prune: () => { board.tasks = board.tasks.filter((t) => t.status !== 'done'); },
   };
-  (ops[op] || (() => fail('usage: add|set|tag|detail|consults|rm|prune')))();
+  (ops[op] || (() => fail('usage: add|set|tag|detail|consults|ask|rm|prune')))();
 
   board.updated = Date.now();
   fs.mkdirSync('.crew', { recursive: true });

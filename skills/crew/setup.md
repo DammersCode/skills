@@ -270,7 +270,7 @@ The board is a local kanban page (English UI, icons instead of labels) that show
 
 Card detail (the third `add` argument, or `detail <id> <text>`): written for a reader with ADHD, max 8 lines, no preamble. Line 1 is the goal or the next action. Then at most 5 numbered steps or the done criterion. Plain, matter-of-fact words. If the task has a flow or a connection between services (for example client, API, queue, database), add a small ASCII diagram in a fenced block (three backticks), max 8 lines, boxes and arrows.
 
-CLI, run in the repo root: `node ~/.claude/crew-board/board.mjs add <id> <title> [detail]`, `set <id> backlog|progress|review|done|issues`, `tag <id> <text>` (for example `sidecar` or `lane`), `detail <id> <text>`, `consults <0-5>`, `rm <id>` and `prune` (removes all done cards, so the file stays small). A card with status `issues` shows in the In progress column with a red warning icon.
+CLI, run in the repo root: `node ~/.claude/crew-board/board.mjs add <id> <title> [detail]`, `set <id> backlog|progress|review|done|issues`, `tag <id> <text>` (for example `sidecar` or `lane`), `detail <id> <text>`, `consults <0-5>` (set the total), `ask <id>` (one advisor question: +1 on the card and on the total, refused at 5), `rm <id>` and `prune` (removes all done cards, so the file stays small). A card with status `issues` shows in the In progress column with a red warning icon.
 
 ## Part B: once per repo
 

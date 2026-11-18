@@ -8,6 +8,7 @@ const args = {
   tag: { id: a, tag: b },
   detail: { id: a, detail: b },
   consults: { n: Number(a) },
+  ask: { id: a },
   rm: { id: a },
   prune: {},
 };
