@@ -4,10 +4,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CREW board</title>
 <style>
-:root{--bg1:#eef2ff;--bg2:#dbe4ff;--bg3:#e9e5ff;--fg:#09090b;--card:#fff;--muted:#f4f4f5;--mfg:#52525b;--border:#d4d4d8;--primary:#18181b;--pfg:#fafafa;--bad:#dc2626;--badfg:#fff;--ring:#18181b;--accent:#4f46e5;--wave:79,70,229;--wave-a:.14;--wave-op:source-over;--r:.5rem;--r-sm:.25rem;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg1:#080b1f;--bg2:#111a47;--bg3:#1a1245;--fg:#fafafa;--card:#18181b;--muted:#27272a;--mfg:#a1a1aa;--border:#3f3f46;--primary:#fafafa;--pfg:#18181b;--bad:#f87171;--badfg:#18181b;--ring:#fafafa;--accent:#a5b4fc;--wave:130,160,255;--wave-a:.17;--wave-op:lighter}}
+:root{--bg1:#eef2ff;--bg2:#dbe4ff;--bg3:#e9e5ff;--fg:#09090b;--card:#fff;--muted:#f4f4f5;--mfg:#52525b;--border:#d4d4d8;--primary:#18181b;--pfg:#fafafa;--bad:#dc2626;--badfg:#fff;--ring:#18181b;--accent:#4f46e5;--r:.5rem;--r-sm:.25rem;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg1:#080b1f;--bg2:#111a47;--bg3:#1a1245;--fg:#fafafa;--card:#18181b;--muted:#27272a;--mfg:#a1a1aa;--border:#3f3f46;--primary:#fafafa;--pfg:#18181b;--bad:#f87171;--badfg:#18181b;--ring:#fafafa;--accent:#a5b4fc}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3)) fixed;scrollbar-color:var(--border) transparent}
+body{margin:0;min-height:100vh;color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg-grad,linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3))) fixed;scrollbar-color:var(--border) transparent}
 ::selection{background:var(--primary);color:var(--pfg)}
 :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -17,7 +17,7 @@ body.working #wave{opacity:1}
 header,main{position:relative;z-index:1}
 header{z-index:2}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:16px 24px}
-.brand{display:inline-flex;align-items:center;gap:8px;margin-right:auto;font-weight:700;letter-spacing:.12em}
+.brand{display:inline-flex;align-items:center;height:32px;padding:0 12px;margin-right:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--r);font-weight:700;letter-spacing:.12em}
 .chip,.btn,.search input{height:32px;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:var(--r)}
 .chip{display:inline-flex;align-items:center;gap:8px;padding:0 12px}
 .chip.bad{color:var(--bad);border-color:var(--bad)}
@@ -49,9 +49,9 @@ header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:16px 24px}
 #tip{position:fixed;z-index:10000;max-width:240px;padding:8px 12px;border-radius:var(--r);background:var(--primary);color:var(--pfg);font:500 12px/1.4 system-ui,sans-serif;pointer-events:none}
 #tip[hidden]{display:none}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:8px 24px 32px;align-items:start}
-.col{padding:8px;border-radius:var(--r);background:color-mix(in srgb,var(--fg) 5%,transparent);border:2px dashed transparent;transition:background .15s,border-color .15s}
-.col[data-col=progress]{background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
-.col.over{background:color-mix(in srgb,var(--fg) 12%,transparent);border-color:var(--mfg)}
+.col{padding:8px;border-radius:var(--r);background:color-mix(in srgb,var(--card) 85%,transparent);border:2px dashed transparent;transition:background .15s,border-color .15s}
+.col[data-col=progress]{background:color-mix(in srgb,color-mix(in srgb,var(--accent) 12%,var(--card)) 85%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
+.col.over{background:color-mix(in srgb,var(--fg) 10%,color-mix(in srgb,var(--card) 85%,transparent));border-color:var(--mfg)}
 .colhead{display:flex;align-items:center;gap:8px;height:32px;padding:0 4px;margin-bottom:8px;font-weight:600}
 .colhead .badge{margin-left:auto;color:var(--mfg)}
 .colbody{display:grid;gap:8px;align-content:start}
@@ -70,7 +70,7 @@ main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1
 .card.preview{position:fixed;left:0;top:0;z-index:9999;margin:0;pointer-events:none;cursor:grabbing;box-shadow:0 18px 40px #0006;transition:none}
 .slot{height:52px;border:2px dashed var(--mfg);border-radius:var(--r)}
 body.dragging,body.dragging *{cursor:grabbing!important}
-.empty{grid-column:1/-1;display:grid;justify-items:center;gap:8px;padding:72px 0;color:var(--mfg)}
+.empty{grid-column:1/-1;justify-self:center;display:grid;justify-items:center;gap:8px;padding:32px 48px;color:var(--mfg);background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
 .empty .ic svg{width:40px;height:40px}
 .banner{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin:0 24px 8px;padding:8px 12px;background:var(--card);color:var(--bad);border:1px solid var(--bad);border-radius:var(--r)}
 .banner[hidden]{display:none}
@@ -105,6 +105,7 @@ body.offline main{opacity:.5;pointer-events:none}
   <div class="chip" id="advisor"><span class="ic" data-ic="lightbulb"></span><span class="dots" id="dots"></span></div>
   <div class="chip" id="status" role="status"></div>
   <button class="btn" id="prune" data-ic="archive" aria-label="Clear done tasks" title="Clear done tasks" disabled><span class="badge" id="doneCount"></span></button>
+  <button class="btn" id="palette" data-ic="palette" aria-label="Change background color"></button>
   <button class="btn" id="keysBtn" data-ic="circle-help" aria-label="Help and shortcuts"></button>
 </header>
 <div class="banner" id="banner" role="alert" data-ic="alert-triangle" hidden>Server not reachable, showing the last data</div>
@@ -113,6 +114,7 @@ body.offline main{opacity:.5;pointer-events:none}
 <div id="tip" role="tooltip" hidden></div>
 <script type="module">
 import { fuzzy } from '/fuzzy.mjs';
+import { createWave, gradientCss } from '/wave.mjs';
 
 const P = {
   waves: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
@@ -137,6 +139,7 @@ const P = {
   pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
   inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/>',
   'circle-help': '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5"/><path d="M12 17.5h.01"/>',
+  palette: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.8-1.7 1.7-1.7H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.4-10-8.4z"/>',
   'search-x': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="m8.5 8.5 5 5M13.5 8.5l-5 5"/>',
 };
 const COLS = [['backlog', 'Backlog', 'circle-dashed'], ['progress', 'In progress', 'circle-half'], ['review', 'Review', 'eye'], ['done', 'Done', 'circle-check']];
@@ -286,49 +289,23 @@ function head() {
   setWorking(working);
 }
 
-// wave: half-resolution canvas, slow layered silk ribbons with parallax; the loop runs only while working
-const cv = $('wave'), cx = cv.getContext('2d');
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-const RIBBONS = 7, STEP = 5;
-let phase = 0, speed = 0, target = 0, raf = 0, lastTs = 0, lastDraw = 0;
-function drawWave() {
-  const cs = getComputedStyle(document.documentElement), rgb = cs.getPropertyValue('--wave').trim(), a = +cs.getPropertyValue('--wave-a');
-  const w = cv.width, h = cv.height;
-  cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, w, h);
-  cx.globalCompositeOperation = cs.getPropertyValue('--wave-op').trim();
-  cx.lineWidth = 1;
-  for (let k = 0; k < RIBBONS; k++) {
-    const depth = (k + 1) / RIBBONS, sp = 0.5 + 0.8 * depth;
-    const base = h * (0.28 + k * 0.09), amp = h * (0.04 + 0.05 * depth), thick = h * (0.05 + 0.1 * depth), f = 0.005 + 0.004 * depth;
-    const top = (x) => base + amp * Math.sin(x * f + phase * sp + k * 1.9) + amp * 0.45 * Math.sin(x * f * 2.3 - phase * sp * 0.7 + k);
-    const twist = (x) => Math.abs(Math.cos(x * 0.011 + phase * 0.6 * sp + k * 2.1));
-    for (let x = 0; x < w; x += STEP) {
-      const x2 = x + STEP, t1 = twist(x), t2 = twist(x2), y1 = top(x), y2 = top(x2);
-      const edge = Math.sin(Math.PI * Math.min(1, (x + STEP / 2) / w)) ** 0.7;
-      const alpha = a * (0.3 + 0.7 * (t1 + t2) / 2) * (0.4 + 0.6 * depth) * edge;
-      cx.fillStyle = `rgba(${rgb},${alpha})`;
-      cx.beginPath(); cx.moveTo(x, y1); cx.lineTo(x2, y2); cx.lineTo(x2, y2 + thick * (0.25 + 0.75 * t2)); cx.lineTo(x, y1 + thick * (0.25 + 0.75 * t1)); cx.closePath(); cx.fill();
-      cx.strokeStyle = `rgba(${rgb},${Math.min(1, alpha * 2)})`;
-      cx.beginPath(); cx.moveTo(x, y1); cx.lineTo(x2, y2); cx.stroke();
-    }
-  }
+// background: month palette as a CSS gradient, the silk wave on top (the page works without WebGL)
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+let month = new Date().getMonth();
+try { const saved = localStorage.getItem('crewMonth'); if (saved !== null && saved >= 0 && saved < 12) month = Math.floor(saved); } catch { /* storage blocked */ }
+function applyPalette() {
+  document.documentElement.style.setProperty('--bg-grad', gradientCss(month, darkQuery.matches));
+  $('palette').title = `Background color: month ${month + 1}. Click for the next one.`;
+  tipify();
 }
-function frame(ts) {
-  const dt = Math.min(ts - lastTs, 50); lastTs = ts;
-  speed += (target - speed) * Math.min(1, dt * 0.002);
-  phase += dt * 0.00012 * speed;
-  if (ts - lastDraw >= 33) { lastDraw = ts; drawWave(); }
-  if (target || speed > 0.01) raf = requestAnimationFrame(frame);
-  else { raf = 0; drawWave(); }
-}
-function setWorking(on) {
-  document.body.classList.toggle('working', on);
-  target = on && !still.matches ? 1 : 0;
-  if (target && !raf) { lastTs = performance.now(); raf = requestAnimationFrame(frame); }
-}
-function sizeWave() { cv.width = Math.ceil(innerWidth / 2); cv.height = Math.ceil(innerHeight / 2); drawWave(); }
+$('palette').onclick = () => { month = (month + 1) % 12; try { localStorage.setItem('crewMonth', month); } catch { /* storage blocked */ } applyPalette(); };
+darkQuery.addEventListener('change', applyPalette);
+applyPalette();
+let wave = null;
+try { wave = createWave($('wave'), matchMedia('(prefers-reduced-motion: reduce)')); } catch { wave = null; }
+function setWorking(on) { document.body.classList.toggle('working', on); wave?.setWorking(on); }
+const sizeWave = () => wave?.resize(innerWidth, innerHeight);
 addEventListener('resize', sizeWave);
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawWave);
 sizeWave();
 
 // pointer drag: mouse and pen; touch moves cards with the status buttons in the dialog
@@ -407,6 +384,7 @@ function helpBody() {
     [ic('clock'), 'Stale: no update for 10 minutes while work is open.'],
     [ic('alert-triangle'), 'Server not reachable: the board shows the last data and is locked.'],
     [ic('archive'), 'Remove all done tasks from the board.'],
+    [ic('palette'), 'Change the background color. It follows the month; click for the next one.'],
     [ic('circle-help'), 'This help.'],
   ]);
   section('Columns', COLS.map(([, label, icon]) => [ic(icon), label]));

@@ -43,6 +43,7 @@ describe('board server', () => {
   it('serves the page, the search module and the board data on fixed paths', async () => {
     expect((await request('GET', '/')).body).toContain('CREW board');
     expect((await request('GET', '/fuzzy.mjs')).headers['content-type']).toContain('javascript');
+    expect((await request('GET', '/wave.mjs')).body).toContain('createWave');
     expect(JSON.parse((await request('GET', '/board.json')).body).tasks).toHaveLength(1);
   });
 

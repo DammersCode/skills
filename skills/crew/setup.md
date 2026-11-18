@@ -262,9 +262,9 @@ Run this test again after every Claude Code update or model change. Also run `/d
 
 ### A11. Board
 
-The board is a local kanban page (English UI, icons instead of labels) that shows the tasks of the current repo. The pilot writes `.crew/board.json` with a small CLI, and a Node server on port 6787 serves the page. A wave in the background moves only while a task is in progress. On the page you can drag cards between columns (or lift them with Space and the arrow keys), search with typo tolerance (`/`), open a card for details, delete a card, and clear all done cards. The question-mark button (or `?`) opens a help window that explains every icon and shortcut.
+The board is a local kanban page (English UI, icons instead of labels) that shows the tasks of the current repo. The pilot writes `.crew/board.json` with a small CLI, and a Node server on port 6787 serves the page. The background is a color gradient that follows the month (the palette button picks another one) with a silk wave on top; the wave moves only while a task is in progress. Without WebGL2 you get the plain gradient. On the page you can drag cards between columns (or lift them with Space and the arrow keys), search with typo tolerance (`/`), open a card for details, delete a card, and clear all done cards. The question-mark button (or `?`) opens a help window that explains every icon and shortcut.
 
-- Do (Agent): copy the folder `board/` from the installed skill folder to `~/.claude/crew-board/`. It holds `board.mjs` (CLI), `store.mjs`, `server.mjs`, `index.html` and `fuzzy.mjs`. Then run `node ~/.claude/crew-board/board.mjs add smoke test && node ~/.claude/crew-board/board.mjs rm smoke` in the repo root.
+- Do (Agent): copy the folder `board/` from the installed skill folder to `~/.claude/crew-board/`. It holds `board.mjs` (CLI), `store.mjs`, `server.mjs`, `index.html`, `fuzzy.mjs` and `wave.mjs`. Then run `node ~/.claude/crew-board/board.mjs add smoke test && node ~/.claude/crew-board/board.mjs rm smoke` in the repo root.
 - Expect: both commands exit 0 and `.crew/board.json` exists. The server uses port 6787; set `CREW_BOARD_PORT` to change it.
 - If not: Node 18 or later is required. Check `node --version`.
 
