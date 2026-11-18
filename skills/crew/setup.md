@@ -195,18 +195,19 @@ The hook blocks these calls with exit code 2:
 - A push to a top-level branch: `HEAD:main`, `refs/heads/master`, or a bare push or `push origin HEAD` while main is checked out.
 - A merge or pull while main is checked out, also after `git switch main &&` in the same command.
 - `gh pr create` without a non-default `--base`, and `gh pr merge` when the PR base is top level. No answer from `gh pr view` means blocked.
-- The same git and gh commands behind an environment prefix (`FOO=1 git ...`, `env`, `sudo`), git global options (`git --git-dir=x push`, `-C`, `-c`), a single `&`, a subshell, `$(...)`, backticks, `bash -c`, `sh -c`, `eval`, and a full path such as `/usr/bin/git`.
+- The same git and gh commands behind an environment prefix (`FOO=1 git ...`, `env`, `sudo`), git global options (`git --git-dir=x push`, `-C`, `-c`), a single `&`, a subshell, `$(...)`, backticks, `bash -c`, `sh -c`, `eval`, a full path such as `/usr/bin/git`, and wrappers or keywords in front of the command (`timeout`, `xargs`, `doas`, `watch`, `then`, `do`). Quotes and backslashes inside a word are joined first, so `ma'in` counts as `main`.
 - MCP tools that merge a pull request, create a release or a tag, delete a branch, open a pull request without a non-default `base`, or write files to the default branch (or without a `branch`).
-- Reading a secret file in Bash: `.env` files, `*.pem`, `*.key`, `*.token`, `secrets/`, `~/.ssh`, `~/.aws` and `~/.config/gh`, with readers such as `cat`, `less`, `grep`, `cp`, `curl`, `source` or a `<` redirect.
+- A ref, base or branch that holds a variable or wildcard (`$B`, `ma*`, `{main,work}`), because the hook cannot know its value. A git alias set with `-c alias.x=...`, a configured alias (looked up with `git config --get`) and `git send-pack`. `gh api` calls that write (a method other than GET, or `-f`, `-F`, `--field`, `--input`).
+- Reading a secret file in Bash: `.env` files, `*.pem`, `*.key`, `*.token`, `secrets/`, `~/.ssh`, `~/.aws` and `~/.config/gh`, with readers such as `cat`, `less`, `grep`, `cp`, `curl`, `source` or a `<` redirect, also through quotes inside the name and a wildcard that can match such a file (`.e*`, `*.pem`). A plain `*` passes.
 - A branch that cannot be read (`git rev-parse` fails) when a push, merge or pull needs it.
 
 Everything else passes: commits, work-branch pushes, and merges and PRs between non-default branches.
 
 The hook does not see these:
 
-- A script or alias that runs git inside, and an option value that looks like a command (`sudo -u root git push`).
+- A script that runs git inside (the hook cannot read the script), and a command stored in a variable.
 - A release build under a script name that `RELEASE` does not match, for example `npm run build:release`. pattern.md SAFETY forbids release builds, so add such script names to `RELEASE`.
-- A secret read through a tool that is not in the reader list, or a path that the secret patterns do not name.
+- A secret read through a tool that is not in the reader list, or a path that the secret patterns do not name. Treat the secret check as a filter. The sandbox and the deny rules of A7 are the real enforcement, and the hook is not a sandbox.
 
 The hook checks each command segment (split at `&&`, `||`, `;`, `|`, `&` and newline) from its start. So it also blocks a heredoc or quoted line that starts with a git push, although nothing is pushed.
 
@@ -316,7 +317,7 @@ Rules for the hooks:
 
 ### C1. Session check
 
-The pilot runs this at every session start. Its result fills the picker line "environment ready for AFK: yes/no". It is read-only. It reads the deny rules, the ask rules, the guard hook and the sandbox from the user and project settings. It does not read managed settings.
+The pilot runs this at every session start. Its result fills the picker line "environment ready for AFK: yes/no". It is read-only, and it runs only the installed file `~/.claude/crew-tools/guard.mjs`: never a path named by a repo's settings, and only user-level settings can register the guard. It reads the deny rules, the ask rules, the guard hook and the sandbox from the user and project settings. It does not read managed settings.
 
 - Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-tools/session-check.mjs"` (A8 installed it). The command works in Git Bash and in PowerShell.
 - Do (Agent, at every session start, after the check): start the board in the background from the repo root with `node "$HOME/.claude/crew-board/server.mjs"`. It prints `board http://127.0.0.1:6787`. If it prints `port 6787 busy`, another repo or an earlier session uses the port: say that in 1 line and ask the user. Skip this line unless the project `CLAUDE.md` has the line `CREW board is on`.

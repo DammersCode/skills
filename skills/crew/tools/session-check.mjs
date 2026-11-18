@@ -8,6 +8,10 @@ import { fileURLToPath } from 'node:url';
 
 export const SAMPLE_BLOCK = '{"tool_input":{"command":"git push origin HEAD:main"},"cwd":"."}';
 export const SAMPLE_PASS = '{"tool_input":{"command":"git status"},"cwd":"."}';
+// Only this file is ever run. A repo's own settings must never choose which file the check executes.
+export const INSTALLED_GUARD = path.join(os.homedir(), '.claude', 'crew-tools', 'guard.mjs');
+
+const same = (a, b) => path.resolve(a).replace(/\\/g, '/').toLowerCase() === path.resolve(b).replace(/\\/g, '/').toLowerCase();
 
 // the guard counts as working only when it blocks the sample push and lets a harmless command pass
 export function guardWorks(file) {
@@ -16,18 +20,24 @@ export function guardWorks(file) {
   return run(SAMPLE_BLOCK) === 2 && run(SAMPLE_PASS) === 0;
 }
 
-export function summarize(settingsList, works = guardWorks) {
-  let deny = 0, ask = 0, secretsRule = false, guardPath = null, sandbox = false;
-  for (const j of settingsList) {
+// user: settings objects from the user level; project: settings objects from the repo (never trusted for the guard)
+export function summarize({ user = [], project = [] }, works = guardWorks, installed = INSTALLED_GUARD) {
+  let deny = 0, ask = 0, secretsRule = false, registered = false, sandbox = false;
+  for (const j of [...user, ...project]) {
     const rules = j.permissions?.deny || [];
     deny += rules.length; ask += (j.permissions?.ask || []).length;
     secretsRule ||= rules.some((r) => /^Read\(\*\*\/\.env/.test(r));
-    for (const entry of j.hooks?.PreToolUse || []) {
-      for (const h of entry.hooks || []) guardPath ||= String(h.command || '').match(/"([^"]*crew-tools[\\/]guard\.mjs)"/)?.[1] ?? null;
-    }
     sandbox ||= j.sandbox?.enabled === true;
   }
-  const guard = !!guardPath && works(guardPath);
+  for (const j of user) {
+    for (const entry of j.hooks?.PreToolUse || []) {
+      for (const h of entry.hooks || []) {
+        const file = String(h.command || '').match(/"([^"]*crew-tools[\\/]guard\.mjs)"/)?.[1];
+        registered ||= !!file && same(file, installed);
+      }
+    }
+  }
+  const guard = registered && works(installed);
   return { deny, ask, secretsRule, guard, sandbox, ready: secretsRule && guard };
 }
 
@@ -39,7 +49,8 @@ export function report(s) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const files = [path.join(os.homedir(), '.claude/settings.json'), '.claude/settings.json', '.claude/settings.local.json'];
-  const settings = files.flatMap((f) => { try { return [JSON.parse(fs.readFileSync(f, 'utf8'))]; } catch { return []; } });
-  console.log(report(summarize(settings)));
+  const load = (files) => files.flatMap((f) => { try { return [JSON.parse(fs.readFileSync(f, 'utf8'))]; } catch { return []; } });
+  const user = load([path.join(os.homedir(), '.claude/settings.json')]);
+  const project = load(['.claude/settings.json', '.claude/settings.local.json']);
+  console.log(report(summarize({ user, project })));
 }

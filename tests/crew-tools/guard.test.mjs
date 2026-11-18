@@ -6,7 +6,10 @@ import { check } from '../../skills/crew/tools/guard.mjs';
 const guardFile = fileURLToPath(new URL('../../skills/crew/tools/guard.mjs', import.meta.url));
 
 // fake git: current branch is `work`, and `gh pr view` reports the base of the PR
-const fake = (branch = 'work', prBase = 'dev') => (_dir, bin, ...args) => (bin === 'git' ? branch : bin === 'gh' && args[0] === 'pr' ? prBase : '');
+const fake = (branch = 'work', prBase = 'dev', aliases = {}) => (_dir, bin, ...args) => {
+  if (bin === 'git') return args[0] === 'config' ? aliases[args[2].replace('alias.', '')] || '' : branch;
+  return bin === 'gh' && args[0] === 'pr' ? prBase : '';
+};
 const bash = (command, run = fake()) => check({ tool_input: { command }, cwd: '.' }, { run });
 const mcp = (tool_name, tool_input = {}) => check({ tool_name, tool_input }, { run: fake() });
 
@@ -51,6 +54,44 @@ describe('known ways around the guard', () => {
     ['quoted ref', 'git push origin "main"'],
     ['new line', 'echo hi\ngit push origin main'],
   ])('blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
+});
+
+describe('findings of the security review', () => {
+  it.each([
+    ['shell keyword', 'if true; then git push origin main; fi'],
+    ['timeout wrapper', 'timeout 10 git push origin main'],
+    ['xargs wrapper', 'echo x | xargs git push origin main'],
+    ['doas wrapper', 'doas git push origin main'],
+    ['watch wrapper', 'watch git push origin main'],
+    ['quote in the middle of a word', "git push origin ma'in'"],
+    ['double quote joined to a word', 'git push origin "ma"in'],
+    ['backslash in a word', 'git push origin m\\ain'],
+    ['variable as the ref', 'B=main; git push origin $B'],
+    ['wildcard in the ref', 'git push origin refs/heads/ma*'],
+    ['brace list as the ref', 'git push origin {main,work}'],
+    ['alias set with -c', 'git -c alias.p=push p origin main'],
+    ['plumbing push', 'git send-pack origin main'],
+    ['publish behind timeout', 'timeout 5 npm publish'],
+    ['publish behind sudo', 'sudo pnpm publish'],
+    ['publish behind then', 'if true; then yarn publish; fi'],
+    ['publish through npm.cmd', 'npm.cmd publish'],
+    ['gh api that writes with a field', 'gh api repos/o/r/merges -f base=main'],
+    ['gh api with DELETE', 'gh api repos/o/r -X DELETE'],
+    ['gh api with --method=POST', 'gh api --method=POST repos/o/r/x'],
+    ['quote inside a secret name', "cat .en''v"],
+    ['wildcard that matches .env', 'cat .e*'],
+    ['character class that matches .env', 'cat .e[n]v'],
+    ['wildcard that matches a key file', 'cat *.pem'],
+  ])('blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
+
+  it('blocks a registered git alias and allows an unknown command without one', () => {
+    expect(bash('git p origin main', fake('work', 'dev', { p: 'push' }))).toMatch(/alias/);
+    expect(bash('git foo bar')).toBeNull();
+  });
+
+  it.each(['gh api repos/o/r', 'gh api -X GET repos/o/r', 'cat *.md', 'cat *', 'cat src/*.ts', 'ls *', 'grep -rn TODO *'])('allows %s', (command) => {
+    expect(bash(command)).toBeNull();
+  });
 });
 
 describe('releases and pull requests', () => {
