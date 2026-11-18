@@ -240,6 +240,41 @@ describe('fifth and sixth security review', () => {
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
 });
 
+describe('seventh security review', () => {
+  it.each([
+    ['abbreviated --upload-pack', 'git clone --upload-p=evil https://example.com/r.git'],
+    ['abbreviated --upload-pack on fetch', 'git fetch --upload-pa evil'],
+    ['abbreviated --template', 'git clone --templ=x https://example.com/r.git'],
+    ['abbreviated --config', 'git clone --conf=core.sshCommand=x https://example.com/r.git'],
+    ['abbreviated --receive-pack', 'git push --recei=evil origin work'],
+    ['abbreviated --exec', 'git rebase --ex foo HEAD~1'],
+    ['short cluster with u', 'git fetch -pu evil'],
+    ['short cluster with u on ls-remote', 'git ls-remote -vu x origin'],
+    ['attached clone config', 'git clone -cuser.name=x https://example.com/r.git'],
+    ['pager value that only starts with cat', 'GIT_PAGER=cat-evil git log'],
+    ['PAGER value that only starts with cat', 'PAGER=catx git log'],
+    ['doubled slash in a stdin path', 'bash /dev//stdin'],
+    ['dot in a stdin path', 'bash /dev/./stdin'],
+    ['proc self fd', 'source /proc/self/fd/0'],
+    ['fd path with dot dot', 'bash /dev/fd/../fd/0'],
+    ['busybox sh -c', 'busybox sh -c "git push origin main"'],
+    ['rbash -c', 'rbash -c "git push origin main"'],
+    ['yash -c', 'yash -c "git push origin main"'],
+    ['posh -c', 'posh -c "git push origin main"'],
+    ['unknown tool with -c and a command string', 'mytool -c "git push origin main"'],
+    ['PowerShell si alias', 'si env:GIT_PAGER evil'],
+    ['PowerShell ni alias', 'ni env:GIT_DIR -Value x'],
+    ['PowerShell env path with a slash', 'sc env:\\GIT_DIR x'],
+    ['PowerShell SSH_ASKPASS', '$env:SSH_ASKPASS = "x"'],
+  ])('blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
+
+  it.each([
+    'GIT_PAGER=cat git log', 'PAGER=cat git log', 'bash script.sh 2>/dev/null', 'cat a.txt > /dev/null', 'bash scripts/x.sh',
+    'git clone -c user.name=x https://example.com/r.git', 'git fetch -p origin', 'git fetch --prune origin', 'git log --exclude=x',
+    'git log --color=always', 'git commit -m "a b"', 'echo $env:PATH',
+  ])('allows %s', (command) => expect(bash(command)).toBeNull());
+});
+
 describe('releases and pull requests', () => {
   it.each(['gh release create v1', 'npm publish', 'pnpm run release', 'yarn publish'])('blocks %s', (c) => {
     expect(bash(c)).toMatch(/release publish/);
