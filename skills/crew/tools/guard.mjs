@@ -2,7 +2,8 @@
 // CREW guard (PreToolUse hook): exit 2 blocks the call and sends stderr to the model.
 // Any error blocks the call too (fail closed). Register it as `node "<path>/guard.mjs" || exit 2`.
 // It parses shell text with plain code, so it is a strong filter, not a sandbox: anything it cannot
-// read with confidence (variables, wildcards, aliases) is blocked, and branch protection stays the backstop.
+// read with confidence (variables, wildcards, unknown git commands, unknown gh api options) is blocked,
+// and branch protection stays the backstop.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,15 +16,29 @@ const SECRET = String.raw`(?:(?:^|[\s/\\'"=@])\.env(?:\.[\w-]+)?(?![\w-])|[\w-]\
 const SECRET_READ = new RegExp(String.raw`\b(?:${READERS})\b[^;&|\n]*${SECRET}|<\s*\S*${SECRET}`, 'i');
 const SECRET_NAMES = ['.env', '.env.local', '.env.production', 'server.pem', 'id.key', 'api.token', 'secrets/db', '.ssh/id_rsa', '.aws/credentials', '.config/gh/hosts.yml'];
 const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env']);
-// built-in git commands cannot be shadowed by an alias; any other name is looked up as an alias
-const GIT_BUILTINS = new Set(('add am apply archive bisect blame branch bundle checkout cherry-pick clean clone commit config describe diff fetch format-patch gc grep init log ls-files ls-tree merge mv notes pull push rebase reflog remote reset restore rev-list rev-parse revert rm shortlog show show-ref stash status submodule switch tag worktree').split(' '));
-const GIT_PLUMBING_PUSH = new Set(['send-pack', 'http-push']);
+// only these git commands pass; an alias can never shadow one of them, and any other name is blocked
+const GIT_ALLOWED = new Set(('add am apply archive bisect blame branch bundle checkout cherry cherry-pick clean clone commit config count-objects describe diff diff-files diff-index diff-tree difftool fetch format-patch fsck gc grep hash-object init log ls-files ls-remote ls-tree maintenance merge merge-base mergetool mv name-rev notes pull push range-diff rebase reflog remote request-pull reset restore rev-list rev-parse revert rm shortlog show show-branch show-ref sparse-checkout stash status submodule switch tag verify-commit verify-tag whatchanged worktree').split(' '));
+const GH_API_VALUE_OPTIONS = new Set(['-H', '--header', '-q', '--jq', '-t', '--template', '--hostname', '--cache', '-X', '--method', '-p', '--preview']);
+const GH_API_FLAG_OPTIONS = new Set(['--paginate', '--slurp', '-i', '--include', '--silent', '--verbose']);
+const GIT_ENV = /^GIT_(?:CONFIG|DIR|WORK_TREE|EXEC_PATH|SSH)\w*=/;
 const UNVERIFIABLE = /[$`*?[{~]/;
+const NO_VARIABLE_OR_GLOB = /[$`*?[{]/;
 
 const top = (what) => `${what} is top level - prepare the exact command for the user`;
 const isTop = (ref) => TOP.includes(String(ref).replace(/^\+/, '').replace(/^refs\/heads\//, ''));
 
-// shell words: adjacent quoted and plain pieces join, backslashes escape, quotes are removed
+// escapes inside $'...'
+function ansiC(body) {
+  const named = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', e: '\x1b', f: '\f', v: '\v' };
+  return body.replace(/\\(?:x([0-9a-fA-F]{1,2})|([0-7]{1,3})|u([0-9a-fA-F]{1,4})|([\s\S]))/g, (_, hex, oct, uni, ch) => {
+    if (hex) return String.fromCharCode(parseInt(hex, 16));
+    if (oct) return String.fromCharCode(parseInt(oct, 8));
+    if (uni) return String.fromCharCode(parseInt(uni, 16));
+    return named[ch] ?? ch;
+  });
+}
+
+// shell words: adjacent quoted and plain pieces join, backslashes escape, quotes are removed, $'..' escapes are decoded
 export function tokenize(s) {
   const out = [];
   let cur = '', has = false, q = null;
@@ -36,6 +51,13 @@ export function tokenize(s) {
       else cur += c;
       continue;
     }
+    if (c === '$' && s[i + 1] === "'") {
+      let j = i + 2, body = '';
+      while (j < s.length && s[j] !== "'") { if (s[j] === '\\' && j + 1 < s.length) { body += s[j] + s[j + 1]; j += 2; } else body += s[j++]; }
+      cur += ansiC(body); has = true; i = j;
+      continue;
+    }
+    if (c === '$' && s[i + 1] === '"') continue;
     if (c === "'" || c === '"') { q = c; has = true; continue; }
     if (c === '\\' && i + 1 < s.length) { cur += s[++i]; has = true; continue; }
     if (/\s/.test(c)) { if (has) { out.push(cur); cur = ''; has = false; } continue; }
@@ -67,6 +89,83 @@ function checkMcp(name, input) {
   return null;
 }
 
+function checkGhApi(args) {
+  let method = '';
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (!a.startsWith('-')) continue; // the endpoint
+    const attached = a.match(/^-X(.+)$/);
+    const name = a.includes('=') ? a.split('=')[0] : a;
+    if (attached) method = attached[1];
+    else if (GH_API_VALUE_OPTIONS.has(name)) {
+      const value = a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i] ?? '';
+      if (name === '-X' || name === '--method') method = value;
+    } else if (!GH_API_FLAG_OPTIONS.has(a)) return 'a gh api option that cannot be checked is blocked (only reads are allowed)';
+  }
+  return method && !['GET', 'HEAD'].includes(method.toUpperCase()) ? top('a gh api call that writes') : null;
+}
+
+// one git or gh command, tokens start at the git or gh word; returns the reason to block, or null
+function checkGitCommand(tokens, ctx) {
+  const { cwd, run, state } = ctx;
+  const bin = path.basename(tokens[0]).replace(/\.exe$/i, '').toLowerCase();
+  if (bin === 'gh') {
+    if (UNVERIFIABLE.test(tokens[1] || '') || UNVERIFIABLE.test(tokens[2] || '')) return 'a gh command with a variable or wildcard cannot be checked';
+    if (tokens[1] === 'api') return checkGhApi(tokens.slice(2));
+    if (tokens[1] === 'pr' && ['create', 'merge'].includes(tokens[2])) {
+      const args = tokens.slice(3);
+      const at = args.findIndex((a) => a === '--base' || a === '-B' || a.startsWith('--base='));
+      const base = at < 0 ? '' : args[at].includes('=') ? args[at].split('=')[1] : args[at + 1];
+      if (base && UNVERIFIABLE.test(base)) return 'a base with a variable or wildcard cannot be checked';
+      if (tokens[2] === 'create' && (!base || isTop(base))) return top('a PR without a non-default --base');
+      if (tokens[2] === 'merge') {
+        const pr = args.find((a) => !a.startsWith('-'));
+        const target = run(cwd, 'gh', 'pr', 'view', ...(pr ? [pr] : []), '--json', 'baseRefName', '-q', '.baseRefName') || TOP[0];
+        if (isTop(target)) return top('a PR merge into the default branch');
+      }
+    }
+    return null;
+  }
+
+  let i = 1, dir = cwd;
+  while (i < tokens.length && tokens[i].startsWith('-')) {
+    const value = tokens[i + 1] || '';
+    if (tokens[i] === '-C' && value) dir = path.resolve(cwd, value);
+    if (tokens[i] === '-c' && /^alias\./i.test(value)) return 'a git alias set with -c cannot be checked';
+    if (/^--config-env(=|$)/.test(tokens[i]) && /alias\./i.test(tokens[i].includes('=') ? tokens[i] : value)) return 'a git alias set with --config-env cannot be checked';
+    i += GIT_VALUE_OPTIONS.has(tokens[i]) ? 2 : 1;
+  }
+  const sub = tokens[i], args = tokens.slice(i + 1);
+  if (!sub) return null;
+  if (UNVERIFIABLE.test(sub)) return 'a git command with a variable or wildcard cannot be checked';
+  if (!GIT_ALLOWED.has(sub)) return `the git command "${sub}" is not on the allowed list (an alias or a plumbing command cannot be checked)`;
+  const current = () => (state.branch ??= run(dir, 'git', 'rev-parse', '--abbrev-ref', 'HEAD'));
+  if (['switch', 'checkout'].includes(sub)) { const t = args.find((a) => !a.startsWith('-')); if (t) state.branch = t; return null; }
+  if (sub === 'tag' && args.some((a) => !a.startsWith('-')) && !args.some((a) => /^(-l|--list|-d|--delete|-v|--verify)$/.test(a))) return top('tag creation');
+  if (sub === 'push') {
+    if (args.some((a) => /^(-f|--force.*|--tags|--follow-tags|--all|--mirror)$/.test(a) || a.startsWith('+'))) return top('a force, tags or all-branches push');
+    const refs = args.filter((a) => !a.startsWith('-')).slice(1);
+    for (const r of refs) {
+      if (UNVERIFIABLE.test(r)) return 'a ref with a variable or wildcard cannot be checked, so the push is blocked';
+      const target = r.split(':').pop();
+      const name = target === 'HEAD' ? current() : target;
+      if (!name) return 'the current branch cannot be read, so the push is blocked';
+      if (isTop(name) || r.startsWith('refs/tags/')) return top('a push to the default branch or a tag');
+    }
+    if (!refs.length) {
+      const c = current();
+      if (!c) return 'the current branch cannot be read, so the push is blocked';
+      if (isTop(c)) return top(`a push from ${c}`);
+    }
+  }
+  if (['merge', 'pull'].includes(sub)) {
+    const c = current();
+    if (!c) return `the current branch cannot be read, so the ${sub} is blocked`;
+    if (isTop(c)) return top(`${sub} on ${c}`);
+  }
+  return null;
+}
+
 // returns the reason to block, or null
 function checkCommand(command, cwd, run, depth = 0) {
   if (depth > 3) return 'a command nested too deeply to check is blocked';
@@ -75,20 +174,23 @@ function checkCommand(command, cwd, run, depth = 0) {
     const reason = checkCommand(m[1] ?? m[2], cwd, run, depth + 1);
     if (reason) return reason;
   }
-  let branch = null; // read from git on first use
+  const ctx = { cwd, run, state: { branch: null } }; // the branch is read from git on first use
   for (const raw of command.split(/&&|\|\||[;|&\n]/)) {
     const seg = raw.trim().replace(/^(?:\$\(|[({`!\s])+/, '').replace(/[)}`]+$/, '').trim();
-    let tokens = tokenize(seg);
+    const tokens = tokenize(seg);
     if (!tokens.length) continue;
 
+    // a nested shell or eval: check the inner text, and then still check the whole segment
     const shell = tokens.findIndex((t) => /^(?:(?:ba|z|da)?sh|pwsh|powershell)(?:\.exe)?$/i.test(path.basename(t)));
     const flag = shell < 0 ? -1 : tokens.findIndex((t, k) => k > shell && /^-\w*c\w*$/i.test(t));
     const inner = flag >= 0 ? tokens.slice(flag + 1).join(' ') : tokens[0] === 'eval' ? tokens.slice(1).join(' ') : '';
     if (inner) {
       const reason = checkCommand(inner, cwd, run, depth + 1);
       if (reason) return reason;
-      continue;
     }
+
+    const word = tokens.find((t) => !/^\w+=/.test(t));
+    if (word && NO_VARIABLE_OR_GLOB.test(word)) return 'a command word with a variable or wildcard cannot be checked';
 
     const rel = tokens.findIndex((t) => /^(?:gh|npm|pnpm|yarn)(?:\.exe|\.cmd)?$/i.test(path.basename(t)));
     if (rel >= 0 && RELEASE.test([path.basename(tokens[rel]).replace(/\.(exe|cmd)$/i, ''), ...tokens.slice(rel + 1)].join(' '))) return top('release publish');
@@ -100,70 +202,12 @@ function checkCommand(command, cwd, run, depth = 0) {
       if (rest.some((t) => /[*?[]/.test(t) && t.replace(/[*?[\]]/g, '') && globMatchesSecret(t))) return 'a wildcard that can match a secret file is not allowed - name the file you need';
     }
 
-    // the first git or gh word starts the command, behind any prefix such as env, sudo, timeout, xargs or then
-    const start = tokens.findIndex((t) => /^(?:git|gh)(?:\.exe)?$/i.test(path.basename(t)));
-    if (start < 0) continue;
-    tokens = tokens.slice(start);
-    const bin = path.basename(tokens[0]).replace(/\.exe$/i, '').toLowerCase();
-    tokens[0] = bin;
-    if (RELEASE.test(tokens.join(' '))) return top('release publish');
-
-    if (bin === 'gh' && tokens[1] === 'api') {
-      const args = tokens.slice(2);
-      const at = args.findIndex((a) => a === '-X' || a === '--method' || /^--method=/.test(a));
-      const method = at < 0 ? '' : (args[at].includes('=') ? args[at].split('=')[1] : args[at + 1] || '').toUpperCase();
-      const writes = args.some((a) => /^(-f|-F|--field|--raw-field|--input)(=|$)/.test(a));
-      if ((method && !['GET', 'HEAD'].includes(method)) || writes) return top('a gh api call that writes');
-      continue;
-    }
-    if (bin === 'gh' && tokens[1] === 'pr' && ['create', 'merge'].includes(tokens[2])) {
-      const args = tokens.slice(3);
-      const at = args.findIndex((a) => a === '--base' || a === '-B' || a.startsWith('--base='));
-      const base = at < 0 ? '' : args[at].includes('=') ? args[at].split('=')[1] : args[at + 1];
-      if (base && UNVERIFIABLE.test(base)) return 'a base with a variable or wildcard cannot be checked';
-      if (tokens[2] === 'create' && (!base || isTop(base))) return top('a PR without a non-default --base');
-      if (tokens[2] === 'merge') {
-        const pr = args.find((a) => !a.startsWith('-'));
-        const target = run(cwd, 'gh', 'pr', 'view', ...(pr ? [pr] : []), '--json', 'baseRefName', '-q', '.baseRefName') || TOP[0];
-        if (isTop(target)) return top('a PR merge into the default branch');
-      }
-      continue;
-    }
-    if (bin !== 'git') continue;
-
-    let i = 1, dir = cwd;
-    while (i < tokens.length && tokens[i].startsWith('-')) {
-      if (tokens[i] === '-C' && tokens[i + 1]) dir = path.resolve(cwd, tokens[i + 1]);
-      if (tokens[i] === '-c' && /^alias\./i.test(tokens[i + 1] || '')) return 'a git alias set with -c cannot be checked';
-      i += GIT_VALUE_OPTIONS.has(tokens[i]) ? 2 : 1;
-    }
-    const sub = tokens[i], args = tokens.slice(i + 1);
-    if (!sub) continue;
-    if (GIT_PLUMBING_PUSH.has(sub)) return top(`git ${sub}`);
-    if (!GIT_BUILTINS.has(sub) && run(dir, 'git', 'config', '--get', `alias.${sub}`)) return `the git alias "${sub}" cannot be checked`;
-    const current = () => (branch ??= run(dir, 'git', 'rev-parse', '--abbrev-ref', 'HEAD'));
-    if (['switch', 'checkout'].includes(sub)) { const t = args.find((a) => !a.startsWith('-')); if (t) branch = t; continue; }
-    if (sub === 'tag' && args.some((a) => !a.startsWith('-')) && !args.some((a) => /^(-l|--list|-d|--delete|-v|--verify)$/.test(a))) return top('tag creation');
-    if (sub === 'push') {
-      if (args.some((a) => /^(-f|--force.*|--tags|--follow-tags|--all|--mirror)$/.test(a) || a.startsWith('+'))) return top('a force, tags or all-branches push');
-      const refs = args.filter((a) => !a.startsWith('-')).slice(1);
-      for (const r of refs) {
-        if (UNVERIFIABLE.test(r)) return 'a ref with a variable or wildcard cannot be checked, so the push is blocked';
-        const target = r.split(':').pop();
-        const name = target === 'HEAD' ? current() : target;
-        if (!name) return 'the current branch cannot be read, so the push is blocked';
-        if (isTop(name) || r.startsWith('refs/tags/')) return top('a push to the default branch or a tag');
-      }
-      if (!refs.length) {
-        const c = current();
-        if (!c) return 'the current branch cannot be read, so the push is blocked';
-        if (isTop(c)) return top(`a push from ${c}`);
-      }
-    }
-    if (['merge', 'pull'].includes(sub)) {
-      const c = current();
-      if (!c) return `the current branch cannot be read, so the ${sub} is blocked`;
-      if (isTop(c)) return top(`${sub} on ${c}`);
+    // every git or gh word starts a command; prefixes such as env, sudo, timeout, xargs or then are skipped
+    const starts = tokens.flatMap((t, k) => (/^(?:git|gh)(?:\.exe)?$/i.test(path.basename(t)) ? [k] : []));
+    if (starts.length && tokens.some((t) => GIT_ENV.test(t))) return 'a git environment override cannot be checked';
+    for (const start of starts) {
+      const reason = checkGitCommand(tokens.slice(start), ctx);
+      if (reason) return reason;
     }
   }
   return null;

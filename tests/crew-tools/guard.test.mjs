@@ -84,14 +84,47 @@ describe('findings of the security review', () => {
     ['wildcard that matches a key file', 'cat *.pem'],
   ])('blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
 
-  it('blocks a registered git alias and allows an unknown command without one', () => {
-    expect(bash('git p origin main', fake('work', 'dev', { p: 'push' }))).toMatch(/alias/);
-    expect(bash('git foo bar')).toBeNull();
+  it('blocks a git command that is not on the allowed list, whether it is an alias or not', () => {
+    expect(bash('git p origin main', fake('work', 'dev', { p: 'push' }))).toMatch(/allowed list/);
+    expect(bash('git foo bar')).toMatch(/allowed list/);
   });
 
   it.each(['gh api repos/o/r', 'gh api -X GET repos/o/r', 'cat *.md', 'cat *', 'cat src/*.ts', 'ls *', 'grep -rn TODO *'])('allows %s', (command) => {
     expect(bash(command)).toBeNull();
   });
+});
+
+describe('second security review', () => {
+  it.each([
+    ['a later sh -c does not hide the push in front of it', 'git push origin main -o sh -c foo'],
+    ['a later bash -c does not hide the push', 'git push origin HEAD:main --receive-pack bash -c x'],
+    ['git behind an unknown gh word', 'gh --repo x git push origin main'],
+    ['gh pr create behind xargs', 'echo x | xargs -n1 gh pr create'],
+    ['gh api short method attached', 'gh api repos/o/r -XPOST'],
+    ['gh api short field attached', 'gh api repos/o/r -fbase=main'],
+    ['gh api --field=', 'gh api repos/o/r --field=base=main'],
+    ['gh api --input=', 'gh api repos/o/r --input=body.json'],
+    ['gh api unknown option', 'gh api repos/o/r --weird-flag'],
+    ['gh api --raw-field', 'gh api repos/o/r --raw-field title=x'],
+    ['git environment override of the config', 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.x GIT_CONFIG_VALUE_0=push git x origin main'],
+    ['git --config-env with an alias', 'git --config-env=alias.p=VAR p origin main'],
+    ['git --git-dir environment', 'GIT_DIR=/other/.git git push origin main'],
+    ['ANSI-C quoted ref', "git push origin $'ma\\x69n'"],
+    ['ANSI-C quoted command word', "$'g\\x69t' push origin main"],
+    ['octal ANSI-C escape', "git push origin $'\\155ain'"],
+    ['variable as the command word', '$CMD push origin main'],
+    ['variable as the git subcommand', 'git $SUB origin main'],
+    ['wildcard as the command word', '/usr/bin/g* push origin main'],
+    ['unknown plumbing command', 'git receive-pack x'],
+    ['gh with a variable subcommand', 'gh $SUB create'],
+  ])('blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
+
+  it.each([
+    'gh api repos/o/r', 'gh api -X GET repos/o/r', 'gh api repos/o/r --paginate --jq .[]', 'gh api repos/o/r -H "Accept: application/json"',
+    'gh api repos/o/r -XGET', 'gh api repos/o/r/issues --method=GET', 'gh pr view 5', 'gh issue list',
+    'git status', 'git log --oneline -n 5', 'git diff HEAD~1', 'git stash', 'git ls-remote origin', 'git fetch origin', 'git rebase work',
+    "git commit -m 'it is fine'", "echo $'a\\tb'",
+  ])('allows %s', (command) => expect(bash(command)).toBeNull());
 });
 
 describe('releases and pull requests', () => {
