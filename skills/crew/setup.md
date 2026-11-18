@@ -260,6 +260,16 @@ Run this test again after every Claude Code update or model change. Also run `/d
 - Expect: `environment ready for AFK: yes` if you want mode 3.
 - If not: the line names what is missing. Repeat A7 or A8.
 
+### A11. Board
+
+The board is a local kanban page (English UI) that shows the tasks of the current repo. The pilot writes `.crew/board.json` with a small CLI, and a Node server on port 6787 serves the page. You can move cards between columns, delete a card, and clear all done cards from the page.
+
+- Do (Agent): copy the folder `board/` from the installed skill folder to `~/.claude/crew-board/`. It holds `board.mjs` (CLI), `store.mjs`, `server.mjs`, `index.html` and `board.test.mjs`. Then run `node ~/.claude/crew-board/board.test.mjs`.
+- Expect: the test prints `board ok`.
+- If not: Node 18 or later is required. Check `node --version`.
+
+CLI, run in the repo root: `node ~/.claude/crew-board/board.mjs add <id> <title> [detail]`, `set <id> backlog|progress|review|done|issues`, `tag <id> <text>` (for example `sidecar` or `lane`), `detail <id> <text>`, `consults <0-5>`, `rm <id>` and `prune` (removes all done cards, so the file stays small). A card with status `issues` shows in the In Progress column with a red badge.
+
 ## Part B: once per repo
 
 ### B1. Pattern in the project CLAUDE.md
@@ -312,10 +322,10 @@ Rules for the hooks:
 - Do (Agent or you): run this once per clone. It also works in worktrees, and a second run adds no duplicate lines:
 
   ```sh
-  f="$(git rev-parse --git-path info/exclude)"; for p in .crew/state.md .crew/plan.md .crew/rounds/ .crew/scratch/; do grep -qxF "$p" "$f" 2>/dev/null || echo "$p" >> "$f"; done
+  f="$(git rev-parse --git-path info/exclude)"; for p in .crew/state.md .crew/plan.md .crew/board.json .crew/rounds/ .crew/scratch/; do grep -qxF "$p" "$f" 2>/dev/null || echo "$p" >> "$f"; done
   ```
 
-- Expect: `git status` does not list `.crew/state.md`, `.crew/plan.md`, `.crew/rounds/` or `.crew/scratch/`.
+- Expect: `git status` does not list `.crew/state.md`, `.crew/plan.md`, `.crew/board.json`, `.crew/rounds/` or `.crew/scratch/`.
 - If not: run the command in the repo root.
 
 ### B4. Commit
@@ -347,6 +357,7 @@ The pilot runs this at every session start. Its result fills the picker line "en
   ```
 
 - Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-session-check.js"`. The command works in Git Bash and in PowerShell.
+- Do (Agent, at every session start, after the check): start the board in the background from the repo root with `node "$HOME/.claude/crew-board/server.mjs"`. It prints `board http://127.0.0.1:6787`. If it prints `port 6787 busy`, another repo or an earlier session uses the port: say that in 1 line and ask the user. Skip this line if A11 was never run.
 - Expect: two lines, for example `deny 10, ask 0, git guard true, sandbox true` and `environment ready for AFK: yes`.
 - If not: `deny 0` means A7 step 1 is missing, and `git guard false` means A8 is missing. `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars.
 - Repos with browser tests: run the smallest browser test file once. A missing-browser error turns the line into "no (browser missing)". A browser download (for example `npx playwright install chromium`) runs only after the user's yes.
@@ -354,4 +365,4 @@ The pilot runs this at every session start. Its result fills the picker line "en
 ## Remove CREW
 
 - From a repo: delete the pattern (or the pointer line and `.crew/pattern.md`) from `CLAUDE.md` and the three hooks from `.claude/settings.json`, and commit. In each later session in that repo, the bootstrap line asks: reply that you accept a session without CREW.
-- From the machine: restore the backups from A2. The restore also removes settings that you changed after A2, so compare the files first. Then delete the A5 agent files in `~/.claude/agents/` (`inspector.md`, `prober.md`, `sidecar.md`, `sidecar-complex.md`, `Explore.md`) unless the backup has a file of the same name, and delete `~/.claude/hooks/crew-git-guard.js`, `~/.claude/crew-session-check.js` and the bootstrap line in `~/.claude/CLAUDE.md`. Last, delete the skill folder `~/.claude/skills/crew/`.
+- From the machine: restore the backups from A2. The restore also removes settings that you changed after A2, so compare the files first. Then delete the A5 agent files in `~/.claude/agents/` (`inspector.md`, `prober.md`, `sidecar.md`, `sidecar-complex.md`, `Explore.md`) unless the backup has a file of the same name, and delete `~/.claude/hooks/crew-git-guard.js`, `~/.claude/crew-session-check.js`, the folder `~/.claude/crew-board/` and the bootstrap line in `~/.claude/CLAUDE.md`. Last, delete the skill folder `~/.claude/skills/crew/`.

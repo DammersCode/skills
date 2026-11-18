@@ -1,0 +1,38 @@
+import fs from 'node:fs';
+
+export const STATUSES = ['backlog', 'progress', 'review', 'done', 'issues'];
+const file = '.crew/board.json';
+const fail = (m) => { throw new Error(m); };
+
+export function apply({ op, ...a }) {
+  let board = { tasks: [], consults: 0 };
+  try { board = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') fail('board.json unreadable: ' + e.message); }
+  const task = board.tasks.find((t) => t.id === a.id);
+  const need = () => task || fail('unknown id: ' + a.id);
+  const ops = {
+    add: () => {
+      if (!a.id || !a.title) fail('usage: add <id> <title> [detail]');
+      if (task) fail('id exists: ' + a.id);
+      board.tasks.push({ id: a.id, title: a.title, detail: a.detail || '', status: 'backlog', tag: '' });
+    },
+    set: () => {
+      need();
+      if (!STATUSES.includes(a.status)) fail('status: ' + STATUSES.join('|'));
+      task.status = a.status;
+    },
+    tag: () => { need().tag = a.tag || ''; },
+    detail: () => { need().detail = a.detail || ''; },
+    consults: () => {
+      if (!Number.isInteger(a.n) || a.n < 0 || a.n > 5) fail('consults: 0-5');
+      board.consults = a.n;
+    },
+    rm: () => { need(); board.tasks = board.tasks.filter((t) => t !== task); },
+    prune: () => { board.tasks = board.tasks.filter((t) => t.status !== 'done'); },
+  };
+  (ops[op] || (() => fail('usage: add|set|tag|detail|consults|rm|prune')))();
+
+  board.updated = Date.now();
+  fs.mkdirSync('.crew', { recursive: true });
+  fs.writeFileSync(file + '.tmp', JSON.stringify(board));
+  fs.renameSync(file + '.tmp', file);
+}
