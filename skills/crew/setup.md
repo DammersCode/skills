@@ -329,6 +329,17 @@ The pilot runs this at every session start. Its result fills the picker line "en
 - If not: `secrets rule false` means no `Read(**/.env...)` deny rule exists (A7 step 1). `git guard false` means A8 is missing, or the guard did not block the sample push (the script runs it once with a sample push and a harmless command). `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars.
 - Repos with browser tests: run the smallest browser test file once. A missing-browser error turns the line into "no (browser missing)". A browser download (for example `npx playwright install chromium`) runs only after the user's yes.
 
+### C2. Clean up after done
+
+Run after the DONE-CHECKLIST passed. Goal: nothing of this task is left that nobody needs.
+
+- Candidates: every worktree and sidecar or lane branch named in SIDE, and the files of this task in `.crew/`.
+- A worktree is deletable only when all hold: its entry is `verified` and merged (or its branch has no commit that is not in the target branch); `git -C <path> status --porcelain` prints nothing; no sidecar or lane is still using it.
+- Do (Agent or you): `git worktree remove <path>` without `--force`, then `git worktree prune`. A worktree that git refuses to remove stays, with the reason in ASK.
+- Local branches of removed worktrees: `git branch -d <name>`, which refuses an unmerged branch. A branch deletion is a G4 (c) action: in modes 1 and 2 list the names in one line and ask; in mode 3 skip it and put it in ASK.
+- Files: after the user has seen the final report (the logs are the evidence for G3), run `node ~/.claude/crew-tools/state.mjs done`, then delete `.crew/scratch/`, `.crew/rounds/` and `.crew/plan.md`. Keep `lessons.md`, the pattern files, `check.sh` and `board.json`.
+- Finish with `git worktree list` and `git status --short`. Report one line: removed, kept and why.
+
 ## Remove CREW
 
 - From a repo: delete the pattern (or the pointer line and `.crew/pattern.md`) from `CLAUDE.md` and the three hooks from `.claude/settings.json`, and commit. In each later session in that repo, the bootstrap line asks: reply that you accept a session without CREW.
