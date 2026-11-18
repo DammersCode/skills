@@ -6,8 +6,9 @@ import { check } from '../../skills/crew/tools/guard.mjs';
 const guardFile = fileURLToPath(new URL('../../skills/crew/tools/guard.mjs', import.meta.url));
 
 // fake git: current branch is `work`, and `gh pr view` reports the base of the PR
-const fake = (branch = 'work', prBase = 'dev', aliases = {}) => (_dir, bin, ...args) => {
-  if (bin === 'git') return args[0] === 'config' ? aliases[args[2].replace('alias.', '')] || '' : branch;
+const fake = (branch = 'work', prBase = 'dev', aliases = {}, config = {}) => (_dir, bin, ...args) => {
+  if (bin === 'git' && args[0] === 'config') return args.includes('--get-regexp') ? config['remote.*.push'] || '' : config[args.at(-1)] ?? aliases[args.at(-1).replace('alias.', '')] ?? '';
+  if (bin === 'git') return branch;
   return bin === 'gh' && args[0] === 'pr' ? prBase : '';
 };
 const bash = (command, run = fake()) => check({ tool_input: { command }, cwd: '.' }, { run });
@@ -124,6 +125,67 @@ describe('second security review', () => {
     'gh api repos/o/r -XGET', 'gh api repos/o/r/issues --method=GET', 'gh pr view 5', 'gh issue list',
     'git status', 'git log --oneline -n 5', 'git diff HEAD~1', 'git stash', 'git ls-remote origin', 'git fetch origin', 'git rebase work',
     "git commit -m 'it is fine'", "echo $'a\\tb'",
+  ])('allows %s', (command) => expect(bash(command)).toBeNull());
+});
+
+describe('third and fourth security review', () => {
+  it.each([
+    ['line continuation inside the command', 'git push origin \\\nmain'],
+    ['line continuation inside a word', 'git pu\\\nsh origin main'],
+    ['here-string into bash', 'bash <<< "git push origin main"'],
+    ['pipe into bash', 'echo "git push origin main" | bash'],
+    ['bare bash', 'bash'],
+    ['heredoc into bash', 'bash <<EOF\ngit push origin main\nEOF'],
+    ['sh -s', 'sh -s'],
+    ['shell with an input redirect', 'zsh < commands.txt'],
+    ['eval of a command substitution', 'eval "$(cat cmd.txt)"'],
+    ['eval of a variable', 'eval $CMD'],
+    ['process substitution given to source', 'source <(echo hi)'],
+    ['git config write to the push target', 'git config remote.origin.push refs/heads/x:refs/heads/main'],
+    ['git config --add alias', 'git config --add alias.p push'],
+    ['git config plain write', 'git config user.name x'],
+    ['-c with remote.*.push', 'git -c remote.origin.push=refs/heads/x:refs/heads/main push'],
+    ['-c push.default', 'git -c push.default=upstream push'],
+    ['-c core.sshCommand', 'git -c core.sshCommand=evil fetch'],
+    ['-c core.pager', 'git -c core.pager=evil log'],
+    ['-c diff.external', 'git -c diff.external=evil diff'],
+    ['unknown ANSI-C escape', "git push origin $'\\zmain'"],
+    ['environment override in an earlier segment', 'export GIT_CONFIG_COUNT=1; git status'],
+    ['environment override with set', 'export GIT_DIR=/x; echo hi; git push origin work'],
+    ['PowerShell environment override', '$env:GIT_DIR = "x"; git status'],
+    ['variable behind sudo', 'sudo $G push origin main'],
+    ['variable behind env', 'env $G push origin main'],
+    ['variable behind nohup', 'nohup $G push origin main'],
+    ['rebase --exec', 'git rebase -x "git push origin HEAD:main" HEAD~1'],
+    ['rebase --exec long option', 'git rebase --exec foo HEAD~1'],
+    ['submodule foreach', 'git submodule foreach "git push origin main"'],
+    ['bisect run', 'git bisect run ./test.sh'],
+    ['difftool', 'git difftool -x foo'],
+    ['fetch --upload-pack', 'git fetch --upload-pack=evil origin'],
+    ['push --receive-pack', 'git push --receive-pack=x origin work'],
+    ['grep -O', 'git grep -O less foo'],
+  ])('blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
+
+  it('decodes \\U and \\c exactly', () => {
+    expect(bash("git push origin $'\\U0000006dain'")).toMatch(/top level/);
+    expect(bash("echo $'\\cA'")).toBeNull();
+  });
+
+  it('checks a bare push against the settings that choose the destination', () => {
+    expect(bash('git push')).toBeNull();
+    expect(bash('git push', fake('work', 'dev', {}, { 'remote.*.push': 'refs/heads/*:refs/heads/main' }))).toMatch(/remote push setting/);
+    expect(bash('git push', fake('work', 'dev', {}, { 'push.default': 'matching' }))).toMatch(/matching/);
+    expect(bash('git push', fake('work', 'dev', {}, { 'push.default': 'upstream', 'branch.work.merge': 'refs/heads/main' }))).toMatch(/top level/);
+    expect(bash('git push', fake('work', 'dev', {}, { 'push.default': 'upstream' }))).toMatch(/top level/);
+    expect(bash('git push', fake('work', 'dev', {}, { 'push.default': 'upstream', 'branch.work.merge': 'refs/heads/work' }))).toBeNull();
+    expect(bash('git push', fake('work', 'dev', {}, { 'push.default': 'simple' }))).toBeNull();
+  });
+
+  it.each([
+    'git config --get remote.origin.url', 'git config --list', 'git config -l', 'git config --get-regexp alias',
+    'git rebase main', 'git rebase -i HEAD~3', 'git submodule update --init', 'git bisect start', 'git grep foo',
+    'git -c user.name=x commit -m y', 'git -c color.ui=always log', 'GIT_TRACE=1 git status', 'echo $HOME', 'FOO=$HOME git status',
+    'bash scripts/ci.sh', 'sh install.sh', 'bash -c "echo hi"', 'eval "echo hi"', 'source env.sh',
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
 });
 
