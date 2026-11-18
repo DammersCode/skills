@@ -210,21 +210,48 @@ function checkGitCommand(tokens, ctx) {
   return null;
 }
 
-// splits at && || ; | & and newlines, but not inside quotes and not after a backslash
+// splits at && || ; | & and newlines, but not inside quotes, comments or heredoc bodies and not after a backslash.
+// The result has openQuote = true when a quote is never closed; the caller blocks that, so a parsing
+// difference to the shell turns into a block and not into a command that slips through unseen.
 function splitSegments(command) {
   const out = [];
+  const heredocs = []; // delimiters announced on the current line; their bodies follow after its newline
   let cur = '', q = null;
   for (let i = 0; i < command.length; i++) {
     const c = command[i];
     if (q) {
       cur += c;
-      if (q === '"' && c === '\\' && i + 1 < command.length) cur += command[++i];
-      else if (c === q) q = null;
+      if ((q === '"' || q === "$'") && c === '\\' && i + 1 < command.length) cur += command[++i];
+      else if (c === (q === "$'" ? "'" : q)) q = null;
       continue;
     }
     if (c === '\\' && i + 1 < command.length) { cur += c + command[++i]; continue; }
+    if (c === '$' && command[i + 1] === "'") { q = "$'"; cur += "$'"; i++; continue; }
     if (c === "'" || c === '"') { q = c; cur += c; continue; }
-    if (c === ';' || c === '|' || c === '&' || c === '\n') {
+    if (c === '<' && command[i + 1] === '<' && command[i + 2] !== '<') {
+      const m = command.slice(i + 2).match(/^(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|([^\s;&|()<>]+))/);
+      if (m) {
+        heredocs.push({ word: m[2] ?? m[3] ?? m[4], strip: m[1] === '-' });
+        cur += command.slice(i, i + 2 + m[0].length);
+        i += 1 + m[0].length;
+        continue;
+      }
+    }
+    // a comment runs to the end of the line; its quotes must not swallow the next line
+    if (c === '#' && (cur === '' || /\s$/.test(cur))) { while (i + 1 < command.length && command[i + 1] !== '\n') i++; continue; }
+    if (c === '\n') {
+      out.push(cur); cur = '';
+      for (const h of heredocs.splice(0)) { // skip the body lines up to the closing delimiter line
+        for (;;) {
+          const end = command.indexOf('\n', i + 1);
+          const line = command.slice(i + 1, end < 0 ? command.length : end);
+          i = end < 0 ? command.length : end;
+          if (end < 0 || (h.strip ? line.replace(/^\t+/, '') : line) === h.word) break;
+        }
+      }
+      continue;
+    }
+    if (c === ';' || c === '|' || c === '&') {
       out.push(cur); cur = '';
       if ((c === '&' || c === '|') && command[i + 1] === c) i++;
       continue;
@@ -232,6 +259,7 @@ function splitSegments(command) {
     cur += c;
   }
   out.push(cur);
+  out.openQuote = q !== null;
   return out;
 }
 
@@ -247,7 +275,9 @@ function checkCommand(command, cwd, run, depth = 0) {
     if (reason) return reason;
   }
   const ctx = { cwd, run, state: { branch: null } }; // the branch is read from git on first use
-  for (const raw of splitSegments(command)) {
+  const segments = splitSegments(command);
+  if (segments.openQuote) return 'a quote that is never closed cannot be checked';
+  for (const raw of segments) {
     const seg = raw.trim().replace(/^(?:\$\(|[({`!\s])+/, '').replace(/[)}`]+$/, '').trim();
     const tokens = tokenize(seg);
     if (!tokens.length) continue;

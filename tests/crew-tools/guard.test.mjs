@@ -333,6 +333,15 @@ describe('quotes and operators', () => {
     "find . -name '*.md' -exec echo {} \\;",
     "echo 'a | b' | wc -l",
     'git log --grep="a|b" --oneline',
+    '# git push origin main is what I will ask the user to run\nls',
+    'ls # git push origin main',
+    "echo $'it\\'s; git push origin main'",
+    'echo ${#PATH}; echo $#',
+    "git commit -F - <<'EOF'\ndon't do this again\nEOF\ngit status",
+    'git commit -F - <<EOF\nit\'s a "quote" test\nEOF\ngit log --oneline',
+    "cat <<-EOF\n\tdon't\n\tEOF\nls",
+    "cat > run.sh <<'EOF'\ngit push origin main\nEOF",
+    'echo "it\'s fine"',
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
 
   it.each([
@@ -343,6 +352,16 @@ describe('quotes and operators', () => {
     ['push in a substitution inside double quotes', 'echo "$(git push origin main)"'],
     ['push in backticks inside double quotes', 'echo "`git push origin main`"'],
     ['nested shell with a quoted push', "bash -c 'echo hi; git push origin main'"],
+    ['comment with an apostrophe before a push', "# don't forget to push\ngit push origin main"],
+    ['trailing comment with an apostrophe before a push', "echo hi # it's fine\ngit push origin main"],
+    ['hash inside a word is not a comment', 'echo a#b; git push origin main'],
+    ['push after a heredoc whose text has an apostrophe', "git commit -F - <<'EOF'\ndon't do X\nEOF\ngit push origin main"],
+    ['push after a plain heredoc with an apostrophe', "cat <<EOF\ndon't\nEOF\n git push origin main"],
+    ['push after a tab-stripped heredoc', "cat <<-EOF\n\tit's\n\tEOF\ngit push origin main"],
+    ['push after two heredocs on one line', "cat <<A <<B\nit's\nA\nmore\nB\ngit push origin main"],
+    ['a double quote that is never closed', 'echo "abc; git push origin main'],
+    ['a single quote that is never closed', "echo 'it's; git push origin main"],
+    ['ANSI-C string with an escaped quote, then a push', "echo $'x\\'' ; git push origin main"],
   ])('still blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
 });
 
