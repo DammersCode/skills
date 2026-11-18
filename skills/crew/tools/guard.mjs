@@ -210,6 +210,31 @@ function checkGitCommand(tokens, ctx) {
   return null;
 }
 
+// splits at && || ; | & and newlines, but not inside quotes and not after a backslash
+function splitSegments(command) {
+  const out = [];
+  let cur = '', q = null;
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i];
+    if (q) {
+      cur += c;
+      if (q === '"' && c === '\\' && i + 1 < command.length) cur += command[++i];
+      else if (c === q) q = null;
+      continue;
+    }
+    if (c === '\\' && i + 1 < command.length) { cur += c + command[++i]; continue; }
+    if (c === "'" || c === '"') { q = c; cur += c; continue; }
+    if (c === ';' || c === '|' || c === '&' || c === '\n') {
+      out.push(cur); cur = '';
+      if ((c === '&' || c === '|') && command[i + 1] === c) i++;
+      continue;
+    }
+    cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
 // returns the reason to block, or null
 function checkCommand(command, cwd, run, depth = 0) {
   if (depth > 3) return 'a command nested too deeply to check is blocked';
@@ -222,7 +247,7 @@ function checkCommand(command, cwd, run, depth = 0) {
     if (reason) return reason;
   }
   const ctx = { cwd, run, state: { branch: null } }; // the branch is read from git on first use
-  for (const raw of command.split(/&&|\|\||[;|&\n]/)) {
+  for (const raw of splitSegments(command)) {
     const seg = raw.trim().replace(/^(?:\$\(|[({`!\s])+/, '').replace(/[)}`]+$/, '').trim();
     const tokens = tokenize(seg);
     if (!tokens.length) continue;

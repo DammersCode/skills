@@ -79,7 +79,7 @@ The picker recommends a mode. Your reply decides. To change the mode during a ta
 
 - 1 GRILL: the pilot asks you about every decision, every gate result and every replan. Before the plan locks, it asks 1 or 2 questions about the riskiest assumptions.
 - 2 FOCUSED (default): the pilot asks only about plan approval, G4, irreversible actions and failed consults. It runs and logs the rest.
-- 3 AFK (away from keyboard): the pilot runs only the locked plan, within your budget, for example `3, $2 per decision, $10 per task` (default $1 and $5, and per round in a [LOOP step](#the-fix-loop)). The pilot estimates each cost from `/usage`. It stops and asks before an irreversible or security-relevant action, or when the budget is used up. Rich? Say `3, no limit` and the pilot never stops for cost. Your wallet is fine, but the safety rules still apply: no irreversible actions and no push to the top level.
+- 3 AFK (away from keyboard): the pilot runs only the locked plan, within your budget, for example `3, $5 per decision, $20 per task` (default $3 and $10, and per round in a [LOOP step](#the-fix-loop)). The pilot estimates each cost from the token counts of the helpers it ran. It stops and asks before an irreversible or security-relevant action, or when the budget is used up. Rich? Say `3, no limit` and the pilot never stops for cost. Your wallet is fine, but the safety rules still apply: no irreversible actions and no push to the top level.
 
 Mode 3 expects setup.md A7 and A8. Without them, the picker shows "environment ready for AFK: no" and never suggests mode 3. If you pick 3 anyway, the pilot runs the check again. Only your explicit go then starts mode 3, without Bash sidecars.
 

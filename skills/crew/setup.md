@@ -12,7 +12,7 @@ Settings changes, hooks and agent files apply to a running session. Only the fir
 
 ## Part A: once per machine
 
-If `~/.claude/settings.json` already contains `"model": "opusplan"`, the agent says in 1 line that it skips Part A (pattern.md SETUP). If you never ran Part A on this machine, remove that line and say "set up CREW" again.
+Skip Part A only if the session check (C1) prints `part A complete: yes`. The model setting alone does not count: a user who set opusplan by hand has no deny rules, no guard hook and no agent files. If the check says no, run the steps it names.
 
 Part A changes your user settings for every project: the default model becomes opusplan, and the built-in Explore agent runs on Haiku.
 
@@ -325,7 +325,7 @@ The pilot runs this at every session start. Its result fills the picker line "en
 
 - Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-tools/session-check.mjs"` (A8 installed it). The command works in Git Bash and in PowerShell.
 - Do (Agent, at every session start, after the check): start the board in the background from the repo root with `node "$HOME/.claude/crew-board/server.mjs"`. It prints `board http://127.0.0.1:6787`. If it prints `port 6787 busy`, another repo or an earlier session uses the port: say that in 1 line and ask the user. Skip this line unless the project `CLAUDE.md` has the line `CREW board is on`.
-- Expect: two lines, for example `deny 10, ask 0, secrets rule true, git guard true, sandbox true` and `environment ready for AFK: yes`.
+- Expect: three lines, for example `deny 10, ask 0, secrets rule true, git guard true, sandbox true`, `environment ready for AFK: yes` and `part A complete: yes (agent files 7/7)`.
 - If not: `secrets rule false` means no `Read(**/.env...)` deny rule exists (A7 step 1). `git guard false` means A8 is missing, or the guard did not block the sample push (the script runs it once with a sample push and a harmless command). `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars.
 - Repos with browser tests: run the smallest browser test file once. A missing-browser error turns the line into "no (browser missing)". A browser download (for example `npx playwright install chromium`) runs only after the user's yes.
 

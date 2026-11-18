@@ -15,7 +15,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Bootstrap line | One line in `~/.claude/CLAUDE.md` that makes a session warn you when a repo has no CREW pattern. | [setup.md A6](setup.md#a6-bootstrap-line) |
 | BRAIN | The name that pattern.md uses for the advisor. | [pattern.md](pattern.md) (roles at the top) |
 | Branch protection | A setting on the git server that blocks direct pushes to a branch such as `main`, as a backstop for the guard hook. | [setup.md A8](setup.md#a8-top-level-guard-hook) |
-| Budget | The cost limit for mode 3, per decision and per task, that you set with your mode reply (default $1 and $5). | [README: modes](README.md#the-three-modes) |
+| Budget | The cost limit for mode 3, per decision and per task, that you set with your mode reply (default $3 and $10). | [README: modes](README.md#the-three-modes) |
 | Check | A command that tests the work and passes or fails, such as lint, typecheck, tests or CI. | [setup.md B2](setup.md#b2-check-hooks) |
 | CHECK | The command that you type to make the inspector review the last finished chunk. | [README: quick start](README.md#quick-start) |
 | Chunk | The diff of one finished plan step. | [templates: inspector brief](templates.md#inspector-brief) |

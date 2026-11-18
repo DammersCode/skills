@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { guardWorks, report, summarize } from '../../skills/crew/tools/session-check.mjs';
+import { countAgents, guardWorks, report, summarize } from '../../skills/crew/tools/session-check.mjs';
 
 const guardFile = fileURLToPath(new URL('../../skills/crew/tools/guard.mjs', import.meta.url));
 const INSTALLED = 'C:/Users/ana/.claude/crew-tools/guard.mjs';
@@ -11,7 +11,7 @@ const hook = (command) => ({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ 
 const GUARD = `node "${INSTALLED}" || exit 2`;
 const secrets = { permissions: { deny: ['Read(**/.env)', 'Read(**/*.pem)'] } };
 const ok = () => true;
-const check = (user, project = [], works = ok) => summarize({ user, project }, works, INSTALLED);
+const check = (user, project = [], works = ok, agents = 7) => summarize({ user, project }, works, INSTALLED, agents);
 
 describe('session check', () => {
   it('is ready with the secrets rule and a guard that works', () => {
@@ -46,6 +46,28 @@ describe('session check', () => {
     const boxed = report(check([secrets, hook(GUARD), { sandbox: { enabled: true } }]));
     expect(boxed).toContain('environment ready for AFK: yes');
     expect(boxed).not.toContain('no Bash sidecars');
+  });
+});
+
+describe('part A complete', () => {
+  it('needs the secrets rule, a working guard and all seven agent files', () => {
+    expect(check([secrets, hook(GUARD)]).partA).toBe(true);
+    expect(check([secrets, hook(GUARD)], [], ok, 6).partA).toBe(false);
+    expect(check([secrets, hook(GUARD)], [], () => false).partA).toBe(false);
+    expect(check([hook(GUARD)]).partA).toBe(false);
+  });
+
+  it('reports the count in its own line', () => {
+    expect(report(check([secrets, hook(GUARD)]))).toContain('part A complete: yes (agent files 7/7)');
+    expect(report(check([secrets, hook(GUARD)], [], ok, 2))).toContain('part A complete: no (agent files 2/7)');
+  });
+
+  it('counts the agent files in a folder', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crew-agents-'));
+    expect(countAgents(dir)).toBe(0);
+    for (const n of ['inspector.md', 'prober.md', 'Explore.md', 'other.md']) fs.writeFileSync(path.join(dir, n), 'x');
+    expect(countAgents(dir)).toBe(3);
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 });
 

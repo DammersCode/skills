@@ -322,6 +322,30 @@ describe('ninth security review', () => {
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
 });
 
+describe('quotes and operators', () => {
+  it.each([
+    "grep -n 'a\\|b' file.txt",
+    "grep -n '\\$1\\b\\|\\$5\\b\\|\\$10' file.md",
+    'grep -E "a|b" file.txt',
+    'git commit -m "fix; git push origin main"',
+    "git commit -m 'one && two || three'",
+    'git commit -m "first line\nsecond line git push origin main"',
+    "find . -name '*.md' -exec echo {} \\;",
+    "echo 'a | b' | wc -l",
+    'git log --grep="a|b" --oneline',
+  ])('allows %s', (command) => expect(bash(command)).toBeNull());
+
+  it.each([
+    ['push after a quoted semicolon', 'echo "a;b"; git push origin main'],
+    ['push after a quoted pipe', "echo 'a|b' | cat; git push origin main"],
+    ['push after quoted and', 'echo "x" && git push origin main'],
+    ['push behind an escaped quote', 'echo \\"; git push origin main'],
+    ['push in a substitution inside double quotes', 'echo "$(git push origin main)"'],
+    ['push in backticks inside double quotes', 'echo "`git push origin main`"'],
+    ['nested shell with a quoted push', "bash -c 'echo hi; git push origin main'"],
+  ])('still blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
+});
+
 describe('releases and pull requests', () => {
   it.each(['gh release create v1', 'npm publish', 'pnpm run release', 'yarn publish'])('blocks %s', (c) => {
     expect(bash(c)).toMatch(/release publish/);

@@ -13,6 +13,9 @@ export const INSTALLED_GUARD = path.join(os.homedir(), '.claude', 'crew-tools', 
 
 const same = (a, b) => path.resolve(a).replace(/\\/g, '/').toLowerCase() === path.resolve(b).replace(/\\/g, '/').toLowerCase();
 
+export const AGENT_FILES = ['inspector', 'prober', 'sidecar', 'sidecar-complex', 'sidecar-lite', 'reviewer', 'Explore'].map((n) => n + '.md');
+export const countAgents = (dir = path.join(os.homedir(), '.claude', 'agents')) => AGENT_FILES.filter((f) => fs.existsSync(path.join(dir, f))).length;
+
 // the guard counts as working only when it blocks the sample push and lets a harmless command pass
 export function guardWorks(file) {
   if (!fs.existsSync(file)) return false;
@@ -21,7 +24,7 @@ export function guardWorks(file) {
 }
 
 // user: settings objects from the user level; project: settings objects from the repo (never trusted for the guard)
-export function summarize({ user = [], project = [] }, works = guardWorks, installed = INSTALLED_GUARD) {
+export function summarize({ user = [], project = [] }, works = guardWorks, installed = INSTALLED_GUARD, agents = countAgents()) {
   let deny = 0, ask = 0, secretsRule = false, registered = false, sandbox = false;
   for (const j of [...user, ...project]) {
     const rules = j.permissions?.deny || [];
@@ -38,13 +41,14 @@ export function summarize({ user = [], project = [] }, works = guardWorks, insta
     }
   }
   const guard = registered && works(installed);
-  return { deny, ask, secretsRule, guard, sandbox, ready: secretsRule && guard };
+  return { deny, ask, secretsRule, guard, sandbox, agents, ready: secretsRule && guard, partA: secretsRule && guard && agents === AGENT_FILES.length };
 }
 
 export function report(s) {
   return [
     `deny ${s.deny}, ask ${s.ask}, secrets rule ${s.secretsRule}, git guard ${s.guard}, sandbox ${s.sandbox}`,
     `environment ready for AFK: ${s.ready ? 'yes' : 'no'}${s.sandbox ? '' : ' (no Bash sidecars)'}`,
+    `part A complete: ${s.partA ? 'yes' : 'no'} (agent files ${s.agents}/${AGENT_FILES.length})`,
   ].join('\n');
 }
 
