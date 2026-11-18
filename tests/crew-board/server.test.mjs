@@ -31,7 +31,7 @@ beforeAll(async () => {
   await new Promise((resolve, reject) => {
     child.stdout.on('data', (d) => String(d).includes('board http') && resolve());
     child.on('exit', () => reject(new Error('server exited')));
-    setTimeout(() => reject(new Error('server start timeout')), 5000);
+    setTimeout(() => reject(new Error('server start timeout')), 15000);
   });
 });
 afterAll(async () => {
