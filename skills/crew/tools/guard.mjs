@@ -26,6 +26,8 @@ const SAFE_CONFIG = /^(?:user\.(?:name|email)|color\.[\w.-]+|advice\.[\w.-]+|i18
 // environment names that change git or run a program; PAGER=cat is what agents set to avoid a pager, so it passes
 const GIT_ENV = /\b(?:GIT_(?:CONFIG|DIR|WORK_TREE|EXEC_PATH|SSH|SEQUENCE_EDITOR|EXTERNAL_DIFF|ASKPASS|PROXY_COMMAND|TEMPLATE_DIR|EDITOR|PAGER(?!\s*=\s*cat(?![^\s;&|])))|SSH_ASKPASS|PAGER(?!\s*=\s*cat(?![^\s;&|]))|EDITOR|VISUAL)\w*\s*=/;
 const PS_ENV_WRITE = /\benv:[\\/]?\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)|SetEnvironmentVariable\s*\(\s*['"]\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)/i;
+const PS_ENV_CMDLET = /\b(?:Set-Item|New-Item|Set-Content|Add-Content|Clear-Item|Rename-Item|Copy-Item|Move-Item|si|ni|sc|ac|cli|rni|ci|mi|cpi)\b[^;|&\n]*\benv:/i;
+const psEnvWrite = (c) => PS_ENV_WRITE.test(c) || PS_ENV_CMDLET.test(c) || (/\benv:/i.test(c) && /GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS/i.test(c));
 const stdinPath = (t) => { const p = path.posix.normalize(String(t).replace(/\\/g, '/')); return /^\/(?:dev|proc)\//.test(p) && p !== '/dev/null'; };
 // git accepts an unambiguous abbreviation of a long option, so any prefix of these counts
 const DANGEROUS_LONG = ['upload-pack', 'receive-pack', 'exec', 'extcmd', 'open-files-in-pager', 'exec-path', 'template', 'config', 'config-env'];
@@ -156,9 +158,9 @@ function checkGitCommand(tokens, ctx) {
   if (UNVERIFIABLE.test(sub)) return 'a git command with a variable or wildcard cannot be checked';
   if (!GIT_ALLOWED.has(sub)) return `the git command "${sub}" is not on the allowed list (an alias or a plumbing command cannot be checked)`;
   if (args.some((a) => GIT_EXEC_OPTION.test(a) || dangerousLong(a))) return 'a git option that runs a program cannot be checked';
-  if (['clone', 'fetch', 'pull', 'ls-remote'].includes(sub) && args.some((a) => /^-[a-zA-Z]*u/.test(a))) return 'a git -u option can name a program and cannot be checked';
+  if (['clone', 'fetch', 'pull', 'ls-remote'].includes(sub) && args.some((a) => /^-[^-]*u/.test(a))) return 'a git -u option can name a program and cannot be checked';
   if (sub === 'clone') {
-    const unsafe = args.some((a, k) => /^--template/.test(a) || (/^-[a-zA-Z]*c/.test(a) && a !== '-c') || ((a === '-c' || /^--config(=|$)/.test(a)) && !SAFE_CONFIG.test(((a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[k + 1]) || '').split('=')[0])));
+    const unsafe = args.some((a, k) => /^--template/.test(a) || (/^-[^-]*c/.test(a) && a !== '-c') || ((a === '-c' || /^--config(=|$)/.test(a)) && !SAFE_CONFIG.test(((a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[k + 1]) || '').split('=')[0])));
     if (unsafe) return 'a clone template or a setting that is not on the safe list cannot be checked';
   }
   if (sub === 'rebase' && args.some((a) => /^(?:-x|--exec)/.test(a))) return 'rebase --exec runs commands that cannot be checked';
@@ -210,7 +212,7 @@ function checkCommand(command, cwd, run, depth = 0) {
   if (depth > 3) return 'a command nested too deeply to check is blocked';
   // a backslash before the line end joins the lines, unless that backslash is itself escaped
   for (let before = ''; before !== command;) { before = command; command = command.replace(/(^|[^\\])((?:\\\\)*)\\\r?\n/g, '$1$2'); }
-  if (GIT_ENV.test(command) || PS_ENV_WRITE.test(command)) return 'an environment override that changes git or runs a program cannot be checked';
+  if (GIT_ENV.test(command) || psEnvWrite(command)) return 'an environment override that changes git or runs a program cannot be checked';
   if (SECRET_READ.test(command)) return 'reading a secret file is not allowed - use an environment variable';
   for (const m of command.matchAll(/\$\(([^()]*)\)|`([^`]*)`/g)) {
     const reason = checkCommand(m[1] ?? m[2], cwd, run, depth + 1);
@@ -223,7 +225,7 @@ function checkCommand(command, cwd, run, depth = 0) {
     if (!tokens.length) continue;
 
     // a nested shell or eval: check the inner text, and then still check the whole segment
-    const shell = tokens.findIndex((t) => /^(?:r?(?:ba|z|da|k|mk|c|tc|a|y|po)?sh|fish|busybox|pwsh|powershell)(?:\.exe)?$/i.test(path.basename(t)));
+    const shell = tokens.findIndex((t) => /^(?:r?(?:ba|z|da|k|mk|c|tc|a|y|po)?sh|fish|pwsh|powershell)(?:\.exe)?$/i.test(path.basename(t)));
     const flag = shell < 0 ? -1 : tokens.findIndex((t, k) => k > shell && /^-\w*c\w*$/i.test(t));
     const evalAt = tokens.findIndex((t) => /^(?:eval|iex|invoke-expression)$/i.test(t));
     const evalLike = evalAt >= 0;

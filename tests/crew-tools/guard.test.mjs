@@ -275,6 +275,34 @@ describe('seventh security review', () => {
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
 });
 
+describe('eighth security review', () => {
+  it.each([
+    ['pipe into busybox sh', 'echo "git push origin main" | busybox sh'],
+    ['bare busybox sh', 'busybox sh'],
+    ['busybox sh with a here-string', 'busybox sh <<< "git push origin main"'],
+    ['busybox ash -s', 'busybox ash -s'],
+    ['digit before u in a cluster', 'git fetch -4u evil'],
+    ['digit and letter before u', 'git fetch -p4u x'],
+    ['digit before u on ls-remote', 'git ls-remote -2u x origin'],
+    ['digit before an attached clone config', 'git clone -1cuser.name=x https://example.com/r.git'],
+    ['New-Item with -Name', 'New-Item -Path env: -Name GIT_PAGER -Value evil'],
+    ['ni alias with -Name', 'ni -Path env: -Name EDITOR -Value x'],
+    ['Set-Item on any env variable', 'Set-Item -Path env:FOO -Value 1'],
+    ['si alias on any env variable', 'si env:FOO bar'],
+    ['env drive with a sensitive name later in the command', 'Get-Item env:; $n = "GIT_DIR"'],
+  ])('blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
+
+  it('still checks the inner command of busybox sh -c', () => {
+    expect(bash('busybox sh -c "git push origin main"')).toMatch(/top level/);
+  });
+
+  it.each([
+    'busybox ls', 'busybox --list', 'busybox wget https://example.com/x',
+    'git clone -q -c user.name=x https://example.com/r.git', 'git fetch -p origin', 'git fetch -4 origin',
+    'Get-ChildItem env:', 'echo $env:HOME', 'Write-Output $env:PATH',
+  ])('allows %s', (command) => expect(bash(command)).toBeNull());
+});
+
 describe('releases and pull requests', () => {
   it.each(['gh release create v1', 'npm publish', 'pnpm run release', 'yarn publish'])('blocks %s', (c) => {
     expect(bash(c)).toMatch(/release publish/);
