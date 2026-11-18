@@ -1,0 +1,33 @@
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+const cli = fileURLToPath(new URL('../../skills/crew/board/board.mjs', import.meta.url));
+let dir;
+beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crew-cli-')); });
+afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+const run = (...args) => spawnSync('node', [cli, ...args], { cwd: dir, encoding: 'utf8' });
+
+describe('board CLI', () => {
+  it('writes a task with a multi-line detail unchanged', () => {
+    const detail = 'Goal\n```\n[a] -> [b]\n```';
+    expect(run('add', 'T1', 'Title', detail).status).toBe(0);
+    const board = JSON.parse(fs.readFileSync(path.join(dir, '.crew/board.json'), 'utf8'));
+    expect(board.tasks[0].detail).toBe(detail);
+  });
+
+  it('prints the reason and exits 1 on bad input', () => {
+    const r = run('set', 'ghost', 'done');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('unknown id');
+  });
+
+  it('prints usage for an unknown command', () => {
+    const r = run('explode');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('usage');
+  });
+});

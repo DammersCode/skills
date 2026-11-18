@@ -4,6 +4,16 @@ export const STATUSES = ['backlog', 'progress', 'review', 'done', 'issues'];
 const file = '.crew/board.json';
 const fail = (m) => { throw new Error(m); };
 
+// Windows refuses a rename while the server has the file open for reading
+const renameRetry = (from, to) => {
+  for (let i = 0; ; i++) {
+    try { return fs.renameSync(from, to); } catch (e) {
+      if (i >= 8 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    }
+  }
+};
+
 export function apply({ op, ...a }) {
   let board = { tasks: [], consults: 0 };
   try { board = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') fail('board.json unreadable: ' + e.message); }
@@ -34,5 +44,5 @@ export function apply({ op, ...a }) {
   board.updated = Date.now();
   fs.mkdirSync('.crew', { recursive: true });
   fs.writeFileSync(file + '.tmp', JSON.stringify(board));
-  fs.renameSync(file + '.tmp', file);
+  renameRetry(file + '.tmp', file);
 }

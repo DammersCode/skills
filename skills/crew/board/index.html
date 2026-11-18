@@ -4,168 +4,605 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CREW board</title>
 <style>
-:root{--background:#fff;--foreground:#09090b;--muted:#f4f4f5;--muted-foreground:#71717a;--border:#e4e4e7;--primary:#18181b;--primary-foreground:#fafafa;--destructive:#ef4444;--radius:.5rem;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--background:#09090b;--foreground:#fafafa;--muted:#27272a;--muted-foreground:#a1a1aa;--border:#27272a;--primary:#fafafa;--primary-foreground:#18181b;--destructive:#7f1d1d}}
+:root{--bg1:#eef2ff;--bg2:#dbe4ff;--bg3:#e9e5ff;--fg:#09090b;--card:#fff;--muted:#f4f4f5;--mfg:#52525b;--border:#d4d4d8;--primary:#18181b;--pfg:#fafafa;--bad:#dc2626;--badfg:#fff;--ring:#18181b;--accent:#4f46e5;--wave:79,70,229;--wave-a:.14;--wave-op:source-over;--r:.5rem;--r-sm:.25rem;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg1:#080b1f;--bg2:#111a47;--bg3:#1a1245;--fg:#fafafa;--card:#18181b;--muted:#27272a;--mfg:#a1a1aa;--border:#3f3f46;--primary:#fafafa;--pfg:#18181b;--bad:#f87171;--badfg:#18181b;--ring:#fafafa;--accent:#a5b4fc;--wave:130,160,255;--wave-a:.17;--wave-op:lighter}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.5 system-ui,sans-serif}
-header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:16px 24px;border-bottom:1px solid var(--border)}
-h1{font-size:18px;font-weight:600;margin:0 auto 0 0}
-.badge{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;padding:0 10px;font-size:12px;font-weight:500;line-height:20px;color:var(--foreground)}
-.badge.secondary{background:var(--muted);border-color:transparent}
-.badge.destructive{background:var(--destructive);border-color:transparent;color:#fff}
-.btn{font:inherit;font-weight:500;height:32px;padding:0 12px;border-radius:calc(var(--radius) - 2px);border:1px solid var(--border);background:var(--background);color:var(--foreground);cursor:pointer}
+body{margin:0;min-height:100vh;color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3)) fixed;scrollbar-color:var(--border) transparent}
+::selection{background:var(--primary);color:var(--pfg)}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ic{display:inline-flex;flex:none}
+#wave{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.7;transition:opacity .8s}
+body.working #wave{opacity:1}
+header,main{position:relative;z-index:1}
+header{z-index:2}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:16px 24px}
+.brand{display:inline-flex;align-items:center;gap:8px;margin-right:auto;font-weight:700;letter-spacing:.12em}
+.chip,.btn,.search input{height:32px;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:var(--r)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:0 12px}
+.chip.bad{color:var(--bad);border-color:var(--bad)}
+.chip.working{color:var(--accent);border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.chip.working .ic{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.dots{display:flex;gap:4px}
+.dots i{width:8px;height:8px;border-radius:50%;border:1px solid var(--mfg)}
+.dots i.on{background:var(--fg);border-color:var(--fg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:32px;padding:0 8px;cursor:pointer;font:inherit}
 .btn:hover{background:var(--muted)}
-.btn.primary{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
-.btn.destructive{background:var(--destructive);color:#fff;border-color:transparent}
-.btn[hidden]{display:none}
-select.btn{padding:0 8px}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;padding:24px;align-items:start}
-.col{background:var(--muted);border-radius:var(--radius);padding:12px;min-height:120px}
-.col.over{outline:2px dashed var(--muted-foreground)}
-.col h2{font-size:14px;font-weight:600;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
-.card{display:block;width:100%;text-align:left;background:var(--background);color:inherit;border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:8px;cursor:grab;font:inherit}
-.card:hover{border-color:var(--muted-foreground)}
-.card .id{font:12px ui-monospace,monospace;color:var(--muted-foreground)}
-.card .badges{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-#dlg{position:fixed;width:min(520px,92vw);height:340px;min-width:280px;min-height:180px;resize:both;overflow:auto;background:var(--background);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 10px 30px #0004;z-index:9}
-#dlg[hidden]{display:none}
-#dlgHead{position:sticky;top:0;background:var(--background);border-bottom:1px solid var(--border);cursor:move;touch-action:none;user-select:none}
-#dlg .body{padding:16px;display:grid;gap:12px}
-#dlg pre{white-space:pre-wrap;font:inherit;margin:0}
-#dlg .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn:active{background:color-mix(in srgb,var(--fg) 14%,var(--card));transform:translateY(1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;background:var(--card)}
+.btn.on{background:var(--primary);color:var(--pfg);border-color:var(--primary)}
+.btn.armed{background:var(--bad);color:var(--badfg);border-color:var(--bad)}
+.badge{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.search{position:relative;flex:0 1 380px;min-width:160px}
+.search>.ic{position:absolute;left:12px;top:8px;color:var(--mfg);pointer-events:none}
+.search input{width:100%;padding:0 40px;font:inherit}
+.search input::placeholder{color:var(--mfg)}
+.search kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:1px solid var(--border);border-radius:var(--r-sm);padding:0 8px;font:12px/20px ui-monospace,monospace;color:var(--mfg)}
+.search:focus-within kbd,.search.has kbd{display:none}
+#results{position:absolute;top:36px;left:0;right:0;z-index:15;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 8px 24px #0003;padding:4px}
+#results:empty,.search:not(:focus-within) #results{display:none}
+.res{display:flex;gap:8px;align-items:center;width:100%;padding:8px;border:0;border-radius:calc(var(--r) - 2px);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.res.sel,.res:hover{background:var(--muted)}
+.res .id,.card .id{font:11px ui-monospace,monospace;color:var(--mfg)}
+.res .none{color:var(--mfg)}
+#tip{position:fixed;z-index:10000;max-width:240px;padding:8px 12px;border-radius:var(--r);background:var(--primary);color:var(--pfg);font:500 12px/1.4 system-ui,sans-serif;pointer-events:none}
+#tip[hidden]{display:none}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:8px 24px 32px;align-items:start}
+.col{padding:8px;border-radius:var(--r);background:color-mix(in srgb,var(--fg) 5%,transparent);border:2px dashed transparent;transition:background .15s,border-color .15s}
+.col[data-col=progress]{background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
+.col.over{background:color-mix(in srgb,var(--fg) 12%,transparent);border-color:var(--mfg)}
+.colhead{display:flex;align-items:center;gap:8px;height:32px;padding:0 4px;margin-bottom:8px;font-weight:600}
+.colhead .badge{margin-left:auto;color:var(--mfg)}
+.colbody{display:grid;gap:8px;align-content:start}
+.hint{display:grid;place-items:center;min-height:96px;color:var(--mfg);opacity:.6}
+.card{position:relative;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px;cursor:grab;user-select:none;transition:transform .15s,box-shadow .15s,opacity .15s,border-color .15s}
+.card:hover{box-shadow:0 4px 16px #0006;border-color:var(--mfg);transform:translateY(-1px)}
+.card:active{transform:scale(.99)}
+.card .t{font-weight:500;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.card .meta{display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--mfg)}
+.card.issues{border-color:var(--bad)}
+.card .bad{color:var(--bad)}
+.card.dim{opacity:.3}
+.card.ghost{opacity:.35}
+.card.lifted{transform:scale(1.03) rotate(1deg);box-shadow:0 12px 28px #0005;border-color:var(--fg)}
+.card.armed{outline:2px solid var(--bad)}
+.card.preview{position:fixed;left:0;top:0;z-index:9999;margin:0;pointer-events:none;cursor:grabbing;box-shadow:0 18px 40px #0006;transition:none}
+.slot{height:52px;border:2px dashed var(--mfg);border-radius:var(--r)}
+body.dragging,body.dragging *{cursor:grabbing!important}
+.empty{grid-column:1/-1;display:grid;justify-items:center;gap:8px;padding:72px 0;color:var(--mfg)}
+.empty .ic svg{width:40px;height:40px}
+.banner{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin:0 24px 8px;padding:8px 12px;background:var(--card);color:var(--bad);border:1px solid var(--bad);border-radius:var(--r)}
+.banner[hidden]{display:none}
+body.offline main{opacity:.5;pointer-events:none}
+.win{position:fixed;width:min(520px,92vw);max-height:calc(100dvh - 16px);min-width:260px;resize:both;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 12px 36px #0005}
+.win:focus-within{box-shadow:0 16px 48px #0008}
+.win-head{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;background:var(--card);border-bottom:1px solid var(--border);cursor:move;touch-action:none;user-select:none}
+.win-title{flex:1;margin:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.win-body{padding:16px;display:grid;gap:12px}
+.win-body pre{white-space:pre-wrap;font:inherit;margin:0;overflow-wrap:anywhere}
+.detail{display:grid;gap:12px}
+.win-body pre.diagram{font:12px/1.4 ui-monospace,monospace;white-space:pre;overflow-x:auto;padding:12px;border:1px solid var(--border);border-radius:var(--r);background:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;gap:4px;margin-right:auto}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-items:center}
+.win-body h3{margin:16px 0 8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mfg)}
+.win-body h3:first-child{margin-top:0}
+.keys .ic{justify-self:start}
+.keys kbd{justify-self:start;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--muted);padding:0 8px;font:12px/20px ui-monospace,monospace}
+@media(pointer:coarse){.btn,.chip,.search input{min-height:44px;min-width:44px}.search>.ic{top:13px}.search kbd{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<canvas id="wave" aria-hidden="true"></canvas>
 <header>
-  <h1>CREW board</h1>
-  <span class="badge" id="consults"></span>
-  <span class="badge" id="age"></span>
-  <button class="btn" id="prune" hidden></button>
+  <span class="brand">CREW</span>
+  <div class="search" id="searchBox">
+    <span class="ic" data-ic="search"></span>
+    <input id="q" type="text" placeholder="Search" aria-label="Search tasks" autocomplete="off" spellcheck="false">
+    <kbd aria-hidden="true">/</kbd>
+    <div id="results" role="listbox" aria-label="Search results"></div>
+  </div>
+  <div class="chip" id="advisor"><span class="ic" data-ic="lightbulb"></span><span class="dots" id="dots"></span></div>
+  <div class="chip" id="status" role="status"></div>
+  <button class="btn" id="prune" data-ic="archive" aria-label="Clear done tasks" title="Clear done tasks" disabled><span class="badge" id="doneCount"></span></button>
+  <button class="btn" id="keysBtn" data-ic="circle-help" aria-label="Help and shortcuts"></button>
 </header>
+<div class="banner" id="banner" role="alert" data-ic="alert-triangle" hidden>Server not reachable, showing the last data</div>
 <main id="board"></main>
-<div id="dlg" hidden>
-  <header id="dlgHead"><h1 id="dlgTitle"></h1><button class="btn" id="dlgClose" aria-label="Close">×</button></header>
-  <div class="body" id="dlgBody"></div>
-</div>
-<script>
-const COLS = [['backlog', 'Backlog'], ['progress', 'In Progress'], ['review', 'Review'], ['done', 'Done']];
-const STALE_MS = 10 * 60 * 1000;
-const colOf = (t) => (t.status === 'issues' ? 'progress' : t.status);
-const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
+<div class="sr" id="live" aria-live="polite"></div>
+<div id="tip" role="tooltip" hidden></div>
+<script type="module">
+import { fuzzy } from '/fuzzy.mjs';
+
+const P = {
+  waves: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  keyboard: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>',
+  archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+  lightbulb: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/>',
+  'circle-dashed': '<circle cx="12" cy="12" r="9" stroke-dasharray="3 3.2"/>',
+  'circle-half': '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  'circle-check': '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+  'alert-triangle': '<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  'git-branch': '<path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
+  bot: '<rect width="18" height="11" x="3" y="9" rx="2"/><path d="M12 9V5"/><circle cx="12" cy="4" r="1"/><path d="M8 14h.01M16 14h.01"/>',
+  tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/>',
+  'circle-help': '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5"/><path d="M12 17.5h.01"/>',
+  'search-x': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="m8.5 8.5 5 5M13.5 8.5l-5 5"/>',
 };
-let raw = '', board = { tasks: [], consults: 0 }, openId = null, dragging = false;
+const COLS = [['backlog', 'Backlog', 'circle-dashed'], ['progress', 'In progress', 'circle-half'], ['review', 'Review', 'eye'], ['done', 'Done', 'circle-check']];
+const TAG_ICON = { sidecar: 'bot', lane: 'git-branch' };
+const KEYS = [
+  ['/', 'Search tasks'], ['?', 'Show this dialog'], ['← ↑ ↓ →  or  h j k l', 'Move focus between cards'],
+  ['Space', 'Lift or drop the focused card'], ['← →', 'While lifted: move to another column'], ['1 2 3 4', 'Move the focused card to a column'],
+  ['Enter', 'Open details'], ['Del  Del', 'Remove the focused card (press twice)'], ['Esc', 'Cancel, close, clear search'],
+];
+const STALE_MS = 10 * 60 * 1000;
 
-const post = (body) => fetch('/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-  .then(() => { raw = ''; return poll(); });
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const ic = (name, size = 16) => {
+  const s = el('span', 'ic');
+  s.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>`;
+  return s;
+};
+const btn = (name, label, onclick, cls = '', tip = true) => {
+  const b = el('button', 'btn ' + cls);
+  b.type = 'button'; if (tip) b.title = label; b.setAttribute('aria-label', label);
+  b.append(ic(name)); b.onclick = onclick;
+  return b;
+};
+const say = (m) => { $('live').textContent = m; };
+const tipify = () => document.querySelectorAll('[title]').forEach((e) => {
+  e.dataset.tip = e.title;
+  if (!e.textContent.trim() && (!e.hasAttribute('aria-label') || 'autoLabel' in e.dataset)) { e.setAttribute('aria-label', e.title); e.dataset.autoLabel = ''; }
+  e.removeAttribute('title');
+});
+// one tooltip element for the whole page, so no window can clip it
+const tipBox = $('tip');
+let tipFor = null;
+function showTip(t) {
+  tipFor = t; tipBox.textContent = t.dataset.tip; tipBox.hidden = false;
+  const r = t.getBoundingClientRect(), w = tipBox.offsetWidth, h = tipBox.offsetHeight;
+  tipBox.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)) + 'px';
+  tipBox.style.top = (r.bottom + 8 + h <= innerHeight ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + 'px';
+}
+const hideTip = () => { tipFor = null; tipBox.hidden = true; };
+if (matchMedia('(hover:hover)').matches) {
+  document.addEventListener('mouseover', (e) => {
+    const t = e.target.closest?.('[data-tip]');
+    if (!t) hideTip(); else if (t !== tipFor && !t.hasAttribute('data-notip')) showTip(t);
+  });
+}
+document.addEventListener('focusin', (e) => {
+  const t = e.target;
+  if (t.matches?.('[data-tip]:focus-visible') && !t.hasAttribute('data-notip')) showTip(t); else hideTip();
+});
+for (const ev of ['pointerdown', 'scroll', 'keydown']) addEventListener(ev, hideTip, true);
+document.querySelectorAll('[data-ic]').forEach((e) => e.prepend(ic(e.dataset.ic)));
+tipify();
 
-// first click arms the button, second click runs it
-function confirmClick(btn, label, run) {
-  let armed = false;
-  btn.onclick = () => {
-    if (!armed) { armed = true; btn.textContent = 'Sure?'; setTimeout(() => { armed = false; btn.textContent = label; }, 2500); return; }
-    run();
+let raw = '', board = { tasks: [], consults: 0 }, offline = false;
+let opener = null, drag = null, lift = null, matches = null, sel = 0;
+const task = (id) => board.tasks.find((t) => t.id === id);
+const baseCol = (t) => (t.status === 'issues' ? 'progress' : t.status);
+const colOf = (t) => (lift && lift.id === t.id ? lift.col : baseCol(t));
+const colLabel = (key) => COLS.find((c) => c[0] === key)[1];
+
+const post = async (body) => {
+  try { await fetch('/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); offline = false; } catch { offline = true; }
+  raw = '';
+  return poll();
+};
+function moveTo(id, key) {
+  const t = task(id);
+  if (!t || offline || baseCol(t) === key) return;
+  t.status = key;
+  render();
+  say(`Moved to ${colLabel(key)}`);
+  post({ op: 'set', id, status: key });
+}
+function armable(b, run) {
+  let timer = 0, label = '', tip = '';
+  const reset = () => {
+    clearTimeout(timer); timer = 0;
+    b.classList.remove('armed'); b.dataset.tip = tip; b.setAttribute('aria-label', label);
   };
-  btn.textContent = label;
+  b.onclick = () => {
+    if (timer) { reset(); run(); return; }
+    label = b.getAttribute('aria-label'); tip = b.dataset.tip || b.title;
+    b.removeAttribute('title');
+    b.classList.add('armed'); b.dataset.tip = 'Click again to confirm'; b.setAttribute('aria-label', 'Confirm: ' + label);
+    say('Press again to confirm');
+    timer = setTimeout(reset, 2500);
+  };
+}
+
+function card(t) {
+  const c = el('div', 'card' + (lift && lift.id === t.id ? ' lifted' : '') + (t.status === 'issues' ? ' issues' : ''));
+  c.tabIndex = 0; c.dataset.id = t.id; c.setAttribute('role', 'button');
+  c.setAttribute('aria-label', `${t.title}, ${colLabel(colOf(t))}${t.status === 'issues' ? ', has issues' : ''}`);
+  const meta = el('div', 'meta');
+  if (t.status === 'issues') { const i = ic('alert-triangle', 14); i.classList.add('bad'); i.title = 'Issues'; meta.append(i); }
+  if (t.tag) { const i = ic(TAG_ICON[t.tag] || 'tag', 14); i.title = t.tag; meta.append(i); }
+  c.append(el('div', 't', t.title));
+  if (meta.children.length) c.append(meta);
+  c.onpointerdown = (e) => cardDown(e, t, c);
+  return c;
 }
 
 function render() {
-  $('board').replaceChildren(...COLS.map(([key, label]) => {
-    const tasks = board.tasks.filter((t) => colOf(t) === key);
-    const col = el('section', 'col');
-    const h = el('h2', '', label);
-    h.append(el('span', 'badge secondary', tasks.length));
-    col.append(h);
-    col.ondragover = (e) => { e.preventDefault(); col.classList.add('over'); };
-    col.ondragleave = (e) => { if (!col.contains(e.relatedTarget)) col.classList.remove('over'); };
-    col.ondrop = (e) => {
-      e.preventDefault();
-      col.classList.remove('over');
-      const t = board.tasks.find((x) => x.id === e.dataTransfer.getData('text/plain'));
-      if (t && colOf(t) !== key) post({ op: 'set', id: t.id, status: key });
-    };
-    for (const t of tasks) {
-      const card = el('button', 'card');
-      card.draggable = true;
-      card.ondragstart = (e) => { dragging = true; e.dataTransfer.setData('text/plain', t.id); };
-      card.ondragend = () => { dragging = false; raw = ''; };
-      card.append(el('div', 'id', t.id), el('div', '', t.title));
-      const badges = el('div', 'badges');
-      if (t.status === 'issues') badges.append(el('span', 'badge destructive', 'issues'));
-      if (t.tag) badges.append(el('span', 'badge secondary', t.tag));
-      if (badges.children.length) card.append(badges);
-      card.onclick = () => openDialog(t.id);
-      col.append(card);
-    }
-    return col;
-  }));
+  if (tipFor && !tipFor.isConnected) hideTip();
+  const focusId = document.activeElement?.dataset?.id;
+  const main = $('board');
+  if (!board.tasks.length) {
+    const e = el('div', 'empty'); e.append(ic('inbox'), el('div', '', 'No tasks yet'));
+    main.replaceChildren(e);
+  } else {
+    main.replaceChildren(...COLS.map(([key, label, icon]) => {
+      const tasks = board.tasks.filter((t) => colOf(t) === key);
+      const col = el('section', 'col'); col.dataset.col = key; col.setAttribute('role', 'group'); col.setAttribute('aria-label', label);
+      const head = el('div', 'colhead'); head.append(ic(icon), el('span', '', label), el('span', 'badge', tasks.length));
+      const body = el('div', 'colbody');
+      body.append(...tasks.map(card));
+      if (!tasks.length) { const h = el('div', 'hint'); h.append(ic(icon, 24)); body.append(h); }
+      col.append(head, body);
+      return col;
+    }));
+  }
   const done = board.tasks.filter((t) => t.status === 'done').length;
-  $('prune').hidden = !done;
-  confirmClick($('prune'), `Clear done (${done})`, () => post({ op: 'prune' }));
-  if (openId) fillDialog();
+  $('prune').disabled = !done; $('doneCount').textContent = done;
+  applySearch();
+  [...wins.values()].forEach(fillWin);
+  tipify();
+  if (focusId) main.querySelector(`[data-id="${CSS.escape(focusId)}"]`)?.focus({ preventScroll: true });
 }
 
 function head() {
-  $('consults').textContent = `Advisor ${board.consults || 0}/5`;
-  if (!board.updated) { $('age').textContent = 'No data yet'; return; }
-  const age = Date.now() - board.updated;
+  const n = board.consults || 0;
+  $('dots').replaceChildren(...[0, 1, 2, 3, 4].map((i) => el('i', i < n ? 'on' : '')));
+  $('advisor').title = `Advisor questions used: ${n} of 5 allowed. The advisor is a stronger model the pilot asks at key decisions.`;
+  const age = board.updated ? Date.now() - board.updated : 0;
   const stale = age > STALE_MS && board.tasks.some((t) => t.status !== 'done');
-  const when = age > 90000 ? Math.round(age / 60000) + ' min ago' : Math.round(age / 1000) + ' s ago';
-  $('age').textContent = (stale ? 'Stale · ' : 'Updated ') + when;
-  $('age').className = 'badge ' + (stale ? 'destructive' : '');
+  const working = !stale && !offline && board.tasks.some((t) => t.status === 'progress' || t.status === 'issues');
+  const state = offline ? 'offline' : stale ? 'stale' : working ? 'working' : 'idle';
+  const icon = { offline: 'alert-triangle', stale: 'clock', working: 'activity', idle: 'pause' }[state];
+  const when = !board.updated ? 'no data yet' : age > 90000 ? Math.round(age / 60000) + ' min ago' : Math.round(age / 1000) + ' s ago';
+  const s = $('status');
+  s.className = 'chip ' + state + (state === 'offline' || state === 'stale' ? ' bad' : '');
+  s.title = { offline: 'Server not reachable', stale: 'Stale: no update for ' + when, working: 'Working: a task is in progress (updated ' + when + ')', idle: 'Idle: nothing in progress (updated ' + when + ')' }[state];
+  if (s.dataset.state !== state) { s.dataset.state = state; s.replaceChildren(ic(icon)); }
+  tipify();
+  $('banner').hidden = !offline; document.body.classList.toggle('offline', offline);
+  setWorking(working);
 }
 
-function fillDialog() {
-  const t = board.tasks.find((x) => x.id === openId);
-  if (!t) return closeDialog();
-  $('dlgTitle').textContent = t.title;
-  const meta = el('div', 'row');
-  meta.append(el('span', 'badge', t.id));
-  if (t.tag) meta.append(el('span', 'badge secondary', t.tag));
+// wave: half-resolution canvas, slow layered silk ribbons with parallax; the loop runs only while working
+const cv = $('wave'), cx = cv.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const RIBBONS = 7, STEP = 5;
+let phase = 0, speed = 0, target = 0, raf = 0, lastTs = 0, lastDraw = 0;
+function drawWave() {
+  const cs = getComputedStyle(document.documentElement), rgb = cs.getPropertyValue('--wave').trim(), a = +cs.getPropertyValue('--wave-a');
+  const w = cv.width, h = cv.height;
+  cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, w, h);
+  cx.globalCompositeOperation = cs.getPropertyValue('--wave-op').trim();
+  cx.lineWidth = 1;
+  for (let k = 0; k < RIBBONS; k++) {
+    const depth = (k + 1) / RIBBONS, sp = 0.5 + 0.8 * depth;
+    const base = h * (0.28 + k * 0.09), amp = h * (0.04 + 0.05 * depth), thick = h * (0.05 + 0.1 * depth), f = 0.005 + 0.004 * depth;
+    const top = (x) => base + amp * Math.sin(x * f + phase * sp + k * 1.9) + amp * 0.45 * Math.sin(x * f * 2.3 - phase * sp * 0.7 + k);
+    const twist = (x) => Math.abs(Math.cos(x * 0.011 + phase * 0.6 * sp + k * 2.1));
+    for (let x = 0; x < w; x += STEP) {
+      const x2 = x + STEP, t1 = twist(x), t2 = twist(x2), y1 = top(x), y2 = top(x2);
+      const edge = Math.sin(Math.PI * Math.min(1, (x + STEP / 2) / w)) ** 0.7;
+      const alpha = a * (0.3 + 0.7 * (t1 + t2) / 2) * (0.4 + 0.6 * depth) * edge;
+      cx.fillStyle = `rgba(${rgb},${alpha})`;
+      cx.beginPath(); cx.moveTo(x, y1); cx.lineTo(x2, y2); cx.lineTo(x2, y2 + thick * (0.25 + 0.75 * t2)); cx.lineTo(x, y1 + thick * (0.25 + 0.75 * t1)); cx.closePath(); cx.fill();
+      cx.strokeStyle = `rgba(${rgb},${Math.min(1, alpha * 2)})`;
+      cx.beginPath(); cx.moveTo(x, y1); cx.lineTo(x2, y2); cx.stroke();
+    }
+  }
+}
+function frame(ts) {
+  const dt = Math.min(ts - lastTs, 50); lastTs = ts;
+  speed += (target - speed) * Math.min(1, dt * 0.002);
+  phase += dt * 0.00012 * speed;
+  if (ts - lastDraw >= 33) { lastDraw = ts; drawWave(); }
+  if (target || speed > 0.01) raf = requestAnimationFrame(frame);
+  else { raf = 0; drawWave(); }
+}
+function setWorking(on) {
+  document.body.classList.toggle('working', on);
+  target = on && !still.matches ? 1 : 0;
+  if (target && !raf) { lastTs = performance.now(); raf = requestAnimationFrame(frame); }
+}
+function sizeWave() { cv.width = Math.ceil(innerWidth / 2); cv.height = Math.ceil(innerHeight / 2); drawWave(); }
+addEventListener('resize', sizeWave);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawWave);
+sizeWave();
 
-  const select = el('select', 'btn');
-  for (const [key, label] of COLS) select.append(new Option(label, key, false, t.status === key));
-  if (t.status === 'issues') select.append(new Option('Issues', 'issues', true, true));
-  select.onchange = () => post({ op: 'set', id: t.id, status: select.value });
+// pointer drag: mouse and pen; touch moves cards with the status buttons in the dialog
+let press = null;
+function endPress() {
+  if (!press) return;
+  removeEventListener('pointermove', press.move); removeEventListener('pointerup', press.up); removeEventListener('pointercancel', press.cancel);
+  press = null;
+}
+function cardDown(e, t, c) {
+  if (e.button !== 0) return;
+  if (e.pointerType === 'touch') { c.addEventListener('pointerup', () => { opener = c; openTask(t.id); }, { once: true }); return; }
+  const sx = e.clientX, sy = e.clientY;
+  const move = (m) => {
+    if (!drag) { if (Math.hypot(m.clientX - sx, m.clientY - sy) < 6) return; startDrag(t, c, e); }
+    dragMove(m);
+  };
+  const up = () => {
+    endPress();
+    if (!drag) { opener = c; openTask(t.id); return; }
+    const { id, col } = drag; endDrag();
+    if (col) moveTo(id, col);
+  };
+  const cancel = () => { endPress(); endDrag(); };
+  endPress();
+  press = { move, up, cancel };
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
+}
+function startDrag(t, c, e) {
+  const r = c.getBoundingClientRect();
+  const pv = c.cloneNode(true); pv.className = 'card preview'; pv.style.width = r.width + 'px';
+  document.body.append(pv); c.classList.add('ghost'); document.body.classList.add('dragging');
+  drag = { id: t.id, from: baseCol(t), col: null, pv, c, dx: e.clientX - r.left, dy: e.clientY - r.top, slot: null };
+}
+function dragMove(m) {
+  const d = drag; if (!d) return;
+  d.pv.style.transform = `translate(${m.clientX - d.dx}px,${m.clientY - d.dy}px) rotate(2.5deg) scale(1.03)`;
+  const col = document.elementFromPoint(m.clientX, m.clientY)?.closest('.col');
+  const key = col && col.dataset.col !== d.from ? col.dataset.col : null;
+  if (key === d.col) return;
+  d.col = key; d.slot?.remove(); d.slot = null;
+  document.querySelectorAll('.col.over').forEach((x) => x.classList.remove('over'));
+  if (key) { col.classList.add('over'); d.slot = el('div', 'slot'); col.querySelector('.colbody').append(d.slot); }
+}
+function endDrag() {
+  endPress();
+  if (!drag) return;
+  drag.pv.remove(); drag.slot?.remove(); drag.c.classList.remove('ghost');
+  document.body.classList.remove('dragging');
+  document.querySelectorAll('.col.over').forEach((x) => x.classList.remove('over'));
+  drag = null; raw = '';
+}
 
+// windows: any number of draggable, resizable windows (one per task, one for help), always inside the viewport
+const wins = new Map(), stack = [];
+let zTop = 20;
+function raise(w) {
+  w.box.style.zIndex = ++zTop;
+  const i = stack.indexOf(w);
+  if (i >= 0) stack.splice(i, 1);
+  stack.push(w);
+}
+function helpBody() {
+  const wrap = el('div');
+  const section = (title, rows) => {
+    wrap.append(el('h3', '', title));
+    const g = el('div', 'keys');
+    for (const [k, d] of rows) g.append(typeof k === 'string' ? el('kbd', '', k) : k, el('span', '', d));
+    wrap.append(g);
+  };
+  section('Header', [
+    [ic('search'), 'Search all tasks. Small typos still match.'],
+    [ic('lightbulb'), 'Advisor questions used in this task, out of 5 allowed (filled dot = used). The advisor is a stronger model that the pilot, the main working session, asks at key decisions.'],
+    [ic('activity'), 'Working: a task is in progress, the background wave moves.'],
+    [ic('pause'), 'Idle: nothing is in progress, the wave stands still.'],
+    [ic('clock'), 'Stale: no update for 10 minutes while work is open.'],
+    [ic('alert-triangle'), 'Server not reachable: the board shows the last data and is locked.'],
+    [ic('archive'), 'Remove all done tasks from the board.'],
+    [ic('circle-help'), 'This help.'],
+  ]);
+  section('Columns', COLS.map(([, label, icon]) => [ic(icon), label]));
+  section('Card badges', [
+    [ic('alert-triangle'), 'The task has issues.'],
+    [ic('bot'), 'A sidecar (helper agent) works on it.'],
+    [ic('git-branch'), 'A lane (separate long-running session) works on it.'],
+    [ic('tag'), 'Any other tag.'],
+  ]);
+  section('Task window', [
+    [ic('circle-half'), 'The four column icons at the top set the status.'],
+    [ic('copy'), 'Copy a question prompt about this task (with its id) to paste into the chat.'],
+    [ic('trash'), 'Delete the task (click twice).'],
+  ]);
+  section('Keyboard', KEYS);
+  return wrap;
+}
+
+function openTask(id) { openWin('task:' + id, id); }
+function openHelp() { opener = document.activeElement; openWin('help'); }
+function openWin(key, id) {
+  let w = wins.get(key);
+  if (w) { raise(w); w.box.focus(); return; }
+  const box = el('div', 'win'), head = el('div', 'win-head'), title = el('h2', 'win-title'), body = el('div', 'win-body');
+  box.tabIndex = -1; box.setAttribute('role', 'dialog');
+  const from = opener || document.activeElement;
+  w = { key, id, box, title, body, opener: from, openerId: from?.dataset?.id };
+  opener = null;
+  head.append(title, btn('x', 'Close', () => closeWin(w), '', false));
+  box.append(head, body);
+  const n = stack.length % 6;
+  box.style.left = Math.max(8, innerWidth / 2 - Math.min(260, innerWidth * 0.46) + n * 28) + 'px';
+  box.style.top = (innerWidth < 600 ? Math.round(innerHeight * 0.45) : 80) + n * 28 + 'px';
+  document.body.append(box);
+  wins.set(key, w); stack.push(w);
+  box.addEventListener('pointerdown', () => raise(w), true);
+  box.addEventListener('focusin', () => raise(w));
+  new ResizeObserver(() => place(w, box.offsetLeft, box.offsetTop)).observe(box);
+  head.onpointerdown = (e) => {
+    if (e.target.closest('button')) return;
+    const dx = e.clientX - box.offsetLeft, dy = e.clientY - box.offsetTop;
+    head.setPointerCapture(e.pointerId);
+    head.onpointermove = (m) => place(w, m.clientX - dx, m.clientY - dy);
+    head.onpointerup = () => { head.onpointermove = null; };
+  };
+  fillWin(w);
+  place(w, box.offsetLeft, box.offsetTop);
+  raise(w); box.focus();
+}
+// keeps a window fully inside the viewport, also while it is dragged or resized
+function place(w, x, y) {
+  const d = w.box;
+  d.style.left = Math.max(0, Math.min(x, innerWidth - d.offsetWidth)) + 'px';
+  d.style.top = Math.max(0, Math.min(y, innerHeight - d.offsetHeight)) + 'px';
+  d.style.maxWidth = innerWidth - d.offsetLeft + 'px';
+  d.style.maxHeight = innerHeight - d.offsetTop + 'px';
+}
+addEventListener('resize', () => wins.forEach((w) => place(w, w.box.offsetLeft, w.box.offsetTop)));
+function closeWin(w) {
+  w.box.remove(); wins.delete(w.key);
+  const i = stack.indexOf(w);
+  if (i >= 0) stack.splice(i, 1);
+  const back = w.opener?.isConnected ? w.opener : w.openerId && document.querySelector(`[data-id="${CSS.escape(w.openerId)}"]`);
+  if (back) {
+    back.dataset.notip = '';
+    back.addEventListener('blur', () => delete back.dataset.notip, { once: true });
+    back.focus({ preventScroll: true });
+  }
+}
+// text outside ``` fences is prose, text inside is an ASCII diagram in a scrollable monospace block
+function detailView(text) {
+  const box = el('div', 'detail');
+  (text || 'No details.').split('```').forEach((part, i) => {
+    const t = part.replace(/^\n+|\n+$/g, '');
+    if (t) box.append(el('pre', i % 2 ? 'diagram' : '', t));
+  });
+  return box;
+}
+function fillWin(w) {
+  if (w.key === 'help') {
+    w.title.textContent = 'Help';
+    if (!w.body.firstChild) { w.body.replaceChildren(helpBody()); tipify(); }
+    return;
+  }
+  const t = task(w.id);
+  if (!t) return closeWin(w);
+  w.title.textContent = t.title;
+  const seg = el('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Status');
+  for (const [key, label, icon] of COLS) {
+    const b = btn(icon, label, () => moveTo(t.id, key), baseCol(t) === key ? 'on' : '');
+    b.setAttribute('aria-pressed', String(baseCol(t) === key));
+    seg.append(b);
+  }
   const prompt = `Task ${t.id}: ${t.title} (status ${t.status}). Plan: .crew/plan.md. My question: `;
-  const copy = el('button', 'btn primary', 'Copy prompt');
-  copy.onclick = () => navigator.clipboard.writeText(prompt).then(() => { copy.textContent = 'Copied'; setTimeout(() => (copy.textContent = 'Copy prompt'), 1200); });
-  const del = el('button', 'btn');
-  confirmClick(del, 'Delete', () => { closeDialog(); post({ op: 'rm', id: t.id }); });
-
-  const actions = el('div', 'row');
-  actions.append(select, copy, del);
-  $('dlgBody').replaceChildren(meta, el('pre', '', t.detail || 'No details.'), actions);
+  const copy = btn('copy', 'Copy question prompt', () => navigator.clipboard.writeText(prompt).then(() => { copy.replaceChildren(ic('check')); setTimeout(() => copy.replaceChildren(ic('copy')), 1200); }));
+  const del = btn('trash', 'Delete task', () => {});
+  armable(del, () => { closeWin(w); post({ op: 'rm', id: t.id }); });
+  const bar = el('div', 'row'); bar.append(seg, copy, del);
+  const meta = el('div', 'row'); meta.style.color = 'var(--mfg)';
+  meta.append(el('span', 'id', t.id));
+  if (t.status === 'issues') { const i = ic('alert-triangle', 14); i.classList.add('bad'); i.style.color = 'var(--bad)'; i.title = 'Issues'; meta.append(i); }
+  if (t.tag) { const i = ic(TAG_ICON[t.tag] || 'tag', 14); i.title = t.tag; meta.append(i); }
+  meta.firstChild.style.font = '12px ui-monospace,monospace';
+  const f = document.activeElement, keep = w.box.contains(f) ? f.getAttribute('aria-label') : null;
+  w.body.replaceChildren(bar, meta, detailView(t.detail));
+  tipify();
+  if (keep) w.body.querySelector(`[aria-label="${CSS.escape(keep)}"]`)?.focus();
 }
+$('keysBtn').onclick = openHelp;
+armable($('prune'), () => post({ op: 'prune' }));
 
-function openDialog(id) {
-  openId = id;
-  const d = $('dlg');
-  if (d.hidden) { d.style.left = Math.max(8, innerWidth / 2 - 260) + 'px'; d.style.top = '90px'; d.hidden = false; }
-  fillDialog();
+// search: ranked fuzzy matches, non-matching cards dim
+function applySearch() {
+  const q = $('q').value.trim();
+  $('searchBox').classList.toggle('has', !!q);
+  matches = q ? board.tasks.map((t) => [t, fuzzy(q, t)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).map((x) => x[0]) : null;
+  const ids = matches && new Set(matches.map((t) => t.id));
+  document.querySelectorAll('.card').forEach((c) => c.classList.toggle('dim', !!ids && !ids.has(c.dataset.id)));
+  const list = $('results');
+  if (!q) return list.replaceChildren();
+  if (!matches.length) {
+    const none = el('div', 'res none'); none.append(ic('search-x'), el('span', '', 'No match'));
+    return list.replaceChildren(none);
+  }
+  sel = Math.min(sel, Math.min(matches.length, 6) - 1);
+  list.replaceChildren(...matches.slice(0, 6).map((t, i) => {
+    const r = el('button', 'res' + (i === sel ? ' sel' : '')); r.type = 'button'; r.setAttribute('role', 'option');
+    r.append(ic(COLS.find((c) => c[0] === baseCol(t))[2]), el('span', '', t.title), el('span', 'id', t.id));
+    r.onmousedown = (e) => e.preventDefault();
+    r.onclick = () => { opener = $('q'); openTask(t.id); };
+    return r;
+  }));
 }
-function closeDialog() { openId = null; $('dlg').hidden = true; }
-$('dlgClose').onclick = closeDialog;
-addEventListener('keydown', (e) => e.key === 'Escape' && closeDialog());
+const clearSearch = () => { $('q').value = ''; $('q').blur(); applySearch(); };
+$('q').addEventListener('input', () => { sel = 0; applySearch(); });
+$('q').addEventListener('keydown', (e) => {
+  const n = Math.min(matches?.length || 0, 6);
+  if (e.key === 'Enter' && n) { opener = $('q'); openTask(matches[sel].id); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, Math.min(n - 1, sel + (e.key === 'ArrowDown' ? 1 : -1))); applySearch(); }
+});
 
-$('dlgHead').onpointerdown = (e) => {
-  if (e.target.closest('button')) return;
-  const d = $('dlg'), dx = e.clientX - d.offsetLeft, dy = e.clientY - d.offsetTop;
-  $('dlgHead').setPointerCapture(e.pointerId);
-  $('dlgHead').onpointermove = (m) => { d.style.left = m.clientX - dx + 'px'; d.style.top = Math.max(0, m.clientY - dy) + 'px'; };
-  $('dlgHead').onpointerup = () => { $('dlgHead').onpointermove = null; };
-};
-$('dlgHead').style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 14px';
+// keyboard: moves share moveTo with the pointer path
+let armedCard = null, armedTimer = 0;
+const cancelLift = () => { lift = null; render(); say('Cancelled'); };
+const cancelDrag = () => { endDrag(); };
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (drag) return cancelDrag();
+    if (lift) return cancelLift();
+    if (stack.length) return closeWin(stack[stack.length - 1]);
+    if (document.activeElement === $('q') || $('q').value) return clearSearch();
+    return;
+  }
+  if (e.target.closest('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey || document.activeElement?.closest?.('.win')) return;
+  const k = e.key;
+  if (k === '/') { e.preventDefault(); return $('q').focus(); }
+  if (k === '?') { e.preventDefault(); return openHelp(); }
+  const nav = { ArrowDown: 'down', j: 'down', ArrowUp: 'up', k: 'up', ArrowRight: 'right', l: 'right', ArrowLeft: 'left', h: 'left' }[k];
+  const c = document.activeElement?.closest?.('.card');
+  if (!c) { if (nav) { const f = document.querySelector('.card'); if (f) { e.preventDefault(); f.focus(); } } return; }
+  const id = c.dataset.id, t = task(id);
+  const cols = [...document.querySelectorAll('.col')], ci = cols.indexOf(c.closest('.col'));
+  if (lift) {
+    if (nav === 'left' || nav === 'right') {
+      e.preventDefault();
+      const i = Math.max(0, Math.min(COLS.length - 1, COLS.findIndex((x) => x[0] === lift.col) + (nav === 'right' ? 1 : -1)));
+      lift.col = COLS[i][0]; render(); say(colLabel(lift.col));
+    } else if (k === ' ' || k === 'Enter') {
+      e.preventDefault();
+      const { id: lid, from, col } = lift; lift = null; render();
+      if (col !== from) moveTo(lid, col); else say('Dropped');
+    }
+    return;
+  }
+  const focusAt = (col, idx) => { const cs = col?.querySelectorAll('.card'); if (cs?.length) { const f = cs[Math.min(idx, cs.length - 1)]; f.focus(); f.scrollIntoView({ block: 'nearest' }); return true; } return false; };
+  const siblings = [...c.parentElement.children].filter((x) => x.classList.contains('card')), idx = siblings.indexOf(c);
+  if (nav === 'down' || nav === 'up') { e.preventDefault(); const n = siblings[idx + (nav === 'down' ? 1 : -1)]; if (n) n.focus(); }
+  else if (nav === 'left' || nav === 'right') { e.preventDefault(); const step = nav === 'right' ? 1 : -1; for (let i = ci + step; i >= 0 && i < cols.length; i += step) if (focusAt(cols[i], idx)) break; }
+  else if (k === ' ') { e.preventDefault(); lift = { id, from: baseCol(t), col: baseCol(t) }; render(); say('Picked up. Left and right arrows move it, Space drops, Escape cancels.'); }
+  else if (k === 'Enter') { e.preventDefault(); opener = c; openTask(id); }
+  else if (/^[1-4]$/.test(k)) { e.preventDefault(); moveTo(id, COLS[+k - 1][0]); }
+  else if (k === 'Delete' || k === 'Backspace') {
+    e.preventDefault();
+    if (offline) return;
+    if (armedCard === id) { clearTimeout(armedTimer); armedCard = null; say('Removed'); post({ op: 'rm', id }); }
+    else { clearTimeout(armedTimer); document.querySelector('.card.armed')?.classList.remove('armed'); armedCard = id; c.classList.add('armed'); say('Press Delete again to remove'); armedTimer = setTimeout(() => { armedCard = null; c.classList.remove('armed'); }, 2500); }
+  }
+});
 
 async function poll() {
-  if (dragging) return;
+  if (drag) return;
   try {
     const s = await (await fetch('/board.json', { cache: 'no-store' })).text();
+    offline = false;
     if (s !== raw) { raw = s; board = JSON.parse(s); render(); }
-  } catch { /* server gone: keep showing the last board */ }
+  } catch { offline = true; }
   head();
 }
 poll();

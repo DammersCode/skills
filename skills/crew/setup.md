@@ -262,13 +262,15 @@ Run this test again after every Claude Code update or model change. Also run `/d
 
 ### A11. Board
 
-The board is a local kanban page (English UI) that shows the tasks of the current repo. The pilot writes `.crew/board.json` with a small CLI, and a Node server on port 6787 serves the page. You can move cards between columns, delete a card, and clear all done cards from the page.
+The board is a local kanban page (English UI, icons instead of labels) that shows the tasks of the current repo. The pilot writes `.crew/board.json` with a small CLI, and a Node server on port 6787 serves the page. A wave in the background moves only while a task is in progress. On the page you can drag cards between columns (or lift them with Space and the arrow keys), search with typo tolerance (`/`), open a card for details, delete a card, and clear all done cards. The question-mark button (or `?`) opens a help window that explains every icon and shortcut.
 
-- Do (Agent): copy the folder `board/` from the installed skill folder to `~/.claude/crew-board/`. It holds `board.mjs` (CLI), `store.mjs`, `server.mjs`, `index.html` and `board.test.mjs`. Then run `node ~/.claude/crew-board/board.test.mjs`.
-- Expect: the test prints `board ok`.
+- Do (Agent): copy the folder `board/` from the installed skill folder to `~/.claude/crew-board/`. It holds `board.mjs` (CLI), `store.mjs`, `server.mjs`, `index.html` and `fuzzy.mjs`. Then run `node ~/.claude/crew-board/board.mjs add smoke test && node ~/.claude/crew-board/board.mjs rm smoke` in the repo root.
+- Expect: both commands exit 0 and `.crew/board.json` exists. The server uses port 6787; set `CREW_BOARD_PORT` to change it.
 - If not: Node 18 or later is required. Check `node --version`.
 
-CLI, run in the repo root: `node ~/.claude/crew-board/board.mjs add <id> <title> [detail]`, `set <id> backlog|progress|review|done|issues`, `tag <id> <text>` (for example `sidecar` or `lane`), `detail <id> <text>`, `consults <0-5>`, `rm <id>` and `prune` (removes all done cards, so the file stays small). A card with status `issues` shows in the In Progress column with a red badge.
+Card detail (the third `add` argument, or `detail <id> <text>`): written for a reader with ADHD, max 8 lines, no preamble. Line 1 is the goal or the next action. Then at most 5 numbered steps or the done criterion. Plain, matter-of-fact words. If the task has a flow or a connection between services (for example client, API, queue, database), add a small ASCII diagram in a fenced block (three backticks), max 8 lines, boxes and arrows.
+
+CLI, run in the repo root: `node ~/.claude/crew-board/board.mjs add <id> <title> [detail]`, `set <id> backlog|progress|review|done|issues`, `tag <id> <text>` (for example `sidecar` or `lane`), `detail <id> <text>`, `consults <0-5>`, `rm <id>` and `prune` (removes all done cards, so the file stays small). A card with status `issues` shows in the In progress column with a red warning icon.
 
 ## Part B: once per repo
 

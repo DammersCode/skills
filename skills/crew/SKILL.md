@@ -1,6 +1,6 @@
 ---
 name: crew
-version: 0.0.17
+version: 0.0.18
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern. One pilot session (opusplan - Opus plans, Sonnet executes) is the only conversation partner. A Fable advisor can answer one question at each of 4 gates (G1-G4), at most 5 per task, and the user or the pilot decides. Cheap scouts do lookups, sidecars and lanes fix on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. 3 modes (1 GRILL / 2 FOCUSED / 3 AFK), checks in hooks and CI (exit-2 hooks, CI backstop), guarded environment (deny rules, top-level guard hook, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or use a CREW command (CHECK).
 ---
 
@@ -15,7 +15,7 @@ GLOSSARY.md defines every term, including the two that are easy to mix up: gate 
 - `pattern.md` - the binding CREW rules. Activation copies them into the project CLAUDE.md, so they are active in every session in the repo. Do not reword them.
 - `setup.md` - Part A once per machine (tier map, advisor, agent files, statusline, bootstrap line, safety, guard hook, routing test), Part B once per repo (pattern in CLAUDE.md, check hooks, git exclude), Part C every session (session check).
 - `templates.md` - briefs for the inspector, reviewers, the prober and fix lanes, the state file skeleton, the SIDE entries, the round, consult and lesson log lines, the DECISIONS line, the prior-art result and the publish command.
-- `board/` - the kanban board: CLI `board.mjs`, `store.mjs`, `server.mjs` (port 6787), `index.html`, `board.test.mjs`. Installed by setup.md A11.
+- `board/` - the kanban board: CLI `board.mjs`, `store.mjs`, `server.mjs` (port 6787), `index.html`, `fuzzy.mjs` (search). Its Vitest tests live in the repo under `tests/`. Installed by setup.md A11.
 - `README.md` - the overview for humans: example, diagrams, gates, modes, quick start.
 - `GLOSSARY.md` - every term in one sentence.
 

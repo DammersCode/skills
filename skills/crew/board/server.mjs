@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { apply } from './store.mjs';
 
-const PORT = 6787;
+const PORT = Number(process.env.CREW_BOARD_PORT) || 6787;
 const page = fileURLToPath(new URL('./index.html', import.meta.url));
+const fuzzyFile = fileURLToPath(new URL('./fuzzy.mjs', import.meta.url));
 let last = '{"tasks":[],"consults":0}';
 
 const read = () => {
@@ -33,6 +34,10 @@ http.createServer((req, res) => {
   if (req.url === '/') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     return res.end(fs.readFileSync(page));
+  }
+  if (req.url === '/fuzzy.mjs') {
+    res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
+    return res.end(fs.readFileSync(fuzzyFile));
   }
   if (req.url === '/board.json') {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });

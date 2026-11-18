@@ -6,7 +6,7 @@ A skills repo for Claude Code and other agents that support agent skills. A skil
 
 | Skill | Version | What it does |
 | --- | --- | --- |
-| [crew](skills/crew/README.md) | 0.0.17 | A Claude Code working pattern that saves tokens. One main session talks to you. An advisor model answers at most 5 questions per task. Cheap helpers look things up, and helpers sized to the fix make fixes. Three modes, and checks in hooks and CI (continuous integration). |
+| [crew](skills/crew/README.md) | 0.0.18 | A Claude Code working pattern that saves tokens. One main session talks to you. An advisor model answers at most 5 questions per task. Cheap helpers look things up, and helpers sized to the fix make fixes. Three modes, and checks in hooks and CI (continuous integration). |
 | [quill](skills/quill/README.md) | 0.0.2 | Writes a finished email in your voice from raw notes and the previous email; delivers an Outlook-ready HTML file. |
 | [quill-learn](skills/quill-learn/README.md) | 0.0.2 | Calibrates quill's voice files; requires quill. |
 
@@ -42,3 +42,7 @@ AGENTS.md                 rules for editing the skills in this repo
 - Each skill's version lives in its `SKILL.md` frontmatter and in the table above. Every change to a skill bumps it (0.0.x to the next number) in both places.
 - Version management is a repo concern. Installed copies are replaced as a whole by an update, so a skill never carries rules about its own versioning.
 - Each skill's `README.md` describes only that skill. This file describes the repo.
+
+## Development
+
+Tests use [Vitest](https://vitest.dev) and live in `tests/`. Run `npm install` once, then `npm test`.

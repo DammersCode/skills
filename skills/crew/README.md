@@ -144,7 +144,7 @@ No agent tags, builds or publishes a release, or pushes, merges or opens a PR (p
 | [`pattern.md`](pattern.md) | the agent | The binding rules. |
 | [`setup.md`](setup.md) | you and the agent | Setup and removal. |
 | [`templates.md`](templates.md) | the agent | Briefs, file layouts, log lines. |
-| [`board/`](board/) | you and the pilot | Kanban board at `http://127.0.0.1:6787`: the pilot mirrors its tasks, you track them, move cards and open a card for details. Setup: A11. |
+| [`board/`](board/) | you and the pilot | Kanban board at `http://127.0.0.1:6787`: the pilot mirrors its tasks, you track them, drag or keyboard-move cards, search with typo tolerance and open a card for details. A background wave moves only while work is in progress. Setup: A11. |
 | `.crew/` in your repo | you and the pilot | State file, plan, reports (out of git), [lessons](GLOSSARY.md) from your corrections (committed). |
 
 The repo overview is in the [repo README](../../README.md).
