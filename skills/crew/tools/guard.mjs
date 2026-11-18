@@ -42,7 +42,7 @@ const COMMAND_VERBS = /^(?:push|merge|pull|tag|publish|release)$/;
 const UNVERIFIABLE = /[$`*?[{~]/;
 const NO_VARIABLE_OR_GLOB = /[$`*?[{]/;
 
-const top = (what) => `${what} is top level - prepare the exact command for the user`;
+const top = (what) => `BLOCKED: ${what} is top level. Nothing may land in main or master automatically - a person must do this. Prepare the exact command and hand it to the user.`;
 const isTop = (ref) => TOP.includes(String(ref).replace(/^\+/, '').replace(/^refs\/heads\//, ''));
 
 // escapes inside $'...'
