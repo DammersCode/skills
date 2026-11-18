@@ -18,7 +18,7 @@ const SECRET_NAMES = ['.env', '.env.local', '.env.production', 'server.pem', 'id
 const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env']);
 // only these git commands pass; an alias can never shadow one of them, and any other name is blocked
 const GIT_ALLOWED = new Set(('add am apply archive bisect blame branch bundle cat-file check-ignore checkout cherry cherry-pick clean clone commit config count-objects describe diff diff-files diff-index diff-tree fetch for-each-ref format-patch fsck gc grep hash-object init log ls-files ls-remote ls-tree maintenance merge merge-base mv name-rev notes pull push range-diff rebase reflog remote request-pull reset restore rev-list rev-parse revert rm shortlog show show-branch show-ref sparse-checkout stash status submodule switch tag verify-commit verify-tag whatchanged worktree').split(' '));
-const GH_API_VALUE_OPTIONS = new Set(['-H', '--header', '-q', '--jq', '-t', '--template', '--hostname', '--cache', '-X', '--method', '-p', '--preview']);
+const GH_API_VALUE_OPTIONS = new Set(['-H', '--header', '-q', '--jq', '-t', '--template', '--hostname', '--cache', '-X', '--method', '-p', '--preview', '-f', '-F', '--field', '--raw-field', '--input']);
 const GH_API_FLAG_OPTIONS = new Set(['--paginate', '--slurp', '-i', '--include', '--silent', '--verbose']);
 // settings that can change a command, its remote or its destination
 // the only settings a command may set with -c; any other key could change a command, a remote or a destination
@@ -110,20 +110,41 @@ function checkMcp(name, input) {
   return null;
 }
 
+// writes that stay allowed: issues, comments, reviews and reactions; never a PR edit, ref, tag, release or merge
+const GH_SAFE_WRITE = /^repos\/[^/]+\/[^/]+\/(?:issues(?:\/\d+(?:\/(?:comments|labels|assignees|reactions))?)?|issues\/comments\/\d+(?:\/reactions)?|pulls\/\d+\/(?:comments|reviews|requested_reviewers)|pulls\/\d+\/comments\/\d+\/replies|pulls\/comments\/\d+(?:\/reactions)?)$/;
+const GH_SAFE_MUTATIONS = new Set('resolveReviewThread unresolveReviewThread addComment addPullRequestReview addPullRequestReviewComment addPullRequestReviewThread addPullRequestReviewThreadReply submitPullRequestReview addReaction removeReaction addLabelsToLabelable removeLabelsFromLabelable createIssue updateIssueComment minimizeComment'.split(' '));
+
+function graphqlWrites(query) {
+  if (query.startsWith('@')) return 'a graphql query read from a file cannot be checked';
+  if (!/\bmutation\b/i.test(query)) return null;
+  const roots = [...query.replace(/\bmutation\s+\w+/gi, 'mutation').matchAll(/\b([A-Za-z_]\w*)\s*\(/g)].map((m) => m[1]).filter((r) => r !== 'mutation');
+  return roots.length && roots.every((r) => GH_SAFE_MUTATIONS.has(r)) ? null : 'a graphql mutation that is not on the safe list cannot be allowed';
+}
+
 function checkGhApi(args) {
-  let method = '';
+  let method = '', endpoint = '', hasFields = false, query = null, input = false;
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (!a.startsWith('-')) continue; // the endpoint
+    if (!a.startsWith('-')) { endpoint ||= a; continue; }
     const attached = a.match(/^-X(.+)$/);
     const name = a.includes('=') ? a.split('=')[0] : a;
     if (attached) method = attached[1];
     else if (GH_API_VALUE_OPTIONS.has(name)) {
       const value = a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[++i] ?? '';
       if (name === '-X' || name === '--method') method = value;
-    } else if (!GH_API_FLAG_OPTIONS.has(a)) return 'a gh api option that cannot be checked is blocked (only reads are allowed)';
+      else if (name === '--input') { input = true; hasFields = true; }
+      else if (['-f', '-F', '--field', '--raw-field'].includes(name)) { hasFields = true; if (value.startsWith('query=')) query = value.slice(6); }
+    } else if (!GH_API_FLAG_OPTIONS.has(a)) return 'a gh api option that cannot be checked is blocked';
   }
-  return method && !['GET', 'HEAD'].includes(method.toUpperCase()) ? top('a gh api call that writes') : null;
+  const effective = (method || (hasFields ? 'POST' : 'GET')).toUpperCase();
+  if (['GET', 'HEAD'].includes(effective)) return null;
+  const path_ = endpoint.replace(/^\/+/, '').replace(/\?.*$/, '');
+  if (/\.\.|%|[$`*?[]/.test(path_)) return 'a gh api endpoint that cannot be checked is blocked';
+  if (path_ === 'graphql') {
+    if (input || query === null) return 'a graphql call without a visible query cannot be checked';
+    return graphqlWrites(query);
+  }
+  return ['POST', 'PATCH'].includes(effective) && GH_SAFE_WRITE.test(path_) ? null : top('a gh api write outside issues, comments and reviews');
 }
 
 // one git or gh command, tokens start at the git or gh word; returns the reason to block, or null

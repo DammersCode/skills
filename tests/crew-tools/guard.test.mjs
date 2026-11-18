@@ -76,6 +76,14 @@ describe('findings of the security review', () => {
     ['publish behind sudo', 'sudo pnpm publish'],
     ['publish behind then', 'if true; then yarn publish; fi'],
     ['publish through npm.cmd', 'npm.cmd publish'],
+    ['gh api PR edit with a new base', 'gh api repos/o/r/pulls/3 -X PATCH -f base=main'],
+    ['gh api ref creation', 'gh api repos/o/r/git/refs -f ref=refs/tags/v1 -f sha=abc'],
+    ['gh api path with dots', 'gh api repos/o/r/issues/../git/refs -f a=b'],
+    ['gh api PR merge', 'gh api repos/o/r/pulls/3/merge -X PUT'],
+    ['gh api release', 'gh api repos/o/r/releases -f tag_name=v1'],
+    ['graphql merge mutation', "gh api graphql -f query='mutation{mergePullRequest(input:{pullRequestId:\"x\"}){clientMutationId}}'"],
+    ['graphql query from a file', 'gh api graphql -f query=@q.graphql'],
+    ['graphql with --input', 'gh api graphql --input q.json'],
     ['gh api that writes with a field', 'gh api repos/o/r/merges -f base=main'],
     ['gh api with DELETE', 'gh api repos/o/r -X DELETE'],
     ['gh api with --method=POST', 'gh api --method=POST repos/o/r/x'],
@@ -122,7 +130,7 @@ describe('second security review', () => {
 
   it.each([
     'gh api repos/o/r', 'gh api -X GET repos/o/r', 'gh api repos/o/r --paginate --jq .[]', 'gh api repos/o/r -H "Accept: application/json"',
-    'gh api repos/o/r -XGET', 'gh api repos/o/r/issues --method=GET', 'gh pr view 5', 'gh issue list',
+    'gh api repos/o/r -XGET', 'gh api repos/o/r/issues/3/comments -f body=hi', 'gh api repos/o/r/issues -f title=x -f body=y', 'gh api repos/o/r/pulls/3/comments/9/replies -f body=ok', `gh api graphql -f query='query{viewer{login}}'`, `gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=T1`, 'gh api repos/o/r/issues --method=GET', 'gh pr view 5', 'gh issue list',
     'git status', 'git log --oneline -n 5', 'git diff HEAD~1', 'git stash', 'git ls-remote origin', 'git fetch origin', 'git rebase work',
     "git commit -m 'it is fine'", "echo $'a\\tb'",
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
