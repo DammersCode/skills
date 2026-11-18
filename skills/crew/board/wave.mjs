@@ -30,7 +30,7 @@ export function gradientCss(presets, key) {
 
 // Returns null when WebGL2 or a shader is unavailable; the page then keeps the CSS gradient.
 // Time runs on elapsed seconds, so the speed is the same at 60 and 360 Hz; the draw rate is capped to save power.
-const MAX_FPS = 60;
+const MAX_FPS = 120;
 const FRAME_MS = 1000 / MAX_FPS;
 
 export function createWave(canvas, reduceMotion) {
@@ -40,7 +40,7 @@ export function createWave(canvas, reduceMotion) {
   gl.getExtension('EXT_color_buffer_float');
 
   let layers;
-  let splineTime = 0, particlesTime = Math.random() * 1000;
+  let splineTime = Math.random() * 600, particlesTime = Math.random() * 1000; // a new pose on every load
   let speed = 0, target = 0, raf = 0, last = 0;
 
   const build = () => { layers = { spline: window.createSplineLayer(gl, canvas), particles: window.createParticlesLayer(gl, canvas) }; };

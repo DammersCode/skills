@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createWave, gradientCss, presetKey } from '../../skills/crew/board/wave.mjs';
 
 const lum = (c) => {
@@ -74,7 +74,8 @@ describe('In progress panel', () => {
 
 describe('wave clock', () => {
   // runs createWave on a fake display with a given refresh rate and returns the times it drew
-  function simulate(hz, seconds, workFor = seconds) {
+  function simulate(hz, seconds, workFor = seconds, start = 0) {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(start);
     const queue = [];
     let now = 0;
     const times = { spline: [], frames: 0 };
@@ -95,7 +96,7 @@ describe('wave clock', () => {
         run.forEach((cb) => cb(now));
       }
     } finally {
-      globalThis.requestAnimationFrame = realRaf; globalThis.cancelAnimationFrame = realCaf; performance.now = realNow;
+      globalThis.requestAnimationFrame = realRaf; globalThis.cancelAnimationFrame = realCaf; performance.now = realNow; random.mockRestore();
     }
     return { last: times.spline.at(-1), frames: times.frames, pending: queue.length };
   }
@@ -106,8 +107,14 @@ describe('wave clock', () => {
     expect(slow.last).toBeGreaterThan(2.3);
   });
 
-  it('draws at most 60 frames per second on a 360 Hz display', () => {
-    expect(simulate(360, 2).frames).toBeLessThanOrEqual(2 * 60 + 2);
+  it('starts at a different pose on every load', () => {
+    const a = simulate(60, 0.1, 0.1, 0.2).last;
+    const b = simulate(60, 0.1, 0.1, 0.7).last;
+    expect(a).not.toBe(b);
+  });
+
+  it('draws at most 120 frames per second on a 360 Hz display', () => {
+    expect(simulate(360, 2).frames).toBeLessThanOrEqual(2 * 120 + 2);
   });
 
   it('stops asking for frames after the work ends', () => {
