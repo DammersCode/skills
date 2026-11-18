@@ -29,6 +29,10 @@ export function gradientCss(presets, key) {
 }
 
 // Returns null when WebGL2 or a shader is unavailable; the page then keeps the CSS gradient.
+// Time runs on elapsed seconds, so the speed is the same at 60 and 360 Hz; the draw rate is capped to save power.
+const MAX_FPS = 60;
+const FRAME_MS = 1000 / MAX_FPS;
+
 export function createWave(canvas, reduceMotion) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
   if (!gl) return null;
@@ -50,8 +54,9 @@ export function createWave(canvas, reduceMotion) {
   }
 
   function frame(ts) {
-    const dt = Math.min(ts - last, 50) / 1000; last = ts;
-    speed += (target - speed) * Math.min(1, dt * 2);
+    if (ts - last < FRAME_MS - 1) { raf = requestAnimationFrame(frame); return; }
+    const dt = Math.min(ts - last, 250) / 1000; last = ts;
+    speed = target + (speed - target) * Math.exp(-2 * dt);
     splineTime += dt * speed; particlesTime += dt * speed;
     draw();
     raf = target || speed > 0.01 ? requestAnimationFrame(frame) : 0;

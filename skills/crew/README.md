@@ -2,6 +2,8 @@
 
 CREW is a working pattern for Claude Code in which one session, the [pilot](GLOSSARY.md), is your only conversation partner. At four fixed points, called gates G1 to G4, the pilot can ask a separate advisor model one question, at most 5 times per task. Helper agents do the rest:
 
+> **Claude only.** CREW is written for Claude models (Opus, Sonnet, Haiku and the Fable advisor) in Claude Code. It relies on Claude Code hooks, subagents, `/usage` and Claude model tiers, and its rules are tested against Claude models. It is not model-agnostic: another model or tool would need its own tier map, hooks and rule wording.
+
 - Scouts look things up.
 - Sidecars (background helpers) fix side findings. Lanes (separate sessions) take long work.
 - The inspector reviews the finished steps.
@@ -77,7 +79,7 @@ The picker recommends a mode. Your reply decides. To change the mode during a ta
 
 - 1 GRILL: the pilot asks you about every decision, every gate result and every replan. Before the plan locks, it asks 1 or 2 questions about the riskiest assumptions.
 - 2 FOCUSED (default): the pilot asks only about plan approval, G4, irreversible actions and failed consults. It runs and logs the rest.
-- 3 AFK (away from keyboard): the pilot runs only the locked plan, within your budget, for example `3, $2 per decision, $10 per task` (default $1 and $5, and per round in a [LOOP step](#the-fix-loop)). The pilot estimates each cost from `/usage`. It stops and asks before an irreversible or security-relevant action, or when the budget is used up.
+- 3 AFK (away from keyboard): the pilot runs only the locked plan, within your budget, for example `3, $2 per decision, $10 per task` (default $1 and $5, and per round in a [LOOP step](#the-fix-loop)). The pilot estimates each cost from `/usage`. It stops and asks before an irreversible or security-relevant action, or when the budget is used up. Rich? Say `3, no limit` and the pilot never stops for cost. Your wallet is fine, but the safety rules still apply: no irreversible actions and no push to the top level.
 
 Mode 3 expects setup.md A7 and A8. Without them, the picker shows "environment ready for AFK: no" and never suggests mode 3. If you pick 3 anyway, the pilot runs the check again. Only your explicit go then starts mode 3, without Bash sidecars.
 
@@ -141,7 +143,9 @@ No agent tags, builds or publishes a release, or pushes, merges or opens a PR (p
 | [`README.md`](README.md) | you | This overview. |
 | [`GLOSSARY.md`](GLOSSARY.md) | you | Every CREW term in one sentence. |
 | [`SKILL.md`](SKILL.md) | the agent | Entry point: setup, activation, the mode picker. |
-| [`pattern.md`](pattern.md) | the agent | The binding rules. |
+| [`pattern.md`](pattern.md) | the agent | The binding core rules, loaded in every session. |
+| [`pattern-plan.md`](pattern-plan.md) | the agent | The plan-track rules, read only when planning. |
+| [`tools/`](tools/) | the pilot | `state.mjs`, short commands that update `.crew/state.md`. |
 | [`setup.md`](setup.md) | you and the agent | Setup and removal. |
 | [`templates.md`](templates.md) | the agent | Briefs, file layouts, log lines. |
 | [`board/`](board/) | you and the pilot | Kanban board at `http://127.0.0.1:6787`: the pilot mirrors its tasks, you track them, drag or keyboard-move cards, search with typo tolerance and open a card for details. The PlayStation 3 XMB wave with particles over a month-colored gradient moves only while work is in progress (code from [PlayStation-3-XMB](https://github.com/linkev/PlayStation-3-XMB), MIT, kept in `board/xmb/`). Setup: A11. |

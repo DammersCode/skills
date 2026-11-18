@@ -1,21 +1,23 @@
 ---
 name: crew
-version: 0.0.20
+version: 0.0.21
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern. One pilot session (opusplan - Opus plans, Sonnet executes) is the only conversation partner. A Fable advisor can answer one question at each of 4 gates (G1-G4), at most 5 per task, and the user or the pilot decides. Cheap scouts do lookups, sidecars and lanes fix on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. 3 modes (1 GRILL / 2 FOCUSED / 3 AFK), checks in hooks and CI (exit-2 hooks, CI backstop), guarded environment (deny rules, top-level guard hook, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or use a CREW command (CHECK).
 ---
 
 # CREW
 
-CREW is a working pattern for Claude Code. One session, the pilot, is the user's only conversation partner. At four gates (G1-G4) the pilot can ask an advisor model one question, at most 5 times per task. The advisor answers, and the user or the pilot decides. Cheap scouts do lookups. Sidecars (background subagents that fix side findings) and lanes (separate sessions for long work) make fixes on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. The pilot keeps the plan, the status and the open decisions in `.crew/state.md`, so it recovers after a compaction.
+CREW is a working pattern for Claude Code, built for Claude models only (not model-agnostic). One session, the pilot, is the user's only conversation partner. At four gates (G1-G4) the pilot can ask an advisor model one question, at most 5 times per task. The advisor answers, and the user or the pilot decides. Cheap scouts do lookups. Sidecars (background subagents that fix side findings) and lanes (separate sessions for long work) make fixes on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. The pilot keeps the plan, the status and the open decisions in `.crew/state.md`, so it recovers after a compaction.
 
 GLOSSARY.md defines every term, including the two that are easy to mix up: gate (G1-G4) and check (lint, typecheck, tests, CI).
 
 ## Files
 
-- `pattern.md` - the binding CREW rules. Activation copies them into the project CLAUDE.md, so they are active in every session in the repo. Do not reword them.
+- `pattern.md` - the binding core rules. Activation copies them into the project CLAUDE.md, so they are active in every session in the repo. Do not reword them.
+- `pattern-plan.md` - the plan-track rules (gates, planning, sidecars, done checklist). Activation copies it to `.crew/pattern-plan.md`; the pilot reads it only on the plan track.
+- `tools/` - `state.mjs`, the helper that updates `.crew/state.md` with one short command. Installed by setup.md A12.
 - `setup.md` - Part A once per machine (tier map, advisor, agent files, statusline, bootstrap line, safety, guard hook, routing test), Part B once per repo (pattern in CLAUDE.md, check hooks, git exclude), Part C every session (session check).
 - `templates.md` - briefs for the inspector, reviewers, the prober and fix lanes, the state file skeleton, the SIDE entries, the round, consult and lesson log lines, the DECISIONS line, the prior-art result and the publish command.
-- `board/` - the kanban board: CLI `board.mjs`, `store.mjs`, `server.mjs` (port 6787), `index.html`, `fuzzy.mjs` (search), `wave.mjs` and `xmb/` (background, vendored MIT code). Its Vitest tests live in the repo under `tests/`. Installed by setup.md A11.
+- `board/` - the optional kanban board (off unless setup.md A11 is run): CLI `board.mjs`, `store.mjs`, `server.mjs` (port 6787), `index.html`, `fuzzy.mjs` (search), `wave.mjs` and `xmb/` (background, vendored MIT code). Its Vitest tests live in the repo under `tests/`. Installed by setup.md A11.
 - `README.md` - the overview for humans: example, diagrams, gates, modes, quick start.
 - `GLOSSARY.md` - every term in one sentence.
 
@@ -53,5 +55,5 @@ Recommend 3 for routine work, 2 for any risk marker, 1 for high risk, and never 
 
 ## Rules for this skill
 
-- Any change to pattern.md is a pattern change: it needs the user's explicit decision. pattern.md has a budget of 130 lines. Measure it before and after any edit.
+- Any change to pattern.md is a pattern change: it needs the user's explicit decision. pattern.md is loaded in every session: keep it at or below 1,900 words, and pattern-plan.md at or below 2,400 words. Measure both before and after any edit.
 - Setup changes are always shown as a diff and applied only after the user's yes.

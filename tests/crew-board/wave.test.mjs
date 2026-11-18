@@ -72,6 +72,50 @@ describe('In progress panel', () => {
   });
 });
 
+describe('wave clock', () => {
+  // runs createWave on a fake display with a given refresh rate and returns the times it drew
+  function simulate(hz, seconds, workFor = seconds) {
+    const queue = [];
+    let now = 0;
+    const times = { spline: [], frames: 0 };
+    const realRaf = globalThis.requestAnimationFrame, realCaf = globalThis.cancelAnimationFrame, realNow = performance.now;
+    globalThis.requestAnimationFrame = (cb) => { queue.push(cb); return queue.length; };
+    globalThis.cancelAnimationFrame = () => { queue.length = 0; };
+    performance.now = () => now;
+    window.createSplineLayer = () => ({ render: (t) => { times.spline.push(t); times.frames++; } });
+    window.createParticlesLayer = () => ({ render() {} });
+    const gl = { getExtension() {}, isContextLost: () => false, viewport() {} };
+    const wave = createWave({ getContext: () => gl, addEventListener() {}, width: 10, height: 10 }, { matches: false });
+    wave.setWorking(true);
+    try {
+      for (let tick = 0; tick < seconds * hz; tick++) {
+        now += 1000 / hz;
+        if (now / 1000 >= workFor) wave.setWorking(false);
+        const run = queue.splice(0);
+        run.forEach((cb) => cb(now));
+      }
+    } finally {
+      globalThis.requestAnimationFrame = realRaf; globalThis.cancelAnimationFrame = realCaf; performance.now = realNow;
+    }
+    return { last: times.spline.at(-1), frames: times.frames, pending: queue.length };
+  }
+
+  it('advances the same animation time at 60 and 360 Hz', () => {
+    const slow = simulate(60, 3), fast = simulate(360, 3);
+    expect(Math.abs(slow.last - fast.last)).toBeLessThan(0.03);
+    expect(slow.last).toBeGreaterThan(2.3);
+  });
+
+  it('draws at most 60 frames per second on a 360 Hz display', () => {
+    expect(simulate(360, 2).frames).toBeLessThanOrEqual(2 * 60 + 2);
+  });
+
+  it('stops asking for frames after the work ends', () => {
+    const r = simulate(120, 8, 1);
+    expect(r.pending).toBe(0);
+  });
+});
+
 describe('createWave', () => {
   const still = { matches: false };
 

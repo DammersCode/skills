@@ -260,25 +260,35 @@ Run this test again after every Claude Code update or model change. Also run `/d
 - Expect: `environment ready for AFK: yes` if you want mode 3.
 - If not: the line names what is missing. Repeat A7 or A8.
 
-### A11. Board
+### A11. Board (optional)
 
-The board is a local kanban page (English UI, icons instead of labels) that shows the tasks of the current repo. The pilot writes `.crew/board.json` with a small CLI, and a Node server on port 6787 serves the page. The background is the PlayStation 3 XMB wave with particles on a month-colored gradient (the palette button picks another color set), vendored from an MIT project (see `board/xmb/README.md`). It moves only while a task is in progress. Without WebGL2 you get the plain gradient. On the page you can drag cards between columns (or lift them with Space and the arrow keys), search with typo tolerance (`/`), open a card for details, delete a card, and clear all done cards. The question-mark button (or `?`) opens a help window that explains every icon and shortcut.
+Optional: skip it to save tokens. CREW needs no board rules without it, and `pattern.md` does not mention the board. The board is a local kanban page (English UI, icons instead of labels) that shows the tasks of the current repo. The pilot writes `.crew/board.json` with a small CLI, and a Node server on port 6787 serves the page. The background is the PlayStation 3 XMB wave with particles on a month-colored gradient (the palette button picks another color set), vendored from an MIT project (see `board/xmb/README.md`). It moves only while a task is in progress. Without WebGL2 you get the plain gradient. On the page you can drag cards between columns (or lift them with Space and the arrow keys), search with typo tolerance (`/`), open a card for details, delete a card, and clear all done cards. The question-mark button (or `?`) opens a help window that explains every icon and shortcut.
 
 - Do (Agent): copy the folder `board/` from the installed skill folder to `~/.claude/crew-board/`. It holds `board.mjs` (CLI), `store.mjs`, `server.mjs`, `index.html`, `fuzzy.mjs`, `wave.mjs` and the folder `xmb/`. Then run `node ~/.claude/crew-board/board.mjs add smoke test && node ~/.claude/crew-board/board.mjs rm smoke` in the repo root.
 - Expect: both commands exit 0 and `.crew/board.json` exists. The server uses port 6787; set `CREW_BOARD_PORT` to change it.
 - If not: Node 18 or later is required. Check `node --version`.
+- Do (Agent, once per repo that wants the board): append this line to the project `CLAUDE.md`: `CREW board is on: after each state.md update mirror the tasks with ~/.claude/crew-board/board.mjs (setup.md A11 CLI), log each advisor consult with ask <id>, at plan lock run consults 0 and add the card PLAN.`
+- Expect: the next session mirrors its plan steps to the board. To turn the board off, delete that line.
 
 Card detail (the third `add` argument, or `detail <id> <text>`): written for a reader with ADHD, max 8 lines, no preamble. Line 1 is the goal or the next action. Then at most 5 numbered steps or the done criterion. Plain, matter-of-fact words. If the task has a flow or a connection between services (for example client, API, queue, database), add a small ASCII diagram in a fenced block (three backticks), max 8 lines, boxes and arrows.
 
 CLI, run in the repo root: `node ~/.claude/crew-board/board.mjs add <id> <title> [detail]`, `set <id> backlog|progress|review|done|issues`, `tag <id> <text>` (for example `sidecar` or `lane`), `detail <id> <text>`, `consults <0-5>` (set the total), `ask <id>` (one advisor question: +1 on the card and on the total, refused at 5; run `consults 0` when a new plan locks, and use the card `PLAN` for the G1 question before the lock), `rm <id>` and `prune` (removes all done cards, so the file stays small). A card with status `issues` shows in the In progress column with a red warning icon.
 
+### A12. State helper
+
+- Do (Agent): copy the folder `tools/` from the installed skill folder to `~/.claude/crew-tools/`. Then run `node ~/.claude/crew-tools/state.mjs lines` in any repo.
+- Expect: it prints `0/40`, or the line count of the current `.crew/state.md`.
+- If not: Node 18 or later is required. Check `node --version`.
+
+Commands, run in the repo root: `set NEXT "step 4"` replaces a section, `add OPEN "line"` appends one, `rm OPEN "text"` removes lines that contain the text, `consult G1 "answer"` logs an advisor question as `G1 2/5` and refuses a sixth, `show [KEY]` prints a section or the file. One line per entry, and the file stays within 40 lines. A call costs about 40 tokens; rewriting the file costs about 700.
+
 ## Part B: once per repo
 
 ### B1. Pattern in the project CLAUDE.md
 
-- Do (Agent): append the full text of `pattern.md` from the installed skill folder to the project `CLAUDE.md`. Do not reword it. The folder is `~/.claude/skills/crew/` after `npx skills add ... -g`, or `.claude/skills/crew/` in the repo after an install without `-g`. Pointer variant: commit the pattern as `.crew/pattern.md` and add one line to `CLAUDE.md`: "You are running the CREW pattern: read .crew/pattern.md in full at session start - it is binding."
+- Do (Agent): append the full text of `pattern.md` from the installed skill folder to the project `CLAUDE.md`. Do not reword it. Also copy `pattern-plan.md` from the same folder to `.crew/pattern-plan.md` in the repo; the plan track reads it. The folder is `~/.claude/skills/crew/` after `npx skills add ... -g`, or `.claude/skills/crew/` in the repo after an install without `-g`. Pointer variant: commit `pattern.md` as `.crew/pattern.md` (next to `.crew/pattern-plan.md`) and add one line to `CLAUDE.md`: "You are running the CREW pattern: read .crew/pattern.md in full at session start - it is binding."
   Use the full text by default. Use the pointer variant if you want `CLAUDE.md` to stay short.
-- Expect: `CLAUDE.md` contains the words "You are running the CREW pattern" (full text or pointer line).
+- Expect: `CLAUDE.md` contains the words "You are running the CREW pattern" (full text or pointer line), and `.crew/pattern-plan.md` exists.
 - If not: the bootstrap line (A6) reports "CREW pattern not active in this repo" in the next session.
 
 ### B2. Check hooks
@@ -332,7 +342,7 @@ Rules for the hooks:
 
 ### B4. Commit
 
-- Do (Agent or you): commit `CLAUDE.md`, `.claude/settings.json` and, for the pointer variant, `.crew/pattern.md` on a work branch. You merge it into the default branch, because that is top level.
+- Do (Agent or you): commit `CLAUDE.md`, `.claude/settings.json` `.crew/pattern-plan.md` and, for the pointer variant, `.crew/pattern.md` on a work branch. You merge it into the default branch, because that is top level.
 - Expect: `git status` lists no CREW file except the excluded `.crew/` work files.
 - If not: run B3 again.
 
@@ -359,7 +369,7 @@ The pilot runs this at every session start. Its result fills the picker line "en
   ```
 
 - Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-session-check.js"`. The command works in Git Bash and in PowerShell.
-- Do (Agent, at every session start, after the check): start the board in the background from the repo root with `node "$HOME/.claude/crew-board/server.mjs"`. It prints `board http://127.0.0.1:6787`. If it prints `port 6787 busy`, another repo or an earlier session uses the port: say that in 1 line and ask the user. Skip this line if A11 was never run.
+- Do (Agent, at every session start, after the check): start the board in the background from the repo root with `node "$HOME/.claude/crew-board/server.mjs"`. It prints `board http://127.0.0.1:6787`. If it prints `port 6787 busy`, another repo or an earlier session uses the port: say that in 1 line and ask the user. Skip this line unless the project `CLAUDE.md` has the line `CREW board is on`.
 - Expect: two lines, for example `deny 10, ask 0, git guard true, sandbox true` and `environment ready for AFK: yes`.
 - If not: `deny 0` means A7 step 1 is missing, and `git guard false` means A8 is missing. `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars.
 - Repos with browser tests: run the smallest browser test file once. A missing-browser error turns the line into "no (browser missing)". A browser download (for example `npx playwright install chromium`) runs only after the user's yes.
@@ -367,4 +377,4 @@ The pilot runs this at every session start. Its result fills the picker line "en
 ## Remove CREW
 
 - From a repo: delete the pattern (or the pointer line and `.crew/pattern.md`) from `CLAUDE.md` and the three hooks from `.claude/settings.json`, and commit. In each later session in that repo, the bootstrap line asks: reply that you accept a session without CREW.
-- From the machine: restore the backups from A2. The restore also removes settings that you changed after A2, so compare the files first. Then delete the A5 agent files in `~/.claude/agents/` (`inspector.md`, `prober.md`, `sidecar.md`, `sidecar-complex.md`, `Explore.md`) unless the backup has a file of the same name, and delete `~/.claude/hooks/crew-git-guard.js`, `~/.claude/crew-session-check.js`, the folder `~/.claude/crew-board/` and the bootstrap line in `~/.claude/CLAUDE.md`. Last, delete the skill folder `~/.claude/skills/crew/`.
+- From the machine: restore the backups from A2. The restore also removes settings that you changed after A2, so compare the files first. Then delete the A5 agent files in `~/.claude/agents/` (`inspector.md`, `prober.md`, `sidecar.md`, `sidecar-complex.md`, `Explore.md`) unless the backup has a file of the same name, and delete `~/.claude/hooks/crew-git-guard.js`, `~/.claude/crew-session-check.js`, the folders `~/.claude/crew-board/` and `~/.claude/crew-tools/` and the bootstrap line in `~/.claude/CLAUDE.md`. Last, delete the skill folder `~/.claude/skills/crew/`.

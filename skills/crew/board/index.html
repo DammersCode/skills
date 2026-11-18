@@ -102,7 +102,7 @@ body.offline main{opacity:.5;pointer-events:none}
   </div>
   <div class="chip" id="advisor"><span class="ic" data-ic="lightbulb"></span><span class="dots" id="dots"></span></div>
   <div class="chip" id="status" role="status"></div>
-  <button class="btn" id="prune" data-ic="archive" aria-label="Clear done tasks" title="Clear done tasks" disabled><span class="badge" id="doneCount"></span></button>
+  <button class="btn" id="prune" data-ic="archive" aria-label="Clear done tasks" title="Clear done tasks (Shift+Delete, twice)" disabled><span class="badge" id="doneCount"></span></button>
   <button class="btn" id="palette" data-ic="palette" aria-label="Change background color"></button>
   <button class="btn" id="keysBtn" data-ic="circle-help" aria-label="Help and shortcuts"></button>
 </header>
@@ -145,7 +145,7 @@ const TAG_ICON = { sidecar: 'bot', lane: 'git-branch' };
 const KEYS = [
   ['/', 'Search tasks'], ['?', 'Show this dialog'], ['← ↑ ↓ →  or  h j k l', 'Move focus between cards'],
   ['Space', 'Lift or drop the focused card'], ['← →', 'While lifted: move to another column'], ['1 2 3 4', 'Move the focused card to a column'],
-  ['Enter', 'Open details'], ['Del  Del', 'Remove the focused card (press twice)'], ['Esc', 'Cancel, close, clear search'],
+  ['Enter', 'Open details'], ['Del  Del', 'Remove the focused card, or the task in an open window (press twice)'], ['Shift+Del  Shift+Del', 'Clear all done cards (press twice)'], ['Esc', 'Cancel, close, clear search'],
 ];
 const STALE_MS = 10 * 60 * 1000;
 
@@ -393,7 +393,7 @@ function helpBody() {
     [ic('pause'), 'Idle: nothing is in progress, the wave stands still.'],
     [ic('clock'), 'Stale: no update for 10 minutes while work is open.'],
     [ic('alert-triangle'), 'Server not reachable: the board shows the last data and is locked.'],
-    [ic('archive'), 'Remove all done tasks from the board.'],
+    [ic('archive'), 'Remove all done tasks from the board (Shift+Delete, twice).'],
     [ic('palette'), 'Change the background color. It starts with the current month; click for the next color set.'],
     [ic('circle-help'), 'This help.'],
   ]);
@@ -492,7 +492,7 @@ function fillWin(w) {
   }
   const prompt = `Task ${t.id}: ${t.title} (status ${t.status}). Plan: .crew/plan.md. My question: `;
   const copy = btn('copy', 'Copy question prompt', () => navigator.clipboard.writeText(prompt).then(() => { copy.replaceChildren(ic('check')); setTimeout(() => copy.replaceChildren(ic('copy')), 1200); }));
-  const del = btn('trash', 'Delete task', () => {});
+  const del = btn('trash', 'Delete task', () => {}, 'del');
   armable(del, () => { closeWin(w); post({ op: 'rm', id: t.id }); });
   const bar = el('div', 'row'); bar.append(seg, copy, del);
   const meta = el('div', 'row'); meta.style.color = 'var(--mfg)';
@@ -551,8 +551,14 @@ addEventListener('keydown', (e) => {
     if (document.activeElement === $('q') || $('q').value) return clearSearch();
     return;
   }
-  if (e.target.closest?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey || document.activeElement?.closest?.('.win')) return;
+  if (e.target.closest?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
+  if (k === 'Delete' && e.shiftKey) { e.preventDefault(); if (!$('prune').disabled) $('prune').click(); return; }
+  const win = document.activeElement?.closest?.('.win');
+  if (win) {
+    if ((k === 'Delete' || k === 'Backspace') && !offline) { e.preventDefault(); win.querySelector('.del')?.click(); }
+    return;
+  }
   if (k === '/') { e.preventDefault(); return $('q').focus(); }
   if (k === '?') { e.preventDefault(); return openHelp(); }
   const nav = { ArrowDown: 'down', j: 'down', ArrowUp: 'up', k: 'up', ArrowRight: 'right', l: 'right', ArrowLeft: 'left', h: 'left' }[k];
