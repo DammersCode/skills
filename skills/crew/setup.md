@@ -58,9 +58,9 @@ pattern.md names model tiers only. This table maps each tier to a model. When mo
   ```
 
   `opusplan` plans on Opus and executes on Sonnet. `baseRef: head` makes a sidecar worktree start from your current commit, not from the default branch. Fable 5.2 needs Claude Code v2.1.321 or later. Some plans bill Fable to usage credits: then `/model` shows "Requires usage credits" on the Fable row, and you accept once with `/model fable`. Then switch the session back with `/model opusplan`. The `advisorModel` setting stays `fable`. No setting caps the advisor calls. The 5-consult cap is a pattern rule.
-- Do (You): run `/statusline show the context window use in percent`. The 50 % compaction rule in pattern.md reads this value (`context_window.used_percentage`).
+- Do (You): run `/statusline show the context window use in percent`. The 50 % compaction rule in pattern-plan.md reads this value (`context_window.used_percentage`).
 - Expect: `/advisor` prints the Fable advisor, `/model` shows opusplan, and the status line shows a percent.
-- If not: update Claude Code (`claude update`). If the Fable row in `/model` is grayed out, or you use Bedrock, Vertex or Foundry, you have no Fable advisor. Setup goes on without it: CREW still runs, and each gate that needs a consult stops and asks you (pattern.md GATES). Every consult then fails, and each gate that needs one stops and asks the user.
+- If not: update Claude Code (`claude update`). If the Fable row in `/model` is grayed out, or you use Bedrock, Vertex or Foundry, you have no Fable advisor. Setup goes on without it: CREW still runs, and each gate that needs a consult stops and asks you (pattern-plan.md GATES). Every consult then fails, and each gate that needs one stops and asks the user.
 - Optional: if a subagent without a `model` field must not inherit the pilot's model, set `CLAUDE_CODE_SUBAGENT_MODEL` (for example to `sonnet`) in the `env` block of the settings. The `model` field of an agent file wins over it.
 
 ### A5. Agent files
@@ -271,7 +271,7 @@ Commands, run in the repo root: `set NEXT "step 4"` replaces a section, `add OPE
     "hooks": {
       "PostToolUse": [ { "matcher": "Edit|Write", "hooks": [ { "type": "command", "command": "<lint and typecheck of the changed file> || exit 2" } ] } ],
       "TaskCompleted": [ { "hooks": [ { "type": "command", "command": "<tests of the changed area> || exit 2" } ] } ],
-      "Stop": [ { "hooks": [ { "type": "command", "command": "<full suite and typecheck> 1>&2 || exit 2" } ] } ]
+      "Stop": [ { "hooks": [ { "type": "command", "command": "git diff --quiet HEAD && exit 0; <full suite and typecheck> 1>&2 || exit 2" } ] } ]
     }
   }
   ```
@@ -300,7 +300,7 @@ Rules for the hooks:
 
 ### B3. Work files out of git
 
-`.crew/state.md` is session state, not project history (pattern.md REPO-TRUTH).
+`.crew/state.md` is session state, not project history (pattern-plan.md REPO-TRUTH).
 
 - Do (Agent or you): run this once per clone. It also works in worktrees, and a second run adds no duplicate lines:
 

@@ -61,7 +61,14 @@ export function run([cmd, a, b]) {
     write([...lines, `OPEN: ${a} ${n + 1}/5: ${b}`]);
     return `${a} ${n + 1}/5`;
   }
-  return fail('usage: set|add|rm <KEY> <text>, consult <G1-G4> <answer>, show [KEY], lines');
+  if (cmd === 'done') {
+    if (!lines.length) fail('no state to archive');
+    fs.mkdirSync('.crew/rounds', { recursive: true });
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 13);
+    fs.renameSync(FILE, `.crew/rounds/state-${stamp}.md`);
+    return `archived to .crew/rounds/state-${stamp}.md`;
+  }
+  return fail('usage: set|add|rm <KEY> <text>, consult <G1-G4> <answer>, show [KEY], lines, done');
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

@@ -7,7 +7,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Advisor | A separate model on the advisor tier (Fable) that answers one question at a gate and writes no code. | [README: who does what](README.md#who-does-what) |
 | AFK | "Away from keyboard": mode 3, in which the pilot runs the locked plan alone within your budget, and stops with the open decision in ASK when the budget is used up or an irreversible or security-relevant action comes up. | [README: modes](README.md#the-three-modes) |
 | Agent file | A file `~/.claude/agents/<name>.md` that sets the model, the effort and the tools of one helper. | [setup.md A5](setup.md#a5-agent-files) |
-| API | An interface that code calls, such as a web service. | [pattern.md](pattern.md) (GATES, G1) |
+| API | An interface that code calls, such as a web service. | [pattern-plan.md](pattern-plan.md) (GATES, G1) |
 | ASK | The section of the state file that holds the open questions and pending decisions for you. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | Auto mode | An optional Claude Code mode that approves tool calls without a prompt, with a permission classifier as its check. | [setup.md A7](setup.md#a7-environment-and-safety) |
 | Board | A local kanban page on port 6787 that shows the tasks of the repo from `.crew/board.json`; you can move or delete cards, and it never replaces the state file. | [setup.md A11](setup.md#a11-board-optional) |
@@ -20,7 +20,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | CHECK | The command that you type to make the inspector review the last finished chunk. | [README: quick start](README.md#quick-start) |
 | Chunk | The diff of one finished plan step. | [templates: inspector brief](templates.md#inspector-brief) |
 | CI | Continuous integration: the checks that run on the server after a push, and a repo without CI gets the line `no CI` in VERIFY. | [README: why](README.md#why-crew) |
-| Circuit breaker | The rule that halts a sidecar after a hook blocks it 3 times in a row, and puts the question how to go on into ASK. | [pattern.md](pattern.md) (PARALLEL WORK) |
+| Circuit breaker | The rule that halts a sidecar after a hook blocks it 3 times in a row, and puts the question how to go on into ASK. | [pattern-plan.md](pattern-plan.md) (PARALLEL WORK) |
 | Cloud session | A Claude Code session that runs in an isolated cloud VM with its own clone and limited network access. | [setup.md A7](setup.md#a7-environment-and-safety) |
 | COMMANDS | The command that shows the mode picker and the command list again. | [README: quick start](README.md#quick-start) |
 | Compaction | Claude Code shrinks old messages into a summary when the context fills up, and the pilot then reads the state file again. | [README: why](README.md#why-crew) |
@@ -54,7 +54,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Library trap | A library behavior that surprises its callers, which a repo documents with a warning instead of fixing the code. | [templates: inspector brief](templates.md#inspector-brief) |
 | Locked plan | The final plan in `.crew/plan.md`, from which the pilot works. | [README: life of a task](README.md#the-life-of-one-task) |
 | LOOP step | A plan step that repeats review rounds until the stop rule that you state holds. | [README: fix loop](README.md#the-fix-loop) |
-| Main line | The work of the current plan step, as opposed to the side fixes of sidecars. | [pattern.md](pattern.md) (PARALLEL WORK) |
+| Main line | The work of the current plan step, as opposed to the side fixes of sidecars. | [pattern-plan.md](pattern-plan.md) (PARALLEL WORK) |
 | Managed settings | Settings that an organization installs for all its users, which the session check does not read. | [setup.md C1](setup.md#c1-session-check) |
 | Mode | How much the pilot asks you: 1 GRILL, 2 FOCUSED or 3 AFK. | [README: modes](README.md#the-three-modes) |
 | Mode picker | The first answer of the pilot in a session: the task question, the three modes, a recommendation and the commands. | [SKILL.md](SKILL.md#mode-picker) |
@@ -65,7 +65,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | opusplan | A Claude Code model setting that plans on the strong tier and works on the mid tier. | [setup.md A4](setup.md#a4-tier-map-and-user-settings) |
 | OS | Operating system. | [setup.md A7](setup.md#a7-environment-and-safety) |
 | PASS | The inspector's answer when it found no problem. | [README: life of a task](README.md#the-life-of-one-task) |
-| Pattern sections | The headings in pattern.md in capitals, such as MODES, GATES, SAFETY, REPO-TRUTH, CONTEXT BUDGET and SCOUT RULES, which the docs name to point into pattern.md. | [pattern.md](pattern.md) (any heading in capitals) |
+| Pattern sections | The headings in capitals in pattern.md (MODES, SAFETY, SCOUT RULES) and pattern-plan.md (GATES, REPO-TRUTH, CONTEXT BUDGET, PARALLEL WORK), which the docs name to point to a rule. | [pattern.md](pattern.md), [pattern-plan.md](pattern-plan.md) |
 | Permission classifier | The auto-mode check that blocks tool calls that look irreversible, destructive or outside the trusted environment. | [setup.md A7](setup.md#a7-environment-and-safety) |
 | Pilot | Your main Claude Code session, which runs the plan, does the main work and is the only agent that talks to you. | [README: who does what](README.md#who-does-what) |
 | PLAN | The section of the state file that points to the locked plan and the current step. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
@@ -78,7 +78,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Prober | A helper on the strong tier that runs throwaway tests in `.crew/scratch/` or a throwaway worktree, changes no repo file, and writes its report to `.crew/rounds/`. | [README: who does what](README.md#who-does-what) |
 | Replan | A change to a locked plan, after which G1 applies again if steps or files change. | [README: modes](README.md#the-three-modes) |
 | Review round | One pass of the reviewers and the prober over the scope of a LOOP step, logged as one line in `.crew/rounds/log.md`. | [README: fix loop](README.md#the-fix-loop) |
-| Reviewer | A review helper with the Write tool, for example a general-purpose agent on `model: opus`, that runs in the review rounds and the final review, and writes its report to `.crew/rounds/`. | [README: fix loop](README.md#the-fix-loop) |
+| Reviewer | The `reviewer` agent file (opus, Write limited to `.crew/rounds/` by prompt), which runs in the review rounds and the final review, and writes its report to `.crew/rounds/`. | [README: fix loop](README.md#the-fix-loop) |
 | Risk marker | A property of a plan that makes G1 consult the advisor: a new dependency, more than 5 steps, changes across modules, a data migration, or an external or paid API. | [README: gates](README.md#the-four-gates) |
 | Routine track | The path for a change of at most 1 file whose fix fits in one sentence without a new API or dependency, with no plan and no gates. | [README: life of a task](README.md#the-life-of-one-task) |
 | Routing test | One test call per helper that shows that each helper runs on its tier. | [setup.md A9](setup.md#a9-routing-test) |

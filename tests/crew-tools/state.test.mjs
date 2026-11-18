@@ -19,6 +19,19 @@ afterEach(() => {
 });
 const file = () => fs.readFileSync('.crew/state.md', 'utf8');
 
+describe('state helper done', () => {
+  it('archives the state and resets the consult count', () => {
+    run(['set', 'TASK', 'a']);
+    run(['consult', 'G1', 'ok']);
+    expect(run(['done'])).toContain('archived to .crew/rounds/state-');
+    expect(fs.existsSync('.crew/state.md')).toBe(false);
+    expect(run(['consult', 'G1', 'again'])).toBe('G1 1/5');
+  });
+  it('refuses when there is no state', () => {
+    expect(() => run(['done'])).toThrow('no state to archive');
+  });
+});
+
 describe('state helper', () => {
   it('sets one line per key and replaces the old value', () => {
     run(['set', 'NEXT', 'step 1']);

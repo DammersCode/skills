@@ -105,7 +105,7 @@ R<n> <date> must-fix <m> (regressions <r>, new <d>) commits <sha,...> report .cr
 The pilot adds the first line after each consult with the advisor. It adds a "skipped" line when the 5-consult cap is used up or a consult fails.
 
 ```
-G<1-4> <n>/5 <short answer>
+G<1-4> <n>/5: <short answer>
 G<1-4> skipped (cap)
 G<1-4> skipped: <reason>
 ```

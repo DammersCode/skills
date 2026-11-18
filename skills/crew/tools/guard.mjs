@@ -12,12 +12,12 @@ export const TOP = ['main', 'master']; // top-level branches for every repo on t
 const RELEASE = /^(gh\s+release\s+(create|upload|edit)|(npm|pnpm|yarn)\s+(npm\s+)?publish|(npm|pnpm|yarn)\s+(run\s+)?release)\b/;
 const READER_LIST = 'cat less more head tail type bat nl tac strings xxd od base64 grep egrep fgrep rg sed awk source cp mv scp rsync curl wget gc get-content'.split(' ');
 const READERS = READER_LIST.join('|').replace('get-content', 'Get-Content');
-const SECRET = String.raw`(?:(?:^|[\s/\\'"=@])\.env(?:\.[\w-]+)?(?![\w-])|[\w-]\.(?:pem|key|token)(?![\w-])|[/\\]\.ssh[/\\]|[/\\]\.aws[/\\]|[/\\]\.config[/\\]gh[/\\]|(?:^|[\s/\\'"=@])secrets[/\\])`;
+const SECRET = String.raw`(?:(?:^|[\s/\\'"=@])\.env(?:\.[\w-]+)?(?![\w-])|[\w-]\.(?:pem|key|token)(?![\w.-])|[/\\]\.ssh[/\\]|[/\\]\.aws[/\\]|[/\\]\.config[/\\]gh[/\\]|(?:^|[\s/\\'"=@])secrets[/\\])`;
 const SECRET_READ = new RegExp(String.raw`\b(?:${READERS})\b[^;&|\n]*${SECRET}|<\s*\S*${SECRET}`, 'i');
 const SECRET_NAMES = ['.env', '.env.local', '.env.production', 'server.pem', 'id.key', 'api.token', 'secrets/db', '.ssh/id_rsa', '.aws/credentials', '.config/gh/hosts.yml'];
 const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env']);
 // only these git commands pass; an alias can never shadow one of them, and any other name is blocked
-const GIT_ALLOWED = new Set(('add am apply archive bisect blame branch bundle checkout cherry cherry-pick clean clone commit config count-objects describe diff diff-files diff-index diff-tree fetch format-patch fsck gc grep hash-object init log ls-files ls-remote ls-tree maintenance merge merge-base mv name-rev notes pull push range-diff rebase reflog remote request-pull reset restore rev-list rev-parse revert rm shortlog show show-branch show-ref sparse-checkout stash status submodule switch tag verify-commit verify-tag whatchanged worktree').split(' '));
+const GIT_ALLOWED = new Set(('add am apply archive bisect blame branch bundle cat-file check-ignore checkout cherry cherry-pick clean clone commit config count-objects describe diff diff-files diff-index diff-tree fetch for-each-ref format-patch fsck gc grep hash-object help init log ls-files ls-remote ls-tree maintenance merge merge-base mv name-rev notes pull push range-diff rebase reflog remote request-pull reset restore rev-list rev-parse revert rm shortlog show show-branch show-ref sparse-checkout stash status submodule switch tag verify-commit verify-tag whatchanged worktree').split(' '));
 const GH_API_VALUE_OPTIONS = new Set(['-H', '--header', '-q', '--jq', '-t', '--template', '--hostname', '--cache', '-X', '--method', '-p', '--preview']);
 const GH_API_FLAG_OPTIONS = new Set(['--paginate', '--slurp', '-i', '--include', '--silent', '--verbose']);
 // settings that can change a command, its remote or its destination
@@ -26,11 +26,12 @@ const SAFE_CONFIG = /^(?:user\.(?:name|email)|color\.[\w.-]+|advice\.[\w.-]+|i18
 // environment names that change git or run a program; PAGER=cat is what agents set to avoid a pager, so it passes
 const GIT_ENV = /\b(?:GIT_(?:CONFIG|DIR|WORK_TREE|EXEC_PATH|SSH|SEQUENCE_EDITOR|EXTERNAL_DIFF|ASKPASS|PROXY_COMMAND|TEMPLATE_DIR|EDITOR|PAGER(?!\s*=\s*cat(?![^\s;&|])))|SSH_ASKPASS|PAGER(?!\s*=\s*cat(?![^\s;&|]))|EDITOR|VISUAL)\w*\s*=/;
 const PS_ENV_WRITE = /\benv:[\\/]?\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)|SetEnvironmentVariable\s*\(\s*['"]\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)/i;
-const PS_READ = /^\s*(?:Get-ChildItem|gci|ls|dir|Get-Item|gi|Test-Path|Write-Output|echo)\b/i;
+const TEXT_TOOL = /^\s*(?:grep|egrep|fgrep|rg|cat|sed|awk|head|tail|find)\b/i;
+const PS_READ =/^\s*(?:Get-ChildItem|gci|ls|dir|Get-Item|gi|Test-Path|Write-Output|echo)\b/i;
 // the provider path (env:NAME), Environment:: and SetEnvironmentVariable all write; reading $env:NAME is fine
 const psEnvWrite = (c) => PS_ENV_WRITE.test(c)
   || (/\benv:/i.test(c) && /GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS/i.test(c))
-  || c.split(/[;|&\n]/).some((part) => /\bEnvironment::|SetEnvironmentVariable/i.test(part) || (/(?<!\$)\benv:/i.test(part) && !PS_READ.test(part)));
+  || c.split(/[;|&\n]/).some((part) => /\bEnvironment::|SetEnvironmentVariable/i.test(part) || (/(?<!\$)\benv:/i.test(part) && !PS_READ.test(part) && !TEXT_TOOL.test(part)));
 const stdinPath = (t) => { const p = path.posix.normalize(String(t).replace(/\\/g, '/')); return /^\/(?:dev|proc)\//.test(p) && p !== '/dev/null'; };
 // git accepts an unambiguous abbreviation of a long option, so any prefix of these counts
 const DANGEROUS_LONG = ['upload-pack', 'receive-pack', 'exec', 'extcmd', 'open-files-in-pager', 'exec-path', 'template', 'config', 'config-env'];
@@ -260,7 +261,7 @@ function splitSegments(command) {
         out.push(cur); cur = '';
         if ((c === '&' || c === '|') && command[i + 1] === c) i++;
       } else cur += c;
-      wordStart = true;
+      wordStart = c !== ')' && c !== '}' && cur.at(-2) !== '$'; // "$(" "${" and a closing bracket do not start a word
       continue;
     }
     cur += c;
@@ -277,7 +278,8 @@ function checkCommand(command, cwd, run, depth = 0) {
   // a backslash before the line end joins the lines, unless that backslash is itself escaped
   for (let before = ''; before !== command;) { before = command; command = command.replace(/(^|[^\\])((?:\\\\)*)\\\r?\n/g, '$1$2'); }
   if (GIT_ENV.test(command) || psEnvWrite(command)) return 'an environment override that changes git or runs a program cannot be checked';
-  if (SECRET_READ.test(command)) return 'reading a secret file is not allowed - use an environment variable';
+  const withoutMessages = command.replace(/(\bgit\s+commit\b[^;&|\n]*?\s-\w*m\s*)(?:"[^"]*"|'[^']*')/g, '$1""');
+  if (SECRET_READ.test(withoutMessages)) return 'reading a secret file is not allowed - use an environment variable';
   for (const m of command.matchAll(/\$\(([^()]*)\)|`([^`]*)`/g)) {
     const reason = checkCommand(m[1] ?? m[2], cwd, run, depth + 1);
     if (reason) return reason;

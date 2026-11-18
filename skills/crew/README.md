@@ -64,7 +64,7 @@ flowchart LR
 
 ## The four gates
 
-A task gets at most 5 consults across all gates. Priority: G4, G3, G2, G1. When all 5 are used, G4 asks you, and G1 to G3 use the pilot's own judgment. If a consult fails, the gated action stops and you decide. Full rules: [pattern.md](pattern.md), heading GATES.
+A task gets at most 5 consults across all gates. Priority: G4, G3, G2, G1. When all 5 are used, G4 asks you, and G1 to G3 use the pilot's own judgment. If a consult fails, the gated action stops and you decide. Full rules: [pattern-plan.md](pattern-plan.md), heading GATES.
 
 | Gate | When it fires | Who decides | Cost |
 | --- | --- | --- | --- |
@@ -81,9 +81,9 @@ The picker recommends a mode. Your reply decides. To change the mode during a ta
 - 2 FOCUSED (default): the pilot asks only about plan approval, G4, irreversible actions and failed consults. It runs and logs the rest.
 - 3 AFK (away from keyboard): the pilot runs only the locked plan, within your budget, for example `3, $5 per decision, $20 per task` (default $3 and $10, and per round in a [LOOP step](#the-fix-loop)). The pilot estimates each cost from the token counts of the helpers it ran. It stops and asks before an irreversible or security-relevant action, or when the budget is used up. Rich? Say `3, no limit` and the pilot never stops for cost. Your wallet is fine, but the safety rules still apply: no irreversible actions and no push to the top level.
 
-Mode 3 expects setup.md A7 and A8. Without them, the picker shows "environment ready for AFK: no" and never suggests mode 3. If you pick 3 anyway, the pilot runs the check again. Only your explicit go then starts mode 3, without Bash sidecars.
+Mode 3 expects setup.md A7 and A8. Without them, the picker shows "environment ready for AFK: no" and never suggests mode 3. If you pick 3 anyway, the pilot runs the check again. Your explicit go starts mode 3 without Bash sidecars only when the sandbox is missing; missing deny rules or guard hook (A7, A8) block mode 3 even then.
 
-In every mode, the pilot stops and asks you when a consult fails, the plan model is unavailable, a sidecar changed files outside its list, or an earlier session left open work. It stops and reports in 1 line when a usage limit hits (it goes on after the reset) or the [permission classifier](GLOSSARY.md) blocks 3 calls in a row or 20 in total. In modes 1 and 2, it asks you to run `/compact` at about 50 % context (status line, setup.md A4). Full rules: [pattern.md](pattern.md), headings MODES, GATES, REPO-TRUTH and CONTEXT BUDGET.
+In every mode, the pilot stops and asks you when a consult fails, the plan model is unavailable, a sidecar changed files outside its list, or an earlier session left open work. It stops and reports in 1 line when a usage limit hits (it goes on after the reset) or the [permission classifier](GLOSSARY.md) blocks 3 calls in a row or 20 in total. In modes 1 and 2, it asks you to run `/compact` at about 50 % context (status line, setup.md A4). Full rules: [pattern.md](pattern.md) (MODES) and [pattern-plan.md](pattern-plan.md) (GATES, REPO-TRUTH and CONTEXT BUDGET.
 
 ## The life of one task
 

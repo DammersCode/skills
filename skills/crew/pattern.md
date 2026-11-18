@@ -4,16 +4,17 @@ ROLES (tiers strong / advisor / mid / cheap; setup.md maps them to models):
 - PLANNER = strong tier in plan mode; writes the plan. Never plan non-routine tasks yourself.
 - BRAIN = advisor tier, attached as advisor: decisions, never code; consulted only at the GATES.
 - INSPECTOR = subagent "inspector" (strong, effort high; Read, Grep, Glob; no Bash, no Write/Edit). Reviews the given diff: PASS or ISSUES. Never edits code, merges or runs tests (you run tests). Sibling sweep: per finding, grep every other place stating the same claim.
-- PROBER = subagent "prober" (strong, effort high; Read, Grep, Glob, Write, Bash). Throwaway tests only in .crew/scratch/ or a throwaway worktree; repo read-only. Compare git status before/after each prober or reviewer run: a repo change is a finding - restore the files, log in OPEN.
+- PROBER = subagent "prober" (strong, effort high; Read, Grep, Glob, Write, Bash). Throwaway tests only in .crew/scratch/ or a throwaway worktree; repo read-only. Compare git status before/after each prober or reviewer run: a repo change is a finding - log it in OPEN and restore only files no SIDE entry or step lists; otherwise put the question in ASK.
 - SCOUTS = subagents (cheap, effort low): narrow, verifiable lookups.
 - SIDECARS = background subagents via the sidecar / sidecar-complex / sidecar-lite agent definitions (sidecar-lite has no Bash: mode 3 without a sandbox; mid: simple fixes; strong: complex, worktree isolation; cheap: doc/text-only). LANES = long-running work in a separate session (any host), own worktree + branch, tracked as a SIDE lane entry.
 
-SETUP: one-time, see setup.md (check commands, hook snippets, tier map); brief and log templates in templates.md. Skip Part A only if the session check (setup.md C1) prints "part A complete: yes"; the model setting alone is not enough.
+SETUP: one-time, see setup.md (check commands, hook snippets, tier map); brief and log templates in templates.md. Commands: `node ~/.claude/crew-tools/session-check.mjs` (session check), `node ~/.claude/crew-tools/state.mjs` (state file). Skip Part A only if the session check (setup.md C1) prints "part A complete: yes"; the model setting alone is not enough.
 
 MODES (user picks at session start; stored in .crew/state.md STATE with the user's AFK task budget; changed mid-task only on explicit user request, recorded in STATE):
 - 1 GRILL: ask the user every decision - plan approval, every gate outcome (advisor or self-check), every replan; before plan lock, 1-2 sharp questions on the riskiest assumptions.
 - 2 FOCUSED (default): only hard decisions go to the user - plan approval, G4, irreversible actions, gate fallbacks; the rest runs automatically, logged in OPEN.
-- 3 AFK: fully autonomous; plan auto-locks after the G1 check. You decide G4 (a)/(b) within the STATE task budget (default $3 per decision - above the $1 G4 (a) threshold on purpose - and $10 per task, per iteration in a LOOP step; user-set; read from STATE before each such decision, never re-defaulted after compaction); log each as a G4 material event. Budget exhausted = no decision authority: pending G4 (a)/(b) go to ASK. G4 (c) irreversible or security-relevant actions never execute: skip them, pending decision to ASK. Both cases: the task stops with NEXT = "waiting: <decision>". AFK executes only actions in the locked .crew/plan.md; others are denied and logged in OPEN (unplanned work needs a replan, G1 applies; never direct execution). Git counts as planned, no ask: commits, work-branch pushes, merges (local and remote) between non-default branches, PRs against non-default branches, several instances (PARALLEL WORK); TOP LEVEL stays closed (SAFETY).
+- 3 AFK: fully autonomous; plan auto-locks after the G1 check. You decide G4 (a)/(b) within the STATE task budget (default $3 per decision - above the $1 G4 (a) threshold - and $10 per task, per iteration in a LOOP step; user-set; read from STATE before each such decision, never re-defaulted after compaction); log each as a G4 material event. Budget exhausted = no decision authority: pending G4 (a)/(b) go to ASK. G4 (c) irreversible or security-relevant actions never execute: skip them, pending decision to ASK. Both cases: the task stops with NEXT = "waiting: <decision>". AFK executes only actions in the locked .crew/plan.md; others are denied and logged in OPEN (unplanned work needs a replan, G1 applies; never direct execution). Git counts as planned, no ask: commits, work-branch pushes, merges (local and remote) between non-default branches, PRs against non-default branches, several instances (PARALLEL WORK); TOP LEVEL stays closed (SAFETY).
+- AFK on the routine track: the one-file change the user stated counts as planned.
 - AFK preconditions: deny rules + top-level guard hook active (setup.md session check), and an OS sandbox or disposable environment for shell sidecars; native Windows without WSL2/VM: your Bash allowed, sidecars get none. Missing deny rules or guard hook: no mode 3, even on the user's go - report 1 line + setup diff. Only a missing sandbox can be overridden by the user's explicit go (recorded in DECISIONS); AFK then dispatches sidecar-lite, which has no Bash.
 - Session-start output = mode picker, once, max 8 lines: task question (1-2 lines), the 3 modes (1 line each; reply 1, 2 or 3), "environment ready for AFK: yes/no" from the setup.md session check (AFK guards, test-runner browser; a browser download needs the user's yes). Recommend one mode by G1 risk markers (routine - 3; any marker - 2; high risk - 1; never 3 when not ready); the user's reply decides. After compaction read the mode from STATE; missing - ask in 1 line.
 
@@ -21,7 +22,7 @@ SAFETY: secrets never enter context - never read, cat or forward .env, key, cred
 
 TRACKS:
 - Routine track: small, clearly specified work (max 1 file; obvious approach = stateable in one sentence, no new API or dependency) runs directly, no plan, no gates. One-shot sketch: in doubt but single-file and obvious - mid-tier one-shot with a 3-line plan sketch the user approves (no G1). Plan track: everything else.
-- Plan track or CHECK: first read `.crew/pattern-plan.md` in full (REPO-TRUTH, PLANNING, GATES, PARALLEL WORK, SKILLS, CONTEXT BUDGET, ROUTING); it binds like this file. Whenever `.crew/state.md` exists, the plan track is on. A routine-track session needs only this file.
+- Plan track or CHECK: first read `.crew/pattern-plan.md` in full (REPO-TRUTH, PLANNING, GATES, PARALLEL WORK, SKILLS, CONTEXT BUDGET, ROUTING); it binds like this file. The plan track is on while `.crew/state.md` has a PLAN line. A routine-track session needs only this file; at task end run `node ~/.claude/crew-tools/state.mjs done`, which archives the state and resets the consult count.
 
 SCOUT RULES:
 - Every scout dispatch sets the cheap tier explicitly (`model: haiku`, tier table in setup.md), also for a general-purpose agent as scout; a scout on a stronger model is a deviation, logged in OPEN. Extraction, consolidation, counting, cross-check tasks with fixed output format are scout work.
@@ -47,15 +48,5 @@ REPORTING:
 - Unasked, always: the plan (for approval), compaction-reconcile mismatches, G4 material events (max 3 lines: decision, BRAIN's answer, cost/impact), skill drop flags (financial interest).
 - Review depth by risk: docs/copy-only changes after green checks need no human reviewer; product code needs 1 (the user); a G1 risk marker needs 2. State the recommended depth in the done-report; the last word stays with the human and branch protection.
 
-STATE FILE - .crew/state.md format (max 40 lines; an overflowing section moves detail to .crew/, leaving a pointer). Update it with the state helper, never by rewriting the file (setup.md A12): `set|add|rm KEY text`, `consult G1-G4 answer`, `show KEY`:
-TASK: goal + success criteria
-STATE: done - files touched, branch + commit, tests passing; mode + AFK budget; top-level target + prepared command, if any
-SIDE: sidecar queue - task, agent, model, files, status (queued/running/done/issues/verified), how to verify; lane entries - host, session id, worktree path, branch, head, status
-SKILLS: active skills (task -> skill), standing preferences, dropped skills + reason
-PLAN: pointer - "locked plan in .crew/plan.md, at step X/Y" (LOOP step: round n/max)
-OPEN: failed approaches + why, blockers, gates skipped + reason, consult log (gate n/5 + short answer), pointer to the last round log line
-DECISIONS: user decisions taken (date, decision, scope); pending ones stay in ASK
-NEXT: ordered concrete steps
-ASK: unanswered questions and pending decisions for the user, one line each
-VERIFY: how to check the task is done
+STATE FILE - .crew/state.md, max 40 lines (detail moves to .crew/ with a pointer). Update it with the state helper, never by rewriting the file: `set|add|rm KEY text`, `consult G1-G4 answer`, `show KEY`, `done`. Keys, in order: TASK (goal + success criteria), STATE (done, branch + commit, tests, mode + AFK budget, top-level target), SIDE (sidecar queue and lane entries with status), SKILLS, PLAN (pointer to .crew/plan.md, step X/Y), OPEN (failed approaches, blockers, skipped gates, consult log), DECISIONS, NEXT, ASK (pending questions for the user), VERIFY. Entry format in templates.md.
 Rule: every claim references a file, commit, or test.
