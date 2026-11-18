@@ -21,8 +21,12 @@ const GIT_ALLOWED = new Set(('add am apply archive bisect blame branch bundle ch
 const GH_API_VALUE_OPTIONS = new Set(['-H', '--header', '-q', '--jq', '-t', '--template', '--hostname', '--cache', '-X', '--method', '-p', '--preview']);
 const GH_API_FLAG_OPTIONS = new Set(['--paginate', '--slurp', '-i', '--include', '--silent', '--verbose']);
 // settings that can change a command, its remote or its destination
-const DANGEROUS_CONFIG = /^(?:(?:remote|branch|push|alias|url|include|includeif|credential|receive|uploadpack|transfer|diff|merge|filter|pager|gpg|sequence|submodule|protocol|http|https|ssh|fetch|pull|rebase|init|interactive|mergetool|difftool)\.|core\.(?:sshcommand|hookspath|pager|editor|fsmonitor|gitproxy|askpass|worktree|bare|alternaterefscommand|attributesfile|excludesfile)$)/i;
-const GIT_ENV = /\bGIT_(?:CONFIG|DIR|WORK_TREE|EXEC_PATH|SSH)\w*\s*=/;
+// the only settings a command may set with -c; any other key could change a command, a remote or a destination
+const SAFE_CONFIG = /^(?:user\.(?:name|email)|color\.[\w.-]+|advice\.[\w.-]+|i18n\.\w+|core\.(?:autocrlf|filemode|quotepath|safecrlf|precomposeunicode|whitespace|abbrev)|diff\.(?:algorithm|colormoved|renames|noprefix|context|mnemonicprefix)|log\.(?:abbrevcommit|decorate|date)|status\.(?:short|branch|showuntrackedfiles))$/i;
+// environment names that change git or run a program; PAGER=cat is what agents set to avoid a pager, so it passes
+const GIT_ENV = /\b(?:GIT_(?:CONFIG|DIR|WORK_TREE|EXEC_PATH|SSH|SEQUENCE_EDITOR|EXTERNAL_DIFF|ASKPASS|PROXY_COMMAND|TEMPLATE_DIR|EDITOR|PAGER(?!\s*=\s*cat\b))|SSH_ASKPASS|PAGER(?!\s*=\s*cat\b)|EDITOR|VISUAL)\w*\s*=/;
+const PS_ENV_WRITE = /\benv:\w*(?:GIT_|PAGER|EDITOR|VISUAL)\w*\s*=|Set-Item\s[^;|&\n]*\benv:\w*(?:GIT_|PAGER|EDITOR|VISUAL)|SetEnvironmentVariable\s*\(\s*['"]\w*(?:GIT_|PAGER|EDITOR|VISUAL)/i;
+const STDIN_PATH = /^(?:\/dev\/(?:stdin|tty|fd\/\d+)|\/proc\/[^/]+\/fd\/\d+)$/;
 // options that make git run a program
 const GIT_EXEC_OPTION = /^(?:--upload-pack|--receive-pack|--exec|--extcmd|--open-files-in-pager|--exec-path)(?:=|$)/;
 const COMMAND_VERBS = /^(?:push|merge|pull|tag|publish|release)$/;
@@ -139,8 +143,9 @@ function checkGitCommand(tokens, ctx) {
   while (i < tokens.length && tokens[i].startsWith('-')) {
     const value = tokens[i + 1] || '';
     if (tokens[i] === '-C' && value) dir = path.resolve(cwd, value);
-    if (tokens[i] === '-c' && DANGEROUS_CONFIG.test(value.split('=')[0])) return 'a git setting that can change a command or its destination cannot be checked';
-    if (/^--config-env(=|$)/.test(tokens[i]) && DANGEROUS_CONFIG.test((tokens[i].includes('=') ? tokens[i].slice(tokens[i].indexOf('=') + 1) : value).split('=')[0])) return 'a git setting that can change a command or its destination cannot be checked';
+    if (tokens[i] === '-c' && !SAFE_CONFIG.test(value.split('=')[0])) return 'a git setting that is not on the safe list cannot be checked';
+    if (/^--config-env(=|$)/.test(tokens[i])) return 'git --config-env cannot be checked';
+    if (GIT_EXEC_OPTION.test(tokens[i])) return 'a git option that runs a program cannot be checked';
     i += GIT_VALUE_OPTIONS.has(tokens[i]) ? 2 : 1;
   }
   const sub = tokens[i], args = tokens.slice(i + 1);
@@ -148,6 +153,11 @@ function checkGitCommand(tokens, ctx) {
   if (UNVERIFIABLE.test(sub)) return 'a git command with a variable or wildcard cannot be checked';
   if (!GIT_ALLOWED.has(sub)) return `the git command "${sub}" is not on the allowed list (an alias or a plumbing command cannot be checked)`;
   if (args.some((a) => GIT_EXEC_OPTION.test(a))) return 'a git option that runs a program cannot be checked';
+  if (['clone', 'fetch', 'pull', 'ls-remote'].includes(sub) && args.some((a) => /^-u/.test(a))) return 'a git -u option can name a program and cannot be checked';
+  if (sub === 'clone') {
+    const unsafe = args.some((a, k) => /^--template/.test(a) || ((a === '-c' || /^--config(=|$)/.test(a)) && !SAFE_CONFIG.test(((a.includes('=') ? a.slice(a.indexOf('=') + 1) : args[k + 1]) || '').split('=')[0])));
+    if (unsafe) return 'a clone template or a setting that is not on the safe list cannot be checked';
+  }
   if (sub === 'rebase' && args.some((a) => /^(?:-x|--exec)/.test(a))) return 'rebase --exec runs commands that cannot be checked';
   if (sub === 'submodule' && args[0] === 'foreach') return 'submodule foreach runs commands that cannot be checked';
   if (sub === 'bisect' && args[0] === 'run') return 'bisect run runs commands that cannot be checked';
@@ -195,8 +205,9 @@ function checkGitCommand(tokens, ctx) {
 // returns the reason to block, or null
 function checkCommand(command, cwd, run, depth = 0) {
   if (depth > 3) return 'a command nested too deeply to check is blocked';
-  command = command.replace(/\\\r?\n/g, ''); // a backslash before the line end joins the lines, as in the shell
-  if (GIT_ENV.test(command)) return 'a git environment override cannot be checked';
+  // a backslash before the line end joins the lines, unless that backslash is itself escaped
+  for (let before = ''; before !== command;) { before = command; command = command.replace(/(^|[^\\])((?:\\\\)*)\\\r?\n/g, '$1$2'); }
+  if (GIT_ENV.test(command) || PS_ENV_WRITE.test(command)) return 'an environment override that changes git or runs a program cannot be checked';
   if (SECRET_READ.test(command)) return 'reading a secret file is not allowed - use an environment variable';
   for (const m of command.matchAll(/\$\(([^()]*)\)|`([^`]*)`/g)) {
     const reason = checkCommand(m[1] ?? m[2], cwd, run, depth + 1);
@@ -209,16 +220,19 @@ function checkCommand(command, cwd, run, depth = 0) {
     if (!tokens.length) continue;
 
     // a nested shell or eval: check the inner text, and then still check the whole segment
-    const shell = tokens.findIndex((t) => /^(?:(?:ba|z|da)?sh|pwsh|powershell)(?:\.exe)?$/i.test(path.basename(t)));
+    const shell = tokens.findIndex((t) => /^(?:(?:ba|z|da|k|mk|c|tc|a)?sh|fish|pwsh|powershell)(?:\.exe)?$/i.test(path.basename(t)));
     const flag = shell < 0 ? -1 : tokens.findIndex((t, k) => k > shell && /^-\w*c\w*$/i.test(t));
-    const evalLike = /^(?:eval|iex|invoke-expression)$/i.test(tokens[0]);
+    const evalAt = tokens.findIndex((t) => /^(?:eval|iex|invoke-expression)$/i.test(t));
+    const evalLike = evalAt >= 0;
+    const sourcing = /^(?:source|\.)$/.test(tokens[0]);
     if (shell >= 0 && flag < 0) {
       const args = tokens.slice(shell + 1);
-      if (args.every((a) => a.startsWith('-')) || args.some((a) => /^<{1,3}-?/.test(a))) return 'a shell that reads its commands from input cannot be checked';
+      if (args.every((a) => a.startsWith('-')) || args.some((a) => /^<{1,3}-?/.test(a) || /^-[a-zA-Z]*s[a-zA-Z]*$/.test(a))) return 'a shell that reads its commands from input cannot be checked';
     }
-    if (evalLike && /[$`]/.test(tokens.slice(1).join(' '))) return 'text that is computed at run time cannot be run with eval';
-    if ((shell >= 0 || evalLike || /^(?:source|\.)$/.test(tokens[0])) && /[<>]\(/.test(seg)) return 'a process substitution given to a shell cannot be checked';
-    const inner = flag >= 0 ? tokens.slice(flag + 1).join(' ') : evalLike ? tokens.slice(1).join(' ') : '';
+    if ((shell >= 0 || evalLike || sourcing) && tokens.some((t) => STDIN_PATH.test(t))) return 'commands read from standard input cannot be checked';
+    if (evalLike && /[$`]/.test(tokens.slice(evalAt + 1).join(' '))) return 'text that is computed at run time cannot be run with eval';
+    if ((shell >= 0 || evalLike || sourcing) && /[<>]\(/.test(seg)) return 'a process substitution given to a shell cannot be checked';
+    const inner = flag >= 0 ? tokens.slice(flag + 1).join(' ') : evalLike ? tokens.slice(evalAt + 1).join(' ') : '';
     if (inner) {
       const reason = checkCommand(inner, cwd, run, depth + 1);
       if (reason) return reason;

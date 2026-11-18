@@ -192,6 +192,54 @@ describe('third and fourth security review', () => {
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
 });
 
+describe('fifth and sixth security review', () => {
+  it.each([
+    ['two line continuations in a row', 'git push origin \\\n\\\nmain'],
+    ['bash -s with an argument', 'bash -s foo'],
+    ['bash /dev/stdin', 'bash /dev/stdin'],
+    ['source /dev/stdin', 'source /dev/stdin'],
+    ['dot from a file descriptor', '. /dev/fd/0'],
+    ['ksh here-string', 'ksh <<< "git push origin main"'],
+    ['dash with an input redirect', 'dash < x'],
+    ['fish -c', 'fish -c "git push origin main"'],
+    ['pager set to a program', 'GIT_PAGER=less git log'],
+    ['editor set to a program', 'GIT_EDITOR=evil git commit'],
+    ['plain PAGER', 'PAGER=evil git log'],
+    ['plain EDITOR', 'EDITOR=x git commit'],
+    ['sequence editor', 'GIT_SEQUENCE_EDITOR=x git rebase -i HEAD~2'],
+    ['external diff', 'GIT_EXTERNAL_DIFF=evil git diff'],
+    ['PowerShell Set-Item on env', 'Set-Item env:GIT_PAGER evil'],
+    ['PowerShell SetEnvironmentVariable', "[Environment]::SetEnvironmentVariable('GIT_DIR','x')"],
+    ['PowerShell lower-case env write', '$env:git_dir = "x"'],
+    ['trailer command setting', 'git -c trailer.x.command=evil log'],
+    ['sendemail setting', 'git -c sendemail.smtpserver=x log'],
+    ['web browser setting', 'git -c web.browser=evil log'],
+    ['man viewer setting', 'git -c man.viewer=x log'],
+    ['log.showSignature', 'git -c log.showSignature=true log'],
+    ['core.ignorecase', 'git -c core.ignorecase=true status'],
+    ['core.symlinks', 'git -c core.symlinks=false status'],
+    ['key with a leading space', 'git -c " core.sshCommand=evil" fetch'],
+    ['global --exec-path', 'git --exec-path=/evil status'],
+    ['clone -u', 'git clone -u evil https://example.com/r.git'],
+    ['fetch -u', 'git fetch -u x'],
+    ['ls-remote -u', 'git ls-remote -u x origin'],
+    ['clone --template', 'git clone --template=x https://example.com/r.git'],
+    ['clone -c with a dangerous key', 'git clone -c core.sshCommand=evil https://example.com/r.git'],
+    ['clone --config with a dangerous key', 'git clone --config=remote.origin.push=x https://example.com/r.git'],
+    ['eval after builtin', 'builtin eval $CMD'],
+    ['eval after env', 'env eval "$(cat x)"'],
+    ['iex after nohup', 'nohup iex $CMD'],
+  ])('blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
+
+  it.each([
+    'GIT_PAGER=cat git log', 'PAGER=cat git log', 'git --no-pager log',
+    'git -c user.name=x commit -m y', 'git -c color.ui=always log', 'git -c core.autocrlf=false commit -m x',
+    'git -c advice.detachedHead=false checkout main', 'git -c diff.algorithm=patience diff',
+    'git clone https://example.com/r.git', 'git clone -c user.name=x https://example.com/r.git', 'git clone --depth 1 https://example.com/r.git',
+    'env eval "echo hi"', 'echo a \\\\', 'bash -x scripts/ci.sh', 'sh scripts/install.sh --flag',
+  ])('allows %s', (command) => expect(bash(command)).toBeNull());
+});
+
 describe('releases and pull requests', () => {
   it.each(['gh release create v1', 'npm publish', 'pnpm run release', 'yarn publish'])('blocks %s', (c) => {
     expect(bash(c)).toMatch(/release publish/);
