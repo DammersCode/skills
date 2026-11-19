@@ -16,6 +16,22 @@ afterEach(() => {
 });
 const read = () => JSON.parse(fs.readFileSync('.crew/board.json', 'utf8'));
 
+describe('store question limit', () => {
+  it('follows the consult limit in .crew/state.md and publishes it', () => {
+    fs.mkdirSync('.crew');
+    fs.writeFileSync('.crew/state.md', 'STATE: mode 3, consult limit 2\n');
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    expect(read().limit).toBe(2);
+    apply({ op: 'ask', id: 'T1' });
+    apply({ op: 'ask', id: 'T1' });
+    expect(() => apply({ op: 'ask', id: 'T1' })).toThrow('advisor cap: 2 questions in total');
+  });
+  it('allows 5 without a state file', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    expect(read().limit).toBe(5);
+  });
+});
+
 describe('store', () => {
   it('refuses an inherited name as an operation and leaves no temp file', () => {
     expect(() => apply({ op: 'constructor' })).toThrow('usage');

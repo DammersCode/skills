@@ -36,7 +36,7 @@ During a task, `CHECK` reviews the last finished step, `COMMANDS` lists the comm
 4. The pilot commits by itself on a work branch, step by step. A scout finds the existing export code. The lint hook from setup.md B2 runs after each edit.
 5. You type `CHECK`. The inspector reviews the last finished step and returns PASS.
 6. The inspector passes the full diff. Nothing changed after G1, so G3 needs no consult. The pilot pushes the work branch without asking and waits for green CI.
-7. The done report quotes the real output: `pnpm test: 52 passed, 0 failed`, commit `a1b2c3d`, consults 0/5.
+7. The done report quotes the real output: `pnpm test: 52 passed, 0 failed`, commit `a1b2c3d`, consults 0/5 (or your limit).
 8. The pilot prints `gh pr create --base main --fill`. You run it yourself, because no agent publishes to the top level.
 
 ## Who does what
@@ -71,7 +71,7 @@ A task gets at most 5 consults across all gates. Priority: G4, G3, G2, G1. When 
 | G1 plan gate | Before the plan locks, if the plan has a risk marker: a new dependency, more than 5 steps, changes across modules, a data migration, or an external or paid API. Otherwise the pilot writes a self-check line. | Modes 1 and 2: you approve the plan. Mode 3: it locks after the gate. | 1 consult or none |
 | G2 stuck gate | When the same error failed twice with the same fix approach. | Mode 1: you. Modes 2 and 3: the pilot. | 1 consult |
 | G3 done gate | Before "done", if the plan locked again, G2 fired, or the inspector returned ISSUES. | Mode 1: you. Modes 2 and 3: the pilot. | 1 consult or none |
-| G4 decision gate | Before a costly, architectural, irreversible or security-relevant decision. | Modes 1 and 2: you. Mode 3: the pilot decides cost and architecture within your budget, and never runs an irreversible or security-relevant action. | 1 consult per plan step, for all its decisions |
+| G4 decision gate | Before a costly, architectural, irreversible or security-relevant decision. | Modes 1 and 2: you. Mode 3: the pilot decides cost and architecture while advisor questions remain, and never runs an irreversible or security-relevant action. | 1 consult per plan step, for all its decisions |
 
 ## The three modes
 
@@ -79,7 +79,9 @@ The picker recommends a mode. Your reply decides. To change the mode during a ta
 
 - 1 GRILL: the pilot asks you about every decision, every gate result and every replan. Before the plan locks, it asks 1 or 2 questions about the riskiest assumptions.
 - 2 FOCUSED (default): the pilot asks only about plan approval, G4, irreversible actions and failed consults. It runs and logs the rest.
-- 3 AFK (away from keyboard): the pilot runs only the locked plan, within your budget, for example `3, $5 per decision, $20 per task` (default $3 and $10, and per round in a [LOOP step](#the-fix-loop)). The pilot estimates each cost from the token counts of the helpers it ran. It stops and asks before an irreversible or security-relevant action, or when the budget is used up. Rich? Say `3, no limit` and the pilot never stops for cost. Your wallet is fine, but the safety rules still apply: no irreversible actions and no push to the top level.
+- 3 AFK (away from keyboard): the pilot runs only the plan you confirmed. You set limits with your reply, for example `3, 4 questions, 8 steps, 3 rounds`. A question is one advisor consult, and the limit counts for the whole task (default and maximum: 5). Steps and rounds have no limit unless you name one. The pilot stops and asks before an irreversible or security-relevant action, or when a limit is reached. Rich? Say `3, 5 questions`: that is the most there is. The safety rules still apply: no irreversible actions and no push to the top level.
+
+In every mode except the routine track, the pilot prints the full path of the plan file and starts work only after you confirm the plan.
 
 Mode 3 expects setup.md A7 and A8. Without them, the picker shows "environment ready for AFK: no" and never suggests mode 3. If you pick 3 anyway, the pilot runs the check again. Your explicit go starts mode 3 without Bash sidecars only when the sandbox is missing; missing deny rules or guard hook (A7, A8) block mode 3 even then.
 
@@ -107,7 +109,7 @@ flowchart TD
   E["Pilot works the plan<br/>step by step"]
   E -.->|"same error twice"| G2{{"G2 stuck gate<br/>advisor: root cause"}}
   G2 -.->|"new approach"| E
-  E -.->|"costly, architectural,<br/>irreversible or security"| G4{{"G4 decision gate<br/>advisor, then you<br/>mode 3: pilot within budget,<br/>never irreversible"}}
+  E -.->|"costly, architectural,<br/>irreversible or security"| G4{{"G4 decision gate<br/>advisor, then you<br/>mode 3: pilot while questions remain,<br/>never irreversible"}}
   G4 -.->|"decision"| E
   E --> I["Inspector<br/>reviews the diff"]
   I -.->|"ISSUES"| E

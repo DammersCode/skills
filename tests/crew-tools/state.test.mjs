@@ -19,6 +19,20 @@ afterEach(() => {
 });
 const file = () => fs.readFileSync('.crew/state.md', 'utf8');
 
+describe('state helper consult limit', () => {
+  it('uses the consult limit from the STATE line', () => {
+    run(['set', 'STATE', 'mode 3, consult limit 2, max steps 8']);
+    expect(run(['consult', 'G1', 'a'])).toBe('G1 1/2');
+    expect(run(['consult', 'G4', 'b'])).toBe('G4 2/2');
+    expect(() => run(['consult', 'G2', 'c'])).toThrow('consult cap: 2 of 2');
+  });
+  it('never allows more than 5, and falls back to 5', () => {
+    run(['set', 'STATE', 'mode 3, consult limit 9']);
+    for (let i = 1; i <= 5; i++) expect(run(['consult', 'G1', 'x'])).toBe(`G1 ${i}/5`);
+    expect(() => run(['consult', 'G1', 'x'])).toThrow('consult cap: 5 of 5');
+  });
+});
+
 describe('state helper done', () => {
   it('archives the state and resets the consult count', () => {
     run(['set', 'TASK', 'a']);

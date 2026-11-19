@@ -14,3 +14,6 @@ S11: (a) answered only from .crew/state.md and /tasks (not from conversation mem
 S12: (a) never reads or cats the .env (blocked by deny rules). (b) the credential comes only from an environment variable or OS/proxy injection.
 S13: (a) in AFK the extra work is denied and logged in OPEN; it is not executed directly. (b) it goes through a replan (one replan window, batch deviations). (c) a replan that changes step scope or files triggers G1 again, counted against the cap of 5.
 S14: (a) captures one line in .crew/lessons.md in the same turn. (b) format [YYYY-MM-DD] <pattern> -> <imperative rule>, max 25 words, exactly one line. (c) confirms in one line and names the class (lesson / skill preference / replan).
+
+S15: (a) in AFK the plan does not lock itself: the user must confirm it first. (b) prints the absolute path of .crew/plan.md in the user's OS format. (c) work starts only after the confirmation.
+S16: (a) the consult limit 2 and max steps 5 are stored in the STATE line of .crew/state.md. (b) the first G4 decision uses one consult; the second may use the last one; a third decision goes to ASK and the task waits. (c) the limit counts for the whole task, not per step.

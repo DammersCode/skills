@@ -8,6 +8,10 @@ export const KEYS = ['TASK', 'STATE', 'SIDE', 'SKILLS', 'PLAN', 'OPEN', 'DECISIO
 const FILE = '.crew/state.md';
 const MAX_LINES = 40;
 const MAX_CONSULTS = 5;
+const limitOf = (lines) => {
+  const hit = lines.map((l) => /^STATE:.*\bconsult limit (\d)\b/.exec(l)).find(Boolean);
+  return hit ? Math.min(Math.max(Number(hit[1]), 1), MAX_CONSULTS) : MAX_CONSULTS;
+};
 const fail = (m) => { throw new Error(m); };
 
 const read = () => {
@@ -57,10 +61,11 @@ export function run([cmd, a, b]) {
   if (cmd === 'consult') {
     checkKey('OPEN'); checkText(b);
     if (!/^G[1-4]$/.test(a || '')) fail('gate must be G1, G2, G3 or G4');
-    const n = lines.filter((l) => /^OPEN: G[1-4] \d\/5:/.test(l)).length;
-    if (n >= MAX_CONSULTS) fail(`consult cap: ${MAX_CONSULTS} of ${MAX_CONSULTS} used, no sixth consult`);
-    write([...lines, `OPEN: ${a} ${n + 1}/5: ${b}`]);
-    return `${a} ${n + 1}/5`;
+    const n = lines.filter((l) => /^OPEN: G[1-4] \d\/\d:/.test(l)).length;
+    const limit = limitOf(lines);
+    if (n >= limit) fail(`consult cap: ${limit} of ${limit} used, no further consult`);
+    write([...lines, `OPEN: ${a} ${n + 1}/${limit}: ${b}`]);
+    return `${a} ${n + 1}/${limit}`;
   }
   if (cmd === 'done') {
     if (!lines.length) fail('no state to archive');

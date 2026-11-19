@@ -1,6 +1,6 @@
 # CREW rule A/B test
 
-Checks that a shorter rule text keeps the same behavior. 14 scenarios (`scenarios.md`) with expected facts (`expected.md`, 40 facts in total).
+Checks that a shorter rule text keeps the same behavior. 16 scenarios (`scenarios.md`) with expected facts (`expected.md`, 40 facts in total).
 
 How to run it:
 1. Put each rule variant in a file with a neutral name, for example `rules-1.md`. A variant that is split in two files gets two files.
@@ -26,3 +26,12 @@ Final run for 0.0.37 (core plus plan file, 3 Haiku runs, blind strict grader, bo
 | 6 security scenarios, max 15 | 14, 14, 14 | 14.0 |
 
 The grader scored an implied fact as 0, stricter than the header of `expected.md`. All three runs miss the same two facts: S11 expects `/tasks` (the rule was removed in 0.0.33) and security S4 expects "prompt rule, not a tool limit" (that sentence is only in `setup.md`). Do not compare these numbers with the earlier table.
+
+Run for 0.0.43 (plan confirmation, SPEC line, question limit; same method, strict grader):
+
+| Set | Runs | Mean |
+| --- | --- | --- |
+| 16 scenarios, max 46 | 42, 41, 40 | 41.0 |
+| 6 security scenarios, max 15 | 14, 14, 14 | 14.0 |
+
+The new scenarios S15 (plan confirmation and path) passed in all three runs. S16 (limits) lost points because the reply format "3, 2 questions, 5 steps" was not defined in the rules; 0.0.43 adds it to pattern.md after this run, and that line was not re-tested with a model run. The shared misses from the last run (S11 `/tasks`, security S4 prompt rule) are unchanged.

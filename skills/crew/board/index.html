@@ -276,7 +276,7 @@ function render() {
 
 function head() {
   const n = board.consults || 0;
-  $('dots').textContent = `${n}/5`;
+  $('dots').textContent = `${n}/${board.limit || 5}`;
   $('advisor').title = `Advisor questions used in total: ${n} of 5 allowed. The advisor is a stronger model the pilot asks at key decisions.`;
   const age = board.updated ? Date.now() - board.updated : 0;
   const stale = age > STALE_MS && board.tasks.some((t) => t.status !== 'done');
@@ -388,7 +388,7 @@ function helpBody() {
   };
   section('Header', [
     [ic('search'), 'Search all tasks. Small typos still match.'],
-    [ic('lightbulb'), 'Advisor questions used in total, out of 5 allowed (shown as 2/5). The number on a card is how often it asked. The advisor is a stronger model that the pilot, the main working session, asks at key decisions.'],
+    [ic('lightbulb'), 'Advisor questions used in total, out of the limit for this task (shown as 2/5). The number on a card is how often it asked. The advisor is a stronger model that the pilot, the main working session, asks at key decisions.'],
     [ic('activity'), 'Working: a task is in progress, the background wave moves.'],
     [ic('pause'), 'Idle: nothing is in progress, the wave stands still.'],
     [ic('clock'), 'Stale: no update for 10 minutes while work is open.'],

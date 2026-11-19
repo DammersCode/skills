@@ -2,6 +2,13 @@ import fs from 'node:fs';
 
 export const STATUSES = ['backlog', 'progress', 'review', 'done', 'issues'];
 const file = '.crew/board.json';
+// the limit lives in .crew/state.md STATE, "consult limit N"; 5 when absent
+const stateLimit = () => {
+  try {
+    const hit = /^STATE:.*\bconsult limit (\d)\b/m.exec(fs.readFileSync('.crew/state.md', 'utf8'));
+    return hit ? Math.min(Math.max(Number(hit[1]), 1), 5) : 5;
+  } catch { return 5; }
+};
 const fail = (m) => { throw new Error(m); };
 
 // Windows refuses a rename while the server has the file open for reading
@@ -38,7 +45,7 @@ export function apply({ op, ...a }) {
     },
     ask: () => {
       need();
-      if ((board.consults || 0) >= 5) fail('advisor cap: 5 questions in total');
+      if ((board.consults || 0) >= stateLimit()) fail(`advisor cap: ${stateLimit()} questions in total`);
       task.asks = (task.asks || 0) + 1;
       board.consults = (board.consults || 0) + 1;
     },
@@ -47,6 +54,7 @@ export function apply({ op, ...a }) {
   };
   (Object.hasOwn(ops, op) ? ops[op] : () => fail('usage: add|set|tag|detail|consults|ask|rm|prune'))();
 
+  board.limit = stateLimit();
   board.updated = Date.now();
   fs.mkdirSync('.crew', { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;

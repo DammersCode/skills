@@ -9,7 +9,7 @@ The inspector has no Write tool, so it returns its findings and the pilot saves 
 The pilot sends this when it calls the inspector on a chunk, on a sidecar diff, or on CHECK.
 
 ```
-Round <n>, inspector, scope <globs>, base <commit>, criterion <plan step completion criterion>.
+Round <n>, inspector, scope <globs>, base <commit>, criterion <plan step completion criterion>, spec <the SPEC line it quotes, or none>.
 Repo rules that apply: <paths, e.g. AGENTS.md sections> - quote the rule you cite.
 For each finding: file:line, rule or behavior broken, regression (caused by an earlier CREW fix commit) or new defect.
 Sibling sweep: grep every other place that states the same claim; list all sites.
@@ -54,7 +54,8 @@ Report max 10 lines: files, commits, test output lines, extras, deviations.
 The pilot writes this when the plan locks. Each step has one completion criterion and lists the files it touches. If the plan has no risk marker, G1 needs no consult, and the pilot adds the self-check line instead.
 
 ```
-<n>. <step> - files <globs> - criterion <one verifiable condition> - skills <max 2>
+SPEC: <file, issue, PR or note, or none>
+<n>. <step> - files <globs> - criterion <one verifiable condition, quoting the SPEC line> - skills <max 2>
 self-check: one criterion per step <yes|no>, order sound <yes|no>, top risks <1>; <2>
 ```
 
@@ -64,7 +65,7 @@ The pilot writes this after the plan locks, after each finished step, and after 
 
 ```
 TASK: <goal> - success: <criteria>
-STATE: <files, branch, commit, tests> - mode <1|2|3>, budget <$ per decision, $ per task> - top level <target, prepared command>
+STATE: <files, branch, commit, tests> - mode <1|2|3>, consult limit <1-5>, max steps <n>, max rounds <n> - top level <target, prepared command>
 SIDE: <sidecar and lane entries>
 SKILLS: <task -> skill>; preferences <...>; dropped <skill - reason>
 PLAN: locked plan in .crew/plan.md, at step <x>/<y> (LOOP step: round <n>/<max>)
@@ -105,7 +106,7 @@ R<n> <date> must-fix <m> (regressions <r>, new <d>) commits <sha,...> report .cr
 The pilot adds the first line after each consult with the advisor. It adds a "skipped" line when the 5-consult cap is used up or a consult fails.
 
 ```
-G<1-4> <n>/5: <short answer>
+G<1-4> <n>/<limit>: <short answer>
 G<1-4> skipped (cap)
 G<1-4> skipped: <reason>
 ```
@@ -139,7 +140,7 @@ The prior-art scout returns this before a large plan step or a new mechanism.
 The pilot sends this when the DONE-CHECKLIST holds. Review depth: 0 for docs-only changes after green checks, 1 for product code, 2 for a plan with a risk marker.
 
 ```
-Done: <task>. Checks: <command: summary line>, commit <sha>. Consults <n>/5. Review depth <0|1|2>: <reason>.
+Done: <task>. Checks: <command: summary line>, commit <sha>. Consults <n>/<limit>. Review depth <0|1|2>: <reason>.
 ```
 
 ## Publish command (after DONE-CHECKLIST)

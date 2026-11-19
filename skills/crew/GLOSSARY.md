@@ -5,7 +5,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Term | Meaning | Used in |
 | --- | --- | --- |
 | Advisor | A separate model on the advisor tier (Fable) that answers one question at a gate and writes no code. | [README: who does what](README.md#who-does-what) |
-| AFK | "Away from keyboard": mode 3, in which the pilot runs the locked plan alone within your budget, and stops with the open decision in ASK when the budget is used up or an irreversible or security-relevant action comes up. | [README: modes](README.md#the-three-modes) |
+| AFK | "Away from keyboard": mode 3, in which the pilot runs the confirmed plan alone, and stops with the open decision in ASK when a limit is reached or an irreversible or security-relevant action comes up. | [README: modes](README.md#the-three-modes) |
 | Agent file | A file `~/.claude/agents/<name>.md` that sets the model, the effort and the tools of one helper. | [setup.md A5](setup.md#a5-agent-files) |
 | API | An interface that code calls, such as a web service. | [pattern-plan.md](pattern-plan.md) (GATES, G1) |
 | ASK | The section of the state file that holds the open questions and pending decisions for you. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
@@ -15,7 +15,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Bootstrap line | One line in `~/.claude/CLAUDE.md` that makes a session warn you when a repo has no CREW pattern. | [setup.md A6](setup.md#a6-bootstrap-line) |
 | BRAIN | The name that pattern.md uses for the advisor. | [pattern.md](pattern.md) (roles at the top) |
 | Branch protection | A setting on the git server that blocks direct pushes to a branch such as `main`, as a backstop for the guard hook. | [setup.md A8](setup.md#a8-top-level-guard-hook) |
-| Budget | The cost limit for mode 3, per decision and per task, that you set with your mode reply (default $3 and $10). | [README: modes](README.md#the-three-modes) |
+| Limits | What you can set for mode 3 with your reply: the most advisor questions in the task (1 to 5, default 5), and optionally the most steps and rounds. | [README: modes](README.md#the-three-modes) |
 | Check | A command that tests the work and passes or fails, such as lint, typecheck, tests or CI. | [setup.md B2](setup.md#b2-check-hooks) |
 | CHECK | The command that you type to make the inspector review the last finished chunk. | [README: quick start](README.md#quick-start) |
 | Chunk | The diff of one finished plan step. | [templates: inspector brief](templates.md#inspector-brief) |
@@ -92,7 +92,8 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Skill | An instruction folder that an agent loads for one kind of task, at most 2 per plan step. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | SKILLS | The section of the state file with the active skills, your standing preferences and the dropped skills. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | Smoke test | A short test that only shows that the main function still runs. | [setup.md B2](setup.md#b2-check-hooks) |
-| STATE | The section of the state file with what is done, the mode, the budget and the top-level target. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
+| SPEC | The file, issue or note that says what the work must do. The plan names it, and each criterion quotes it. | [templates: plan](templates.md#plan-crewplanmd) |
+| STATE | The section of the state file with what is done, the mode, the limits and the top-level target. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | State file | The file `.crew/state.md` (at most 40 lines, plain text, out of git or committed only on a task branch) where the pilot keeps the plan position, the status and the open decisions. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | Subagent | A helper agent that the pilot starts inside its session, with its own model and tools. | [setup.md A5](setup.md#a5-agent-files) |
 | TASK | The section of the state file with the goal and the success criteria. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
