@@ -120,7 +120,7 @@ Mode 3 (AFK) needs the deny rules (step 1) and the guard hook (A8). In mode 3, s
    ```json
    "permissions": { "deny": [
      "Read(**/.env)", "Read(**/.env.*)", "Read(**/secrets/**)",
-     "Read(**/*.pem)", "Read(**/*.key)", "Read(**/*credentials*)", "Read(**/*.token)",
+     "Read(**/*.pem)", "Read(**/*.key)", "Read(**/credentials)", "Read(**/credentials.json)", "Read(**/.git-credentials)", "Read(**/*.token)",
      "Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(~/.config/gh/**)"
    ] }
    ```
@@ -160,7 +160,7 @@ Mode 3 (AFK) needs the deny rules (step 1) and the guard hook (A8). In mode 3, s
 Notes for mode 3 (no action unless they apply to you):
 
 - Native Windows has no OS sandbox. Do not add the `sandbox` block there, because `failIfUnavailable: true` makes Claude Code exit at startup. Run long mode-3 work in WSL2, a VM (virtual machine) or a cloud session. Without one, mode 3 runs without Bash sidecars, and the session check (C1) prints `(no Bash sidecars)`. The pilot keeps its own Bash, because tests need it.
-- Long mode-3 work (over 1 hour, or risky commands) runs in a [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web.md) or in a devcontainer (a development container) whose firewall blocks all traffic that you do not allow. A cloud session runs in an isolated VM with its own clone and limited network access, and keeps secrets as network secrets, never in environment variables. Use `--dangerously-skip-permissions` only inside a container or VM, never on your own machine.
+- Long mode-3 work (over 1 hour, or risky commands) runs in a [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web.md) (only if its VM has the deny rules and the guard, which are user-level files by default) or in a devcontainer (a development container) whose firewall blocks all traffic that you do not allow. A cloud session runs in an isolated VM with its own clone and limited network access, and keeps secrets as network secrets, never in environment variables. Use `--dangerously-skip-permissions` only inside a container or VM, never on your own machine.
 - A cloud session from native Windows uploads the repo folder as it is, including `.env`. Push to the remote first, or use the GitHub app clone, so that the upload carries no secrets. Deny rules block reads by the model, not the upload.
 
 Push and PR (pull request) need no ask rules, because the guard hook (A8) is the hard boundary in every mode. An ask rule on a work-branch push stalls mode 3.
@@ -212,7 +212,7 @@ The hook does not see these:
 
 - A script that runs git inside (the hook cannot read the script), and a command stored in a variable.
 - A release build under a script name that `RELEASE` does not match, for example `npm run build:release`. pattern.md SAFETY forbids release builds, so add such script names to `RELEASE`.
-- A secret read through a tool that is not in the reader list, or a path that the secret patterns do not name. Treat the secret check as a filter. The sandbox and the deny rules of A7 are the real enforcement, and the hook is not a sandbox.
+- A secret read through a tool that is not in the reader list, or a path that the secret patterns do not name. `.npmrc` and `.pypirc` are not on the secret list either. Treat the secret check as a filter. The sandbox and the deny rules of A7 are the real enforcement, and the hook is not a sandbox.
 
 The hook checks each command segment (split at `&&`, `||`, `;`, `|`, `&` and newline) from its start. The text of a heredoc and a quoted line are data, not commands, so a git push inside them is not checked as one (secret names in them still are). A `cd` to a literal folder moves the folder the branch is read from; a `cd` it cannot resolve blocks a later push, merge or pull.
 
@@ -239,12 +239,12 @@ Optional: skip it to save tokens. CREW needs no board rules without it, and `pat
 - Do (Agent): copy the folder `board/` from the installed skill folder to `~/.claude/crew-board/`. It holds `board.mjs` (CLI), `store.mjs`, `server.mjs`, `index.html`, `fuzzy.mjs`, `wave.mjs` and the folder `xmb/`. Then run `node ~/.claude/crew-board/board.mjs add smoke test && node ~/.claude/crew-board/board.mjs rm smoke` in the repo root.
 - Expect: both commands exit 0 and `.crew/board.json` exists. The server uses port 6787; set `CREW_BOARD_PORT` to change it.
 - If not: Node 18 or later is required. Check `node --version`.
-- Do (Agent, once per repo that wants the board): append this line to the project `CLAUDE.md`: `CREW board is on: after each state.md update mirror the tasks with ~/.claude/crew-board/board.mjs (setup.md A11 CLI), log each advisor consult with ask <id>, at plan lock run consults 0 and add the card PLAN.`
+- Do (Agent, once per repo that wants the board): append this line to the project `CLAUDE.md`: `CREW board is on: after each state.md update mirror the tasks with ~/.claude/crew-board/board.mjs (setup.md A11 CLI), log each advisor consult with ask <id>, when the plan track starts (before G1) run consults 0 and add the card PLAN.`
 - Expect: the next session mirrors its plan steps to the board. To turn the board off, delete that line.
 
 Card detail (the third `add` argument, or `detail <id> <text>`): written for a reader with ADHD, max 8 lines, no preamble. Line 1 is the goal or the next action. Then at most 5 numbered steps or the done criterion. Plain, matter-of-fact words. If the task has a flow or a connection between services (for example client, API, queue, database), add a small ASCII diagram in a fenced block (three backticks), max 8 lines, boxes and arrows.
 
-CLI, run in the repo root: `node ~/.claude/crew-board/board.mjs add <id> <title> [detail]`, `set <id> backlog|progress|review|done|issues`, `tag <id> <text>` (for example `sidecar` or `lane`), `detail <id> <text>`, `consults <0-5>` (set the total), `ask <id>` (one advisor question: +1 on the card and on the total, refused at 5; run `consults 0` when a new plan locks, and use the card `PLAN` for the G1 question before the lock), `rm <id>` and `prune` (removes all done cards, so the file stays small). A card with status `issues` shows in the In progress column with a red warning icon.
+CLI, run in the repo root: `node ~/.claude/crew-board/board.mjs add <id> <title> [detail]`, `set <id> backlog|progress|review|done|issues`, `tag <id> <text>` (for example `sidecar` or `lane`), `detail <id> <text>`, `consults <0-5>` (set the total), `ask <id>` (one advisor question: +1 on the card and on the total, refused at the STATE consult limit; run `consults 0` and add the card `PLAN` when the plan track starts, before the G1 question), `rm <id>` and `prune` (removes all done cards, so the file stays small). A card with status `issues` shows in the In progress column with a red warning icon.
 
 ### A12. State helper
 
@@ -258,9 +258,9 @@ Commands, run in the repo root: `set NEXT "step 4"` replaces a section, `add OPE
 
 ### B1. Pattern in the project CLAUDE.md
 
-- Do (Agent): append the full text of `pattern.md` from the installed skill folder to the project `CLAUDE.md`. Do not reword it. Also copy `pattern-plan.md` from the same folder to `.crew/pattern-plan.md` in the repo; the plan track reads it. The folder is `~/.claude/skills/crew/` after `npx skills add ... -g`, or `.claude/skills/crew/` in the repo after an install without `-g`. Pointer variant: commit `pattern.md` as `.crew/pattern.md` (next to `.crew/pattern-plan.md`) and add one line to `CLAUDE.md`: "You are running the CREW pattern: read .crew/pattern.md in full at session start - it is binding."
+- Do (Agent): append the full text of `pattern.md` from the installed skill folder to the project `CLAUDE.md`. Do not reword it. Also copy `pattern-plan.md` and `templates.md` from the same folder to `.crew/` in the repo; the plan track reads them. The folder is `~/.claude/skills/crew/` after `npx skills add ... -g`, or `.claude/skills/crew/` in the repo after an install without `-g`. Pointer variant: commit `pattern.md` as `.crew/pattern.md` (next to `.crew/pattern-plan.md`) and add one line to `CLAUDE.md`: "You are running the CREW pattern: read .crew/pattern.md in full at session start - it is binding."
   Use the full text by default. Use the pointer variant if you want `CLAUDE.md` to stay short.
-- Expect: `CLAUDE.md` contains the words "You are running the CREW pattern" (full text or pointer line), and `.crew/pattern-plan.md` exists.
+- Expect: `CLAUDE.md` contains the words "You are running the CREW pattern" (full text or pointer line), and `.crew/pattern-plan.md` and `.crew/templates.md` exist.
 - If not: the bootstrap line (A6) reports "CREW pattern not active in this repo" in the next session.
 
 ### B2. Check hooks

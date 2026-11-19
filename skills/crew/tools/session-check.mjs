@@ -47,7 +47,7 @@ export function summarize({ user = [], project = [] }, works = guardWorks, insta
 export function report(s) {
   return [
     `deny ${s.deny}, ask ${s.ask}, secrets rule ${s.secretsRule}, git guard ${s.guard}, sandbox ${s.sandbox}`,
-    `environment ready for AFK: ${s.ready ? 'yes' : 'no'}${s.sandbox ? '' : ' (no Bash sidecars)'}`,
+    `environment ready for AFK: ${s.ready ? 'yes' : 'no'}${s.sandbox ? '' : ' (no Bash sidecars; needs your explicit go)'}`,
     `part A complete: ${s.partA ? 'yes' : 'no'} (agent files ${s.agents}/${AGENT_FILES.length})`,
   ].join('\n');
 }

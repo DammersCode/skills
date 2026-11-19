@@ -9,10 +9,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const TOP = ['main', 'master']; // top-level branches for every repo on this machine
-const RELEASE = /^(gh\s+release\s+(create|upload|edit)|gh\s+workflow\s+run\s+\S*(?:release|publish|deploy)|(?:npx|pnpx|bunx|(?:pnpm|yarn)\s+dlx)\s+(?:semantic-release|release-it|changeset\s+publish)|(?:npm|pnpm|yarn)\s+(?:exec\s+)?(?:semantic-release|changeset\s+publish)|(npm|pnpm|yarn)\s+(npm\s+)?publish|(npm|pnpm|yarn)\s+(run\s+)?release)\b/;
+const RELEASE = /^(?:gh\s+release\s+(?:create|upload|edit)|gh\s+workflow\s+run\s+\S*(?:release|publish|deploy)|(?:npx|pnpx|bunx)(?:\s+-\S+)*\s+(?:semantic-release|release-it|changeset\s+publish)|(?:pnpm|yarn)\s+dlx(?:\s+-\S+)*\s+(?:semantic-release|release-it|changeset\s+publish)|(?:npm|pnpm|yarn|bun)(?:\s+-\S+(?:\s+\S+)?)*\s+(?:exec\s+)?(?:semantic-release|changeset\s+publish)|(?:npm|pnpm|yarn|bun)(?:\s+-\S+(?:\s+\S+)?)*\s+(?:run\s+)?(?:publish|release(?::\S+)?)\b|cargo\s+publish|twine\s+upload|poetry\s+publish)/i;
 const READER_LIST = 'cat less more head tail type bat nl tac strings xxd od base64 grep egrep fgrep rg sed awk source cp mv scp rsync curl wget gc get-content'.split(' ');
 const READERS = READER_LIST.join('|').replace('get-content', 'Get-Content');
-const SECRET = String.raw`(?:(?:^|[\s/\\'"=@])\.env(?:\.[\w-]+)?(?![\w-])|[\w-]\.(?:pem|key|token)(?![\w.-])|(?:^|[\s/\\'"=@])credentials(?:\.(?:json|ya?ml|xml|ini|csv|txt))?(?![\w.-])|\.git-credentials|\.netrc(?![\w-])|[/\\]\.ssh[/\\]|[/\\]\.aws[/\\]|[/\\]\.config[/\\]gh[/\\]|(?:^|[\s/\\'"=@])secrets[/\\])`;
+const SECRET = String.raw`(?:(?:^|[\s/\\'"=@])\.env(?:\.[\w-]+)?(?![\w-])|[\w-]\.(?:pem|key|token)(?![\w.-])|(?:[/\\]credentials(?:\.(?:json|ya?ml|xml|ini|csv|txt))?|(?:^|[\s'"=@])credentials\.(?:json|ya?ml|xml|ini|csv|txt))(?![\w.-])|\.git-credentials|\.netrc(?![\w-])|[/\\]\.ssh[/\\]|[/\\]\.aws[/\\]|[/\\]\.config[/\\]gh[/\\]|(?:^|[\s/\\'"=@])secrets[/\\])`;
 const SECRET_READ = new RegExp(String.raw`\b(?:${READERS})\b[^;&|\n]*${SECRET}|<\s*\S*${SECRET}`, 'i');
 const SECRET_NAMES = ['.env', '.env.local', '.env.production', 'server.pem', 'id.key', 'api.token', 'secrets/db', '.ssh/id_rsa', '.aws/credentials', '.config/gh/hosts.yml'];
 const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env']);
@@ -32,6 +32,8 @@ const PS_READ =/^\s*(?:Get-ChildItem|gci|ls|dir|Get-Item|gi|Test-Path|Write-Outp
 const psEnvWrite = (c) => PS_ENV_WRITE.test(c)
   || (/\benv:/i.test(c) && /GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS/i.test(c))
   || c.split(/[;|&\n]/).some((part) => /\bEnvironment::|SetEnvironmentVariable/i.test(part) || (/(?<!\$)\benv:/i.test(part) && !PS_READ.test(part) && !TEXT_TOOL.test(part)));
+// Git Bash writes a drive as /c/dir; Windows needs C:/dir
+const hostPath = (p) => (process.platform === 'win32' ? String(p).replace(/^\/([a-zA-Z])(?=\/|$)/, '$1:') : p);
 const stdinPath = (t) => { const p = path.posix.normalize(String(t).replace(/\\/g, '/')); return /^\/(?:dev|proc)\//.test(p) && p !== '/dev/null'; };
 // git accepts an unambiguous abbreviation of a long option, so any prefix of these counts
 const DANGEROUS_LONG = ['upload-pack', 'receive-pack', 'exec', 'extcmd', 'open-files-in-pager', 'exec-path', 'template', 'config', 'config-env'];
@@ -68,7 +70,7 @@ export function tokenize(s) {
     if (q === "'") { if (c === "'") q = null; else cur += c; continue; }
     if (q === '"') {
       if (c === '"') q = null;
-      else if (c === '\\' && i + 1 < s.length) cur += s[++i];
+      else if (c === '\\' && i + 1 < s.length && '$`"\\\n'.includes(s[i + 1])) cur += s[++i];
       else cur += c;
       continue;
     }
@@ -155,7 +157,7 @@ function checkGitCommand(tokens, ctx) {
   const { cwd, run, state } = ctx;
   const bin = path.basename(tokens[0]).replace(/\.exe$/i, '').toLowerCase();
   if (bin === 'gh') {
-    if (UNVERIFIABLE.test(tokens[1] || '') || UNVERIFIABLE.test(tokens[2] || '')) return 'a gh command with a variable or wildcard cannot be checked';
+    if (UNVERIFIABLE.test(tokens[1] || '') || (tokens[1] !== 'api' && UNVERIFIABLE.test(tokens[2] || ''))) return 'a gh command with a variable or wildcard cannot be checked';
     if (tokens[1] === 'api') return checkGhApi(tokens.slice(2));
     if (tokens[1] === 'pr' && ['create', 'merge'].includes(tokens[2])) {
       const args = tokens.slice(3);
@@ -175,7 +177,7 @@ function checkGitCommand(tokens, ctx) {
   let i = 1, dir = cwd;
   while (i < tokens.length && tokens[i].startsWith('-')) {
     const value = tokens[i + 1] || '';
-    if (tokens[i] === '-C' && value) dir = path.resolve(cwd, value);
+    if (tokens[i] === '-C' && value) dir = path.resolve(cwd, hostPath(value));
     if (tokens[i] === '-c' && !SAFE_CONFIG.test(value.split('=')[0])) return 'a git setting that is not on the safe list cannot be checked';
     if (/^--config-env(=|$)/.test(tokens[i])) return 'git --config-env cannot be checked';
     if (GIT_EXEC_OPTION.test(tokens[i]) || dangerousLong(tokens[i])) return 'a git option that runs a program cannot be checked';
@@ -196,7 +198,7 @@ function checkGitCommand(tokens, ctx) {
   if (sub === 'bisect' && args[0] === 'run') return 'bisect run runs commands that cannot be checked';
   if (sub === 'grep' && args.some((a) => /^-O/.test(a))) return 'grep -O opens a program that cannot be checked';
   if (ctx.dirUnknown && ['push', 'merge', 'pull'].includes(sub)) return 'a push, merge or pull after a cd that cannot be checked is blocked';
-  const current = () => (state.branch ??= run(dir, 'git', 'rev-parse', '--abbrev-ref', 'HEAD'));
+  const current = () => (state.branches[dir] ??= run(dir, 'git', 'rev-parse', '--abbrev-ref', 'HEAD'));
   if (sub === 'config') {
     const writes = args.some((a) => /^(--add|--unset|--unset-all|--replace-all|--edit|-e|--rename-section|--remove-section)$/.test(a));
     const reads = args.some((a) => /^(--get|--get-all|--get-regexp|--get-urlmatch|--list|-l|--show-origin|--show-scope)$/.test(a));
@@ -204,10 +206,11 @@ function checkGitCommand(tokens, ctx) {
   }
   if (['switch', 'checkout'].includes(sub)) {
     if (args.includes('--')) return null;
+    if (args.length === 1 && args[0] === '-') { state.branches[dir] = ''; return null; }
     const words = args.filter((a) => !a.startsWith('-'));
     const create = args.some((a) => /^-[bBcC]$/.test(a));
     const t = words[0];
-    if (t && (create || sub === 'switch' || (words.length === 1 && run(dir, 'git', 'rev-parse', '--verify', '-q', `refs/heads/${t}`)))) state.branch = t;
+    if (t && (create || sub === 'switch' || isTop(t) || (words.length === 1 && run(dir, 'git', 'rev-parse', '--verify', '-q', `refs/heads/${t}`)))) state.branches[dir] = t;
     return null;
   }
   if (sub === 'tag' && args.some((a) => !a.startsWith('-')) && !args.some((a) => /^(-l|--list|-d|--delete|-v|--verify)$/.test(a))) return top('tag creation');
@@ -219,7 +222,7 @@ function checkGitCommand(tokens, ctx) {
       const target = r.split(':').pop();
       const name = target === 'HEAD' ? current() : target;
       if (!name) return 'the current branch cannot be read, so the push is blocked';
-      if (isTop(name) || r.startsWith('refs/tags/')) return top('a push to the default branch or a tag');
+      if (isTop(name) || target.startsWith('refs/tags/') || r.startsWith('refs/tags/')) return top('a push to the default branch or a tag');
     }
     if (!refs.length) {
       const c = current();
@@ -311,12 +314,12 @@ function checkCommand(command, cwd, run, depth = 0) {
   for (let before = ''; before !== command;) { before = command; command = command.replace(/(^|[^\\])((?:\\\\)*)\\\r?\n/g, '$1$2'); }
   if (GIT_ENV.test(command) || psEnvWrite(command)) return 'an environment override that changes git or runs a program cannot be checked';
   const withoutMessages = command.replace(/(\bgit\s+commit\b[^;&|\n]*?\s-\w*m\s*)(?:"[^"]*"|'[^']*')/g, '$1""');
-  if (SECRET_READ.test(withoutMessages)) return 'reading a secret file is not allowed - use an environment variable';
+  if (SECRET_READ.test(withoutMessages.replace(/(\bstate\.mjs\s+(?:add|set|rm|consult)\s+\w+\s+)(?:"[^"]*"|'[^']*')/g, '$1""'))) return 'reading a secret file is not allowed - use an environment variable';
   for (const m of command.matchAll(/\$\(([^()]*)\)|`([^`]*)`/g)) {
     const reason = checkCommand(m[1] ?? m[2], cwd, run, depth + 1);
     if (reason) return reason;
   }
-  const ctx = { cwd, run, state: { branch: null } }; // the branch is read from git on first use
+  const ctx = { cwd, run, state: { branches: {} } }; // the branch of each folder is read from git on first use
   const segments = splitSegments(command);
   if (segments.openQuote) return 'a quote or heredoc that is never closed cannot be checked';
   for (const raw of segments) {
@@ -356,7 +359,7 @@ function checkCommand(command, cwd, run, depth = 0) {
     const verb = tokens.findIndex((t) => COMMAND_VERBS.test(t));
     if (verb > 0 && tokens.slice(0, verb).some((t) => !/^\w+=/.test(t) && NO_VARIABLE_OR_GLOB.test(t))) return 'a variable or wildcard in front of push, merge, tag or publish cannot be checked';
 
-    const rel = tokens.findIndex((t) => /^(?:gh|npm|npx|pnpm|pnpx|yarn|bunx)(?:\.exe|\.cmd)?$/i.test(path.basename(t)));
+    const rel = tokens.findIndex((t) => /^(?:gh|npm|npx|pnpm|pnpx|yarn|bun|bunx|cargo|twine|poetry)(?:\.exe|\.cmd)?$/i.test(path.basename(t)));
     if (rel >= 0 && RELEASE.test([path.basename(tokens[rel]).replace(/\.(exe|cmd)$/i, ''), ...tokens.slice(rel + 1)].join(' '))) return top('release publish');
 
     const readerAt = tokens.findIndex((t) => READER_LIST.includes(path.basename(t).toLowerCase()));
@@ -366,9 +369,10 @@ function checkCommand(command, cwd, run, depth = 0) {
       if (rest.some((t) => /[*?[]/.test(t) && t.replace(/[*?[\]]/g, '') && globMatchesSecret(t))) return 'a wildcard that can match a secret file is not allowed - name the file you need';
     }
 
-    if (/^(?:cd|chdir|pushd|set-location|sl)$/i.test(tokens[0])) {
+    if (/^(?:cd|chdir|pushd|popd|set-location|sl)$/i.test(tokens[0])) {
       const target = tokens.slice(1).find((t) => !t.startsWith('-'));
-      if (target && !target.startsWith('~') && !NO_VARIABLE_OR_GLOB.test(target)) { ctx.cwd = path.resolve(ctx.cwd, target); ctx.state.branch = null; } else ctx.dirUnknown = true;
+      const literal = target && !target.startsWith('~') && !NO_VARIABLE_OR_GLOB.test(target) && !/^\s*[({]/.test(raw);
+      if (literal) { ctx.cwd = path.resolve(ctx.cwd, hostPath(target)); ctx.state.branches = {}; } else ctx.dirUnknown = true;
     }
     // every git or gh word starts a command; prefixes such as env, sudo, timeout, xargs or then are skipped
     const starts = tokens.flatMap((t, k) => (/^(?:git|gh)(?:\.exe)?$/i.test(path.basename(t)) ? [k] : []));
@@ -400,6 +404,7 @@ const ADVICE = [
   [/ref, base or branch|ref with a variable|base with a variable|git command with a variable|gh command with a variable/, ['the guard cannot know what a variable or wildcard expands to.', 'name the branch or ref literally']],
   [/current branch cannot be read/, ['the guard needs the branch to judge the command.', 'name the remote and the branch, for example push origin work-branch']],
   [/remote push setting|push\.default/, ['a setting decides where this push goes.', 'push with an explicit remote and branch name']],
+  [/mutation that is not on the safe list/, ['only a short list of mutations (comments, reviews, threads, reactions, labels, issues) can be sent.', 'ask the user for any other change']],
   [/graphql/, ['only queries and a short list of mutations can be checked.', 'write the query inline with -f query=..., no file and no fragment']],
   [/runs a program|runs commands|opens a program|name a program|clone template/, ['this option starts a program the guard cannot see.', 'run the command without that option']],
   [/not on the safe list|--config-env/, ['a git setting can change a command, a remote or a destination.', 'run the command without the -c setting']],

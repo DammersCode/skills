@@ -2,10 +2,9 @@ CREW plan-track rules (read in full before planning; binding). The core rules ar
 
 REPO-TRUTH:
 - From plan lock until "done", .crew/state.md is the source of truth and compaction-recovery state; the conversation is a cache. It and the other .crew/ work files (plan.md, rounds/, scratch/) stay out of git (.git/info/exclude, see setup.md) or are committed on a task branch; .crew/pattern.md, check.sh, lessons.md stay committed.
-- Update .crew/state.md with the state helper (not by rewriting the file) after plan lock, each step completion, each sidecar or lane state change.
+- Set PLAN "draft" when the plan track starts, so a compaction keeps the track. Update .crew/state.md with the state helper (not by rewriting the file) after plan lock, each step completion, each sidecar or lane state change.
 - After any compaction, or when you cannot quote the current plan step or SIDE queue verbatim: re-read .crew/state.md, then reconcile: (a) SIDE against each recorded sidecar's branch (and against /tasks when the user pasted it) - a sidecar recorded running with no live subagent is re-verified from its worktree/branch (diff, tests, set done/issues, update SIDE) before any step-barrier decision; (b) the in-progress step against git status/diff (uncommitted changes are the step state). Continue from the step's criterion in .crew/plan.md, never from memory.
 - Artifact check, same reconcile: re-derive a missing .crew/plan.md from NEXT + STATE (a plan change; G1 rule applies); a sidecar or lane entry lacking file list or branch gets its file list from git diff of its branch; no plan step starts while a running sidecar's file list is not on disk. Mismatches: max 5 lines, unasked; modes 1/2 wait for the user's go-ahead.
-- Answer status and sidecar questions only from .crew/state.md and the repo (branches, git status); if they diverge, say so in 1 line and reconcile per (a) first.
 - Session start: an existing .crew/state.md with open NEXT, or uncommitted changes, is an earlier session's - report 1 line, ask before overwriting.
 
 PLANNING (plan track):

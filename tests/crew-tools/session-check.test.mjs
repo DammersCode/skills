@@ -42,7 +42,7 @@ describe('session check', () => {
   });
 
   it('reads the sandbox and the no-Bash-sidecar note', () => {
-    expect(report(check([secrets, hook(GUARD)]))).toContain('environment ready for AFK: yes (no Bash sidecars)');
+    expect(report(check([secrets, hook(GUARD)]))).toContain('environment ready for AFK: yes (no Bash sidecars; needs your explicit go)');
     const boxed = report(check([secrets, hook(GUARD), { sandbox: { enabled: true } }]));
     expect(boxed).toContain('environment ready for AFK: yes');
     expect(boxed).not.toContain('no Bash sidecars');

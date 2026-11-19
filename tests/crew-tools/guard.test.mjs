@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { check } from '../../skills/crew/tools/guard.mjs';
+import { check, tokenize } from '../../skills/crew/tools/guard.mjs';
 
 const guardFile = fileURLToPath(new URL('../../skills/crew/tools/guard.mjs', import.meta.url));
 
@@ -55,6 +55,31 @@ describe('known ways around the guard', () => {
     ['quoted ref', 'git push origin "main"'],
     ['new line', 'echo hi\ngit push origin main'],
   ])('blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
+});
+
+describe('branch per folder, release tools and quoted paths', () => {
+  const perFolder = (dir, bin, ...args) => (bin === 'git' && args.includes('--verify') ? '' : bin === 'git' ? (String(dir).endsWith('wt') ? 'work' : 'main') : '');
+  it.each(['git -C wt pull && git push', 'git -C wt merge x; git merge y'])('reads the branch of each folder in %s', (command) => {
+    expect(bash(command, perFolder)).toMatch(/top level/);
+  });
+  it('lets a push in a work folder pass', () => {
+    expect(bash('git -C wt push origin HEAD', perFolder)).toBeNull();
+  });
+  it.each(['popd && git push', '(cd wt && git pull) && git push', 'git checkout main && git merge feature'])('blocks %s', (command) => {
+    const noLocal = (dir, bin, ...args) => (args.includes('--verify') ? '' : 'work');
+    expect(bash(command, noLocal)).toBeTruthy();
+  });
+  it.each([
+    'pnpm -r publish', 'pnpm --filter pkg publish', 'npx -y semantic-release', 'bun publish', 'cargo publish', 'poetry publish',
+    'gh workflow run Release.yml', 'npm run release:prod', 'git push origin HEAD:refs/tags/v1',
+  ])('blocks %s', (command) => expect(bash(command)).toMatch(/top level/));
+  it.each([
+    'grep -rn credentials src/', 'rg credentials .', 'gh api repos/{owner}/{repo}/pulls --paginate', 'gh api "repos/o/r/pulls?per_page=100"',
+    'node ~/.claude/crew-tools/state.mjs add OPEN "never cat .env"', 'gh workflow run ci.yml', 'pnpm install',
+  ])('allows %s', (command) => expect(bash(command)).toBeNull());
+  it('keeps the backslashes of a path in double quotes', () => {
+    expect(tokenize('cd "R:\\repos\\x"')).toEqual(['cd', 'R:\\repos\\x']);
+  });
 });
 
 describe('a checkout that does not move the branch, and a cd', () => {

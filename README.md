@@ -6,7 +6,7 @@ A skills repo for Claude Code and other agents that support agent skills. A skil
 
 | Skill | Version | What it does |
 | --- | --- | --- |
-| [crew](skills/crew/README.md) | 0.0.44 | A working pattern that saves tokens, for Claude Code and Claude models only. One main session talks to you. An advisor model answers at most 5 questions per task. Cheap helpers look things up, and helpers sized to the fix make fixes. Three modes, and checks in hooks and CI (continuous integration). |
+| [crew](skills/crew/README.md) | 0.0.45 | A working pattern that saves tokens, for Claude Code and Claude models only. One main session talks to you. An advisor model answers at most 5 questions per task. Cheap helpers look things up, and helpers sized to the fix make fixes. Three modes, and checks in hooks and CI (continuous integration). |
 | [quill](skills/quill/README.md) | 0.0.2 | Writes a finished email in your voice from raw notes and the previous email; delivers an Outlook-ready HTML file. |
 | [quill-learn](skills/quill-learn/README.md) | 0.0.2 | Calibrates quill's voice files; requires quill. |
 

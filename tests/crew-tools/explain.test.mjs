@@ -69,8 +69,12 @@ describe('block explanations', () => {
 
   it('gives a graphql mutation graphql advice, not the config advice', () => {
     const text = explain(reasonFor("gh api graphql -f query='mutation{mergePullRequest(input:{a:1}){b}}'"));
-    expect(text).toContain('write the query inline');
+    expect(text).toContain('ask the user for any other change');
     expect(text).not.toContain('-c setting');
+  });
+
+  it('tells a graphql query from a file to write it inline', () => {
+    expect(explain(reasonFor('gh api graphql -f query=@q.graphql'))).toContain('write the query inline');
   });
 
   it('keeps a reason it has no advice for', () => {
