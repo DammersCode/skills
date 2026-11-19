@@ -65,23 +65,29 @@ describe('board server', () => {
     expect((await post({ op: 'prune' }, {})).status).toBe(403);
   });
 
-  it('allows only set, rm and prune from the page', async () => {
+  it('lets the page do one thing: start a backlog task', async () => {
     expect((await post({ op: 'add', id: 'X', title: 'x' })).status).toBe(400);
     expect((await post({ op: 'detail', id: 'T1', detail: 'x' })).status).toBe(400);
+    expect((await post({ op: 'set', id: 'T1', status: 'done' })).status).toBe(400);
+    expect((await post({ op: 'set', id: 'T1', status: 'review' })).status).toBe(400);
+    expect((await post({ op: 'rm', id: 'T1' })).status).toBe(400);
+    expect((await post({ op: 'prune' })).status).toBe(400);
     expect((await post('not json')).status).toBe(400);
+    expect(board().tasks[0].status).toBe('backlog');
   });
 
-  it('moves a task, then removes done tasks', async () => {
-    expect((await post({ op: 'set', id: 'T1', status: 'done' })).status).toBe(204);
-    expect(board().tasks[0].status).toBe('done');
-    expect((await post({ op: 'prune' })).status).toBe(204);
-    expect(board().tasks).toHaveLength(0);
+  it('starts a backlog task, and refuses to move it again', async () => {
+    expect((await post({ op: 'set', id: 'T1', status: 'progress' })).status).toBe(204);
+    expect(board().tasks[0].status).toBe('progress');
+    const again = await post({ op: 'set', id: 'T1', status: 'progress' });
+    expect(again.status).toBe(400);
+    expect(again.body).toContain('only a backlog task can be started');
   });
 
-  it('reports the reason for a bad write', async () => {
-    const r = await post({ op: 'set', id: 'ghost', status: 'done' });
+  it('refuses an unknown task', async () => {
+    const r = await post({ op: 'set', id: 'ghost', status: 'progress' });
     expect(r.status).toBe(400);
-    expect(r.body).toContain('unknown id');
+    expect(r.body).toContain('only a backlog task can be started');
   });
 
   it('keeps serving the last good data when the file breaks', async () => {

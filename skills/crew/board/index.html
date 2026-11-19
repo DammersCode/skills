@@ -102,7 +102,6 @@ body.offline main{opacity:.5;pointer-events:none}
   </div>
   <div class="chip" id="advisor"><span class="ic" data-ic="lightbulb"></span><span class="dots" id="dots"></span></div>
   <div class="chip" id="status" role="status"></div>
-  <button class="btn" id="prune" data-ic="archive" aria-label="Clear done tasks" title="Clear done tasks (Shift+Delete, twice)" disabled><span class="badge" id="doneCount"></span></button>
   <button class="btn" id="palette" data-ic="palette" aria-label="Change background color"></button>
   <button class="btn" id="keysBtn" data-ic="circle-help" aria-label="Help and shortcuts"></button>
 </header>
@@ -144,8 +143,8 @@ const COLS = [['backlog', 'Backlog', 'circle-dashed'], ['progress', 'In progress
 const TAG_ICON = { sidecar: 'bot', lane: 'git-branch' };
 const KEYS = [
   ['/', 'Search tasks'], ['?', 'Show this dialog'], ['← ↑ ↓ →  or  h j k l', 'Move focus between cards'],
-  ['Space', 'Lift or drop the focused card'], ['← →', 'While lifted: move to another column'], ['1 2 3 4', 'Move the focused card to a column'],
-  ['Enter', 'Open details'], ['Del  Del', 'Remove the focused card, or the task in an open window (press twice)'], ['Shift+Del  Shift+Del', 'Clear all done cards (press twice)'], ['Esc', 'Cancel, close, clear search'],
+  ['Space', 'Lift a backlog card to start it, or drop it'], ['→', 'While lifted: move to In progress'], ['2', 'Start the focused backlog card'],
+  ['Enter', 'Open details'], ['Esc', 'Cancel, close, clear search'],
 ];
 const STALE_MS = 10 * 60 * 1000;
 
@@ -207,25 +206,11 @@ const post = async (body) => {
 function moveTo(id, key) {
   const t = task(id);
   if (!t || offline || baseCol(t) === key) return;
+  if (!(baseCol(t) === 'backlog' && key === 'progress')) return say('Only the agent moves a task. You can start a backlog task.');
   t.status = key;
   render();
   say(`Moved to ${colLabel(key)}`);
   post({ op: 'set', id, status: key });
-}
-function armable(b, run) {
-  let timer = 0, label = '', tip = '';
-  const reset = () => {
-    clearTimeout(timer); timer = 0;
-    b.classList.remove('armed'); b.dataset.tip = tip; b.setAttribute('aria-label', label);
-  };
-  b.onclick = () => {
-    if (timer) { reset(); run(); return; }
-    label = b.getAttribute('aria-label'); tip = b.dataset.tip || b.title;
-    b.removeAttribute('title');
-    b.classList.add('armed'); b.dataset.tip = 'Click again to confirm'; b.setAttribute('aria-label', 'Confirm: ' + label);
-    say('Press again to confirm');
-    timer = setTimeout(reset, 2500);
-  };
 }
 
 function askBadge(t, size) {
@@ -266,8 +251,6 @@ function render() {
       return col;
     }));
   }
-  const done = board.tasks.filter((t) => t.status === 'done').length;
-  $('prune').disabled = !done; $('doneCount').textContent = done;
   applySearch();
   [...wins.values()].forEach(fillWin);
   tipify();
@@ -330,7 +313,7 @@ function cardDown(e, t, c) {
   if (e.pointerType === 'touch') { c.addEventListener('pointerup', () => { opener = c; openTask(t.id); }, { once: true }); return; }
   const sx = e.clientX, sy = e.clientY;
   const move = (m) => {
-    if (!drag) { if (Math.hypot(m.clientX - sx, m.clientY - sy) < 6) return; startDrag(t, c, e); }
+    if (!drag) { if (baseCol(t) !== 'backlog' || Math.hypot(m.clientX - sx, m.clientY - sy) < 6) return; startDrag(t, c, e); }
     dragMove(m);
   };
   const up = () => {
@@ -354,7 +337,7 @@ function dragMove(m) {
   const d = drag; if (!d) return;
   d.pv.style.transform = `translate(${m.clientX - d.dx}px,${m.clientY - d.dy}px) rotate(2.5deg) scale(1.03)`;
   const col = document.elementFromPoint(m.clientX, m.clientY)?.closest('.col');
-  const key = col && col.dataset.col !== d.from ? col.dataset.col : null;
+  const key = col && col.dataset.col === 'progress' && d.from === 'backlog' ? 'progress' : null;
   if (key === d.col) return;
   d.col = key; d.slot?.remove(); d.slot = null;
   document.querySelectorAll('.col.over').forEach((x) => x.classList.remove('over'));
@@ -393,7 +376,6 @@ function helpBody() {
     [ic('pause'), 'Idle: nothing is in progress, the wave stands still.'],
     [ic('clock'), 'Stale: no update for 10 minutes while work is open.'],
     [ic('alert-triangle'), 'Server not reachable: the board shows the last data and is locked.'],
-    [ic('archive'), 'Remove all done tasks from the board (Shift+Delete, twice).'],
     [ic('palette'), 'Change the background color. It starts with the current month; click for the next color set.'],
     [ic('circle-help'), 'This help.'],
   ]);
@@ -406,9 +388,8 @@ function helpBody() {
     [ic('lightbulb'), 'How often the advisor was asked about this task (the number).'],
   ]);
   section('Task window', [
-    [ic('circle-half'), 'The four column icons at the top set the status.'],
+    [ic('circle-half'), 'The In progress icon starts a backlog task. After that only the agent moves it.'],
     [ic('copy'), 'Copy a question prompt about this task (with its id) to paste into the chat.'],
-    [ic('trash'), 'Delete the task (click twice).'],
   ]);
   section('Keyboard', KEYS);
   return wrap;
@@ -487,14 +468,13 @@ function fillWin(w) {
   const seg = el('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Status');
   for (const [key, label, icon] of COLS) {
     const b = btn(icon, label, () => moveTo(t.id, key), baseCol(t) === key ? 'on' : '');
+    b.disabled = !(baseCol(t) === 'backlog' && key === 'progress');
     b.setAttribute('aria-pressed', String(baseCol(t) === key));
     seg.append(b);
   }
   const prompt = `Task ${t.id}: ${t.title} (status ${t.status}). Plan: .crew/plan.md. My question: `;
   const copy = btn('copy', 'Copy question prompt', () => navigator.clipboard.writeText(prompt).then(() => { copy.replaceChildren(ic('check')); setTimeout(() => copy.replaceChildren(ic('copy')), 1200); }));
-  const del = btn('trash', 'Delete task', () => {}, 'del');
-  armable(del, () => { closeWin(w); post({ op: 'rm', id: t.id }); });
-  const bar = el('div', 'row'); bar.append(seg, copy, del);
+  const bar = el('div', 'row'); bar.append(seg, copy);
   const meta = el('div', 'row'); meta.style.color = 'var(--mfg)';
   meta.append(el('span', 'id', t.id));
   if (t.status === 'issues') { const i = ic('alert-triangle', 14); i.classList.add('bad'); i.style.color = 'var(--bad)'; i.title = 'Issues'; meta.append(i); }
@@ -507,7 +487,6 @@ function fillWin(w) {
   if (keep) w.body.querySelector(`[aria-label="${CSS.escape(keep)}"]`)?.focus();
 }
 $('keysBtn').onclick = openHelp;
-armable($('prune'), () => post({ op: 'prune' }));
 
 // search: ranked fuzzy matches, non-matching cards dim
 function applySearch() {
@@ -540,7 +519,6 @@ $('q').addEventListener('keydown', (e) => {
 });
 
 // keyboard: moves share moveTo with the pointer path
-let armedCard = null, armedTimer = 0;
 const cancelLift = () => { lift = null; render(); say('Cancelled'); };
 const cancelDrag = () => { endDrag(); };
 addEventListener('keydown', (e) => {
@@ -553,10 +531,8 @@ addEventListener('keydown', (e) => {
   }
   if (e.target.closest?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
-  if (k === 'Delete' && e.shiftKey) { e.preventDefault(); if (!$('prune').disabled) $('prune').click(); return; }
   const win = document.activeElement?.closest?.('.win');
   if (win) {
-    if ((k === 'Delete' || k === 'Backspace') && !offline) { e.preventDefault(); win.querySelector('.del')?.click(); }
     return;
   }
   if (k === '/') { e.preventDefault(); return $('q').focus(); }
@@ -569,7 +545,7 @@ addEventListener('keydown', (e) => {
   if (lift) {
     if (nav === 'left' || nav === 'right') {
       e.preventDefault();
-      const i = Math.max(0, Math.min(COLS.length - 1, COLS.findIndex((x) => x[0] === lift.col) + (nav === 'right' ? 1 : -1)));
+      const i = Math.max(0, Math.min(1, COLS.findIndex((x) => x[0] === lift.col) + (nav === 'right' ? 1 : -1)));
       lift.col = COLS[i][0]; render(); say(colLabel(lift.col));
     } else if (k === ' ' || k === 'Enter') {
       e.preventDefault();
@@ -582,15 +558,9 @@ addEventListener('keydown', (e) => {
   const siblings = [...c.parentElement.children].filter((x) => x.classList.contains('card')), idx = siblings.indexOf(c);
   if (nav === 'down' || nav === 'up') { e.preventDefault(); const n = siblings[idx + (nav === 'down' ? 1 : -1)]; if (n) n.focus(); }
   else if (nav === 'left' || nav === 'right') { e.preventDefault(); const step = nav === 'right' ? 1 : -1; for (let i = ci + step; i >= 0 && i < cols.length; i += step) if (focusAt(cols[i], idx)) break; }
-  else if (k === ' ') { e.preventDefault(); lift = { id, from: baseCol(t), col: baseCol(t) }; render(); say('Picked up. Left and right arrows move it, Space drops, Escape cancels.'); }
+  else if (k === ' ') { e.preventDefault(); if (baseCol(t) !== 'backlog') return say('Only the agent moves a task. You can start a backlog task.'); lift = { id, from: baseCol(t), col: baseCol(t) }; render(); say('Picked up. Left and right arrows move it, Space drops, Escape cancels.'); }
   else if (k === 'Enter') { e.preventDefault(); opener = c; openTask(id); }
   else if (/^[1-4]$/.test(k)) { e.preventDefault(); moveTo(id, COLS[+k - 1][0]); }
-  else if (k === 'Delete' || k === 'Backspace') {
-    e.preventDefault();
-    if (offline) return;
-    if (armedCard === id) { clearTimeout(armedTimer); armedCard = null; say('Removed'); post({ op: 'rm', id }); }
-    else { clearTimeout(armedTimer); document.querySelector('.card.armed')?.classList.remove('armed'); armedCard = id; c.classList.add('armed'); say('Press Delete again to remove'); armedTimer = setTimeout(() => { armedCard = null; c.classList.remove('armed'); }, 2500); }
-  }
 });
 
 async function poll() {

@@ -14,7 +14,6 @@ const read = () => {
   return last;
 };
 
-const UI_OPS = ['set', 'rm', 'prune'];
 
 http.createServer((req, res) => {
   const host = req.headers.host || '';
@@ -26,7 +25,8 @@ http.createServer((req, res) => {
     return req.on('end', () => {
       try {
         const op = JSON.parse(body);
-        if (!UI_OPS.includes(op.op)) throw new Error('op not allowed');
+        if (op.op !== 'set' || op.status !== 'progress') throw new Error('the page may only start a task');
+        if (JSON.parse(read()).tasks.find((x) => x.id === op.id)?.status !== 'backlog') throw new Error('only a backlog task can be started');
         apply(op);
         res.writeHead(204).end();
       } catch (e) { res.writeHead(400).end(e.message); }
