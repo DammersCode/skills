@@ -9,10 +9,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const TOP = ['main', 'master']; // top-level branches for every repo on this machine
-const RELEASE = /^(gh\s+release\s+(create|upload|edit)|(npm|pnpm|yarn)\s+(npm\s+)?publish|(npm|pnpm|yarn)\s+(run\s+)?release)\b/;
+const RELEASE = /^(gh\s+release\s+(create|upload|edit)|gh\s+workflow\s+run\s+\S*(?:release|publish|deploy)|(?:npx|pnpx|bunx|(?:pnpm|yarn)\s+dlx)\s+(?:semantic-release|release-it|changeset\s+publish)|(?:npm|pnpm|yarn)\s+(?:exec\s+)?(?:semantic-release|changeset\s+publish)|(npm|pnpm|yarn)\s+(npm\s+)?publish|(npm|pnpm|yarn)\s+(run\s+)?release)\b/;
 const READER_LIST = 'cat less more head tail type bat nl tac strings xxd od base64 grep egrep fgrep rg sed awk source cp mv scp rsync curl wget gc get-content'.split(' ');
 const READERS = READER_LIST.join('|').replace('get-content', 'Get-Content');
-const SECRET = String.raw`(?:(?:^|[\s/\\'"=@])\.env(?:\.[\w-]+)?(?![\w-])|[\w-]\.(?:pem|key|token)(?![\w.-])|[/\\]\.ssh[/\\]|[/\\]\.aws[/\\]|[/\\]\.config[/\\]gh[/\\]|(?:^|[\s/\\'"=@])secrets[/\\])`;
+const SECRET = String.raw`(?:(?:^|[\s/\\'"=@])\.env(?:\.[\w-]+)?(?![\w-])|[\w-]\.(?:pem|key|token)(?![\w.-])|(?:^|[\s/\\'"=@])credentials(?:\.(?:json|ya?ml|xml|ini|csv|txt))?(?![\w.-])|\.git-credentials|\.netrc(?![\w-])|[/\\]\.ssh[/\\]|[/\\]\.aws[/\\]|[/\\]\.config[/\\]gh[/\\]|(?:^|[\s/\\'"=@])secrets[/\\])`;
 const SECRET_READ = new RegExp(String.raw`\b(?:${READERS})\b[^;&|\n]*${SECRET}|<\s*\S*${SECRET}`, 'i');
 const SECRET_NAMES = ['.env', '.env.local', '.env.production', 'server.pem', 'id.key', 'api.token', 'secrets/db', '.ssh/id_rsa', '.aws/credentials', '.config/gh/hosts.yml'];
 const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env']);
@@ -147,7 +147,7 @@ function checkGhApi(args) {
     if (input || query === null) return 'a graphql call without a visible query cannot be checked';
     return graphqlWrites(query);
   }
-  return (effective === 'POST' && GH_SAFE_WRITE.test(path_)) || (effective === 'PATCH' && GH_SAFE_PATCH.test(path_)) ? null : top('a gh api write outside issues, comments and reviews');
+  return (effective === 'POST' && GH_SAFE_WRITE.test(path_)) || (effective === 'PATCH' && GH_SAFE_PATCH.test(path_)) ? null : 'a gh api write outside issues, comments and reviews is not allowed here';
 }
 
 // one git or gh command, tokens start at the git or gh word; returns the reason to block, or null
@@ -195,13 +195,21 @@ function checkGitCommand(tokens, ctx) {
   if (sub === 'submodule' && args[0] === 'foreach') return 'submodule foreach runs commands that cannot be checked';
   if (sub === 'bisect' && args[0] === 'run') return 'bisect run runs commands that cannot be checked';
   if (sub === 'grep' && args.some((a) => /^-O/.test(a))) return 'grep -O opens a program that cannot be checked';
+  if (ctx.dirUnknown && ['push', 'merge', 'pull'].includes(sub)) return 'a push, merge or pull after a cd that cannot be checked is blocked';
   const current = () => (state.branch ??= run(dir, 'git', 'rev-parse', '--abbrev-ref', 'HEAD'));
   if (sub === 'config') {
     const writes = args.some((a) => /^(--add|--unset|--unset-all|--replace-all|--edit|-e|--rename-section|--remove-section)$/.test(a));
     const reads = args.some((a) => /^(--get|--get-all|--get-regexp|--get-urlmatch|--list|-l|--show-origin|--show-scope)$/.test(a));
     return writes || !reads ? 'git config may only read here, because a setting can change where a push goes' : null;
   }
-  if (['switch', 'checkout'].includes(sub)) { const t = args.find((a) => !a.startsWith('-')); if (t) state.branch = t; return null; }
+  if (['switch', 'checkout'].includes(sub)) {
+    if (args.includes('--')) return null;
+    const words = args.filter((a) => !a.startsWith('-'));
+    const create = args.some((a) => /^-[bBcC]$/.test(a));
+    const t = words[0];
+    if (t && (create || sub === 'switch' || (words.length === 1 && run(dir, 'git', 'rev-parse', '--verify', '-q', `refs/heads/${t}`)))) state.branch = t;
+    return null;
+  }
   if (sub === 'tag' && args.some((a) => !a.startsWith('-')) && !args.some((a) => /^(-l|--list|-d|--delete|-v|--verify)$/.test(a))) return top('tag creation');
   if (sub === 'push') {
     if (args.some((a) => /^(-f|--force.*|--tags|--follow-tags|--all|--mirror)$/.test(a) || a.startsWith('+'))) return top('a force, tags or all-branches push');
@@ -348,7 +356,7 @@ function checkCommand(command, cwd, run, depth = 0) {
     const verb = tokens.findIndex((t) => COMMAND_VERBS.test(t));
     if (verb > 0 && tokens.slice(0, verb).some((t) => !/^\w+=/.test(t) && NO_VARIABLE_OR_GLOB.test(t))) return 'a variable or wildcard in front of push, merge, tag or publish cannot be checked';
 
-    const rel = tokens.findIndex((t) => /^(?:gh|npm|pnpm|yarn)(?:\.exe|\.cmd)?$/i.test(path.basename(t)));
+    const rel = tokens.findIndex((t) => /^(?:gh|npm|npx|pnpm|pnpx|yarn|bunx)(?:\.exe|\.cmd)?$/i.test(path.basename(t)));
     if (rel >= 0 && RELEASE.test([path.basename(tokens[rel]).replace(/\.(exe|cmd)$/i, ''), ...tokens.slice(rel + 1)].join(' '))) return top('release publish');
 
     const readerAt = tokens.findIndex((t) => READER_LIST.includes(path.basename(t).toLowerCase()));
@@ -358,6 +366,10 @@ function checkCommand(command, cwd, run, depth = 0) {
       if (rest.some((t) => /[*?[]/.test(t) && t.replace(/[*?[\]]/g, '') && globMatchesSecret(t))) return 'a wildcard that can match a secret file is not allowed - name the file you need';
     }
 
+    if (/^(?:cd|chdir|pushd|set-location|sl)$/i.test(tokens[0])) {
+      const target = tokens.slice(1).find((t) => !t.startsWith('-'));
+      if (target && !target.startsWith('~') && !NO_VARIABLE_OR_GLOB.test(target)) { ctx.cwd = path.resolve(ctx.cwd, target); ctx.state.branch = null; } else ctx.dirUnknown = true;
+    }
     // every git or gh word starts a command; prefixes such as env, sudo, timeout, xargs or then are skipped
     const starts = tokens.flatMap((t, k) => (/^(?:git|gh)(?:\.exe)?$/i.test(path.basename(t)) ? [k] : []));
     for (const start of starts) {
@@ -388,11 +400,13 @@ const ADVICE = [
   [/ref, base or branch|ref with a variable|base with a variable|git command with a variable|gh command with a variable/, ['the guard cannot know what a variable or wildcard expands to.', 'name the branch or ref literally']],
   [/current branch cannot be read/, ['the guard needs the branch to judge the command.', 'name the remote and the branch, for example push origin work-branch']],
   [/remote push setting|push\.default/, ['a setting decides where this push goes.', 'push with an explicit remote and branch name']],
+  [/graphql/, ['only queries and a short list of mutations can be checked.', 'write the query inline with -f query=..., no file and no fragment']],
   [/runs a program|runs commands|opens a program|name a program|clone template/, ['this option starts a program the guard cannot see.', 'run the command without that option']],
   [/not on the safe list|--config-env/, ['a git setting can change a command, a remote or a destination.', 'run the command without the -c setting']],
+  [/after a cd that cannot be checked/, ['the guard cannot tell which folder, and so which branch, the command runs in.', 'cd to a literal folder, or use git -C <folder> ...']],
   [/not on the allowed list/, ['an alias or a plumbing command can hide a push.', 'use a standard git command, or ask the user']],
+  [/gh api write/, ['only issues, issue labels, comments, reviews and reactions can be written.', 'ask the user for anything else']],
   [/gh api/, ['gh api can write anything on GitHub.', 'only issues, comments, reviews, reactions and a few graphql mutations are allowed; use gh pr or gh issue otherwise']],
-  [/graphql/, ['only queries and a short list of mutations can be checked.', 'write the query inline with -f query=..., no file and no fragment']],
   [/git config may only read/, ['a setting can change where a push goes.', 'ask the user to set it']],
 ];
 export function explain(reason) {

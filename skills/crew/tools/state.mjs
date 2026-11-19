@@ -12,6 +12,8 @@ const limitOf = (lines) => {
   const hit = lines.map((l) => /^STATE:.*\bconsult limit (\d)\b/.exec(l)).find(Boolean);
   return hit ? Math.min(Math.max(Number(hit[1]), 1), MAX_CONSULTS) : MAX_CONSULTS;
 };
+const CONSULT_LINE = /^OPEN: G[1-4] \d+\/\d+:/;
+const LIMIT_PARTS = [/\bconsult limit \d+\b/, /\bmax steps \d+\b/, /\bmax rounds \d+\b/];
 const fail = (m) => { throw new Error(m); };
 
 const read = () => {
@@ -43,7 +45,14 @@ export function run([cmd, a, b]) {
   if (cmd === 'lines') return `${lines.length}/${MAX_LINES}`;
   if (cmd === 'set') {
     checkKey(a); checkText(b);
-    write([...lines.filter((l) => keyOf(l) !== a), `${a}: ${b}`]);
+    let text = b;
+    if (a === 'STATE') {
+      const set = /\bconsult limit (\d+)/.exec(b);
+      if (set && (Number(set[1]) < 1 || Number(set[1]) > MAX_CONSULTS)) fail(`consult limit must be 1-${MAX_CONSULTS}`);
+      const old = lines.filter((l) => keyOf(l) === 'STATE').join(' ');
+      for (const re of LIMIT_PARTS) { const part = re.exec(old); if (part && !re.test(b)) text += `, ${part[0]}`; }
+    }
+    write([...lines.filter((l) => keyOf(l) !== a || (a === 'OPEN' && CONSULT_LINE.test(l))), `${a}: ${text}`]);
     return `${a} set`;
   }
   if (cmd === 'add') {
@@ -53,7 +62,7 @@ export function run([cmd, a, b]) {
   }
   if (cmd === 'rm') {
     checkKey(a); checkText(b);
-    const keep = lines.filter((l) => !(keyOf(l) === a && l.includes(b)));
+    const keep = lines.filter((l) => !(keyOf(l) === a && l.includes(b) && !(a === 'OPEN' && CONSULT_LINE.test(l))));
     if (keep.length === lines.length) fail(`no ${a} line contains "${b}"`);
     write(keep);
     return `${a}: removed ${lines.length - keep.length}`;
@@ -70,9 +79,13 @@ export function run([cmd, a, b]) {
   if (cmd === 'done') {
     if (!lines.length) fail('no state to archive');
     fs.mkdirSync('.crew/rounds', { recursive: true });
-    const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 13);
-    fs.renameSync(FILE, `.crew/rounds/state-${stamp}.md`);
-    return `archived to .crew/rounds/state-${stamp}.md`;
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15);
+    const target = `.crew/rounds/state-${stamp}.md`;
+    if (fs.existsSync(target)) fail(`archive exists: ${target}`);
+    fs.renameSync(FILE, target);
+    const skills = lines.filter((l) => keyOf(l) === 'SKILLS');
+    if (skills.length) write(skills);
+    return `archived to ${target}`;
   }
   return fail('usage: set|add|rm <KEY> <text>, consult <G1-G4> <answer>, show [KEY], lines, done');
 }

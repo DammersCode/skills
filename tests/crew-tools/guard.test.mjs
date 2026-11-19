@@ -57,6 +57,20 @@ describe('known ways around the guard', () => {
   ])('blocks %s', (_name, command) => expect(bash(command)).not.toBeNull());
 });
 
+describe('a checkout that does not move the branch, and a cd', () => {
+  it.each(['git checkout -- src/a.ts && git push', 'git checkout HEAD~1 -- a.ts && git push origin HEAD', 'git checkout a.ts && git push'])('still pushes from main in %s', (command) => {
+    const noSuchBranch = (dir, bin, ...args) => (args.includes('--verify') ? '' : fake('main')(dir, bin, ...args));
+    expect(bash(command, noSuchBranch)).toMatch(/top level/);
+  });
+  it('lets a checkout of a branch name change the branch', () => {
+    expect(bash('git checkout -b feature && git push origin feature', fake('main'))).toBeNull();
+  });
+  it('reads the branch in the folder a cd moved to', () => {
+    expect(bash('cd ../mainwt && git push origin HEAD', fake('main'))).toMatch(/top level/);
+    expect(bash('cd ../workwt && git push origin HEAD', fake('work'))).toBeNull();
+  });
+});
+
 describe('findings of the security review', () => {
   it.each([
     ['shell keyword', 'if true; then git push origin main; fi'],
@@ -82,6 +96,13 @@ describe('findings of the security review', () => {
     ['gh api PR merge', 'gh api repos/o/r/pulls/3/merge -X PUT'],
     ['gh api release', 'gh api repos/o/r/releases -f tag_name=v1'],
     ['graphql merge mutation', "gh api graphql -f query='mutation{mergePullRequest(input:{pullRequestId:\"x\"}){clientMutationId}}'"],
+    ['push after a cd that cannot be read', 'cd $DIR && git push origin HEAD'],
+    ['push after a cd to home', 'cd ~/x && git push'],
+    ['npx semantic-release', 'npx semantic-release'],
+    ['changeset publish', 'pnpm changeset publish'],
+    ['release workflow', 'gh workflow run release.yml'],
+    ['credentials file', 'cat config/credentials.json'],
+    ['gh api issue state change', 'gh api repos/o/r/pulls/5/merge -X PUT'],
     ['graphql mutation with a fragment', "gh api graphql -f query='mutation{...F} fragment F on Mutation{mergePullRequest(input:{pullRequestId:1}){clientMutationId}}'"],
     ['graphql merge after a comment text', `gh api graphql -f query='mutation{addComment(input:{subjectId:"X",body:"ok (done)"}){clientMutationId} mergePullRequest(input:{pullRequestId:"X"}){clientMutationId}}'`],
     ['issue state change through PATCH', 'gh api repos/o/r/issues/5 -X PATCH -f state=closed'],
@@ -133,7 +154,7 @@ describe('second security review', () => {
 
   it.each([
     'gh api repos/o/r', 'gh api -X GET repos/o/r', 'gh api repos/o/r --paginate --jq .[]', 'gh api repos/o/r -H "Accept: application/json"',
-    'gh api repos/o/r -XGET', 'gh api repos/o/r/issues/3/comments -f body=hi', 'gh api repos/o/r/issues/comments/9 -X PATCH -f body=fixed', `gh api graphql -f query='mutation{addComment(input:{subjectId:"X",body:"Fixed (see commit abc)"}){clientMutationId}}'`, `gh api graphql -f query='mutation{addComment(input:{subjectId:"X",body:"say \\"merge(1)\\" ..."}){clientMutationId}}'`, 'gh api repos/o/r/issues -f title=x -f body=y', 'gh api repos/o/r/pulls/3/comments/9/replies -f body=ok', `gh api graphql -f query='query{viewer{login}}'`, `gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=T1`, 'gh api repos/o/r/issues --method=GET', 'gh pr view 5', 'gh issue list',
+    'gh api repos/o/r -XGET', 'gh api repos/o/r/issues/3/comments -f body=hi', 'cat src/app/credentials.service.ts', 'gh workflow run ci.yml', 'git checkout -b feature && git push origin feature', 'gh api repos/o/r/issues/comments/9 -X PATCH -f body=fixed', `gh api graphql -f query='mutation{addComment(input:{subjectId:"X",body:"Fixed (see commit abc)"}){clientMutationId}}'`, `gh api graphql -f query='mutation{addComment(input:{subjectId:"X",body:"say \\"merge(1)\\" ..."}){clientMutationId}}'`, 'gh api repos/o/r/issues -f title=x -f body=y', 'gh api repos/o/r/pulls/3/comments/9/replies -f body=ok', `gh api graphql -f query='query{viewer{login}}'`, `gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=T1`, 'gh api repos/o/r/issues --method=GET', 'gh pr view 5', 'gh issue list',
     'git status', 'git log --oneline -n 5', 'git diff HEAD~1', 'git stash', 'git ls-remote origin', 'git fetch origin', 'git rebase work',
     "git commit -m 'it is fine'", "echo $'a\\tb'",
   ])('allows %s', (command) => expect(bash(command)).toBeNull());

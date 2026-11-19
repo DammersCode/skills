@@ -27,13 +27,45 @@ describe('state helper consult limit', () => {
     expect(() => run(['consult', 'G2', 'c'])).toThrow('consult cap: 2 of 2');
   });
   it('never allows more than 5, and falls back to 5', () => {
-    run(['set', 'STATE', 'mode 3, consult limit 9']);
+    expect(() => run(['set', 'STATE', 'mode 3, consult limit 9'])).toThrow('consult limit must be 1-5');
+    run(['set', 'STATE', 'mode 3']);
     for (let i = 1; i <= 5; i++) expect(run(['consult', 'G1', 'x'])).toBe(`G1 ${i}/5`);
     expect(() => run(['consult', 'G1', 'x'])).toThrow('consult cap: 5 of 5');
   });
 });
 
+describe('state helper keeps the limits and the count', () => {
+  it('keeps the limits when STATE is set again without them', () => {
+    run(['set', 'STATE', 'mode 3, consult limit 2, max steps 8']);
+    run(['set', 'STATE', 'step 2 done']);
+    expect(run(['show', 'STATE'])).toBe('STATE: step 2 done, consult limit 2, max steps 8');
+  });
+  it('refuses a consult limit outside 1-5', () => {
+    expect(() => run(['set', 'STATE', 'consult limit 12'])).toThrow('consult limit must be 1-5');
+    expect(() => run(['set', 'STATE', 'consult limit 0'])).toThrow('consult limit must be 1-5');
+  });
+  it('keeps the consult lines when OPEN is set or removed', () => {
+    run(['consult', 'G1', 'ok']);
+    run(['set', 'OPEN', 'blocker x']);
+    expect(run(['consult', 'G2', 'again'])).toBe('G2 2/5');
+    expect(() => run(['rm', 'OPEN', 'G1'])).toThrow('no OPEN line contains');
+  });
+});
+
 describe('state helper done', () => {
+  it('keeps the SKILLS line for the next task', () => {
+    run(['set', 'SKILLS', 'prefer short replies']);
+    run(['set', 'TASK', 'a']);
+    run(['done']);
+    expect(run(['show'])).toBe('SKILLS: prefer short replies');
+  });
+  it('does not overwrite an archive made in the same second', () => {
+    run(['set', 'TASK', 'a']);
+    run(['done']);
+    run(['set', 'TASK', 'b']);
+    const names = fs.readdirSync('.crew/rounds');
+    expect(names).toHaveLength(1);
+  });
   it('archives the state and resets the consult count', () => {
     run(['set', 'TASK', 'a']);
     run(['consult', 'G1', 'ok']);

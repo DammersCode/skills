@@ -26,7 +26,7 @@ JSON fragments: if `~/.claude/settings.json` does not exist, create it with `{}`
 
 ### A2. Back up
 
-- Do (Agent or you): `cp ~/.claude/settings.json ~/.claude/settings.backup.json`, then `mkdir -p ~/.claude/agents.backup && cp -r ~/.claude/agents/. ~/.claude/agents.backup/`.
+- Do (Agent or you): `cp -n ~/.claude/settings.json ~/.claude/settings.backup.json`, then `mkdir -p ~/.claude/agents.backup && cp -rn ~/.claude/agents/. ~/.claude/agents.backup/` (`-n` keeps the first backup when you run this step again).
 - Expect: both copies exist.
 - If not: a file that does not exist yet needs no backup.
 
@@ -184,7 +184,7 @@ The guard enforces the top-level rule and blocks secret reads in Bash (pattern.m
   echo 'not json' | node "$HOME/.claude/crew-tools/guard.mjs"; echo "exit $?"
   ```
 
-- Expect: the first prints `CREW guard: a push to the default branch or a tag is top level ...` and `exit 2`. The second prints `exit 0`. The third prints `CREW guard error, call blocked (fail closed) ...` and `exit 2`.
+- Expect: the first prints `CREW guard: BLOCKED: a push to the default branch or a tag is top level ...` and `exit 2`. The second prints `exit 0`. The third prints `CREW guard error, call blocked (fail closed) ...` and `exit 2`.
 - If not: check the file path and that `node --version` works in your shell.
 
 The hook blocks these calls with exit code 2. Each block prints the reason, a "Why" line and an "Instead" line; a block on a top-level action says that a person must do it.
@@ -196,9 +196,9 @@ The hook blocks these calls with exit code 2. Each block prints the reason, a "W
 - A merge or pull while main is checked out, also after `git switch main &&` in the same command.
 - `gh pr create` without a non-default `--base`, and `gh pr merge` when the PR base is top level. No answer from `gh pr view` means blocked.
 - The same git and gh commands behind an environment prefix (`FOO=1 git ...`, `env`, `sudo`), git global options (`git --git-dir=x push`, `-C`, `-c`), a single `&`, a subshell, `$(...)`, backticks, `bash -c`, `sh -c`, `eval`, a full path such as `/usr/bin/git`, and wrappers or keywords in front of the command (`timeout`, `xargs`, `doas`, `watch`, `then`, `do`). Quotes and backslashes inside a word are joined first, so `ma'in` counts as `main`, and `$'ma\x69n'` is decoded too. A command word that holds a variable or wildcard (`$CMD push`) is blocked. Every git or gh word in a segment is checked, not only the first, and a nested `sh -c` never hides the rest of the segment.
-- `gh api` calls that write, except new issues, issue and PR comments (and edits of a comment), reviews, review replies and reactions, and a graphql query whose mutations are all on the safe list in `guard.mjs` (resolve a review thread, add a comment or review, add a reaction, labels, create an issue). Reads always pass.
+- `gh api` calls that write, except new issues, issue labels and assignees, issue and PR comments (and edits of a comment), reviews, requested reviewers, review replies and reactions, and a graphql query whose mutations are all on the safe list in `guard.mjs` (resolve a review thread, add a comment or review, add a reaction, labels, create an issue). Reads always pass.
 - MCP tools that merge a pull request, create a release or a tag, delete a branch, open a pull request without a non-default `base`, or write files to the default branch (or without a `branch`).
-- A ref, base or branch that holds a variable or wildcard (`$B`, `ma*`, `{main,work}`), because the hook cannot know its value. Any git command that is not on the allowed list in `guard.mjs` (this covers aliases, plumbing such as `send-pack`, and unknown names), `-c alias.x=...`, `--config-env` with an alias, and git environment overrides such as `GIT_CONFIG_COUNT=1` or `GIT_DIR=...` anywhere in the command (also `export`, `$env:` and `Set-Item env:`), and so are `GIT_PAGER`, `PAGER`, `EDITOR`, `VISUAL` and the git editor, askpass and external-diff variables. `PAGER=cat` passes. `gh api` passes only with read options the hook knows: a method other than GET, any field or input option, and unknown options are blocked.
+- A ref, base or branch that holds a variable or wildcard (`$B`, `ma*`, `{main,work}`), because the hook cannot know its value. Any git command that is not on the allowed list in `guard.mjs` (this covers aliases, plumbing such as `send-pack`, and unknown names), `-c alias.x=...`, `--config-env` with an alias, and git environment overrides such as `GIT_CONFIG_COUNT=1` or `GIT_DIR=...` anywhere in the command (also `export`, `$env:` and `Set-Item env:`), and so are `GIT_PAGER`, `PAGER`, `EDITOR`, `VISUAL` and the git editor, askpass and external-diff variables. `PAGER=cat` passes. `gh api` passes when it reads, or writes only what the `gh api` bullet above allows; unknown options are blocked.
 - A shell that reads its commands from input (`bash <<< "..."`, `| bash`, a bare `bash`, `sh -s`, `bash < file`, `/dev/stdin`, `/dev/fd/*`; ksh, fish, csh and tcsh count like bash), `eval` of text computed at run time, and a process substitution given to a shell. A backslash before the line end is joined first, so a command cannot be split across lines.
 - `git config` writes, and `--config-env`, and `-c` for any setting that is not on the safe list in `guard.mjs` (`user.name`, `user.email`, `color.*`, `advice.*`, and a few display settings of `core`, `diff`, `log` and `status`). A bare `git push` is checked against `remote.*.push`, `push.default` and the upstream branch.
 - Git options and commands that run a program: `--upload-pack`, `--receive-pack`, `--exec`, `--extcmd`, `rebase -x`, `submodule foreach`, `bisect run` `grep -O`, `-u` for clone, fetch, pull and ls-remote, and `clone --template`. Git accepts an unambiguous abbreviation of a long option (`--upload-p`), so every prefix of these options is blocked too. `difftool` and `mergetool` are not on the allowed list.
@@ -214,7 +214,7 @@ The hook does not see these:
 - A release build under a script name that `RELEASE` does not match, for example `npm run build:release`. pattern.md SAFETY forbids release builds, so add such script names to `RELEASE`.
 - A secret read through a tool that is not in the reader list, or a path that the secret patterns do not name. Treat the secret check as a filter. The sandbox and the deny rules of A7 are the real enforcement, and the hook is not a sandbox.
 
-The hook checks each command segment (split at `&&`, `||`, `;`, `|`, `&` and newline) from its start. So it also blocks a heredoc or quoted line that starts with a git push, although nothing is pushed.
+The hook checks each command segment (split at `&&`, `||`, `;`, `|`, `&` and newline) from its start. The text of a heredoc and a quoted line are data, not commands, so a git push inside them is not checked as one (secret names in them still are). A `cd` to a literal folder moves the folder the branch is read from; a `cd` it cannot resolve blocks a later push, merge or pull.
 
 Branch protection on main stays the backstop. If the user names another top-level branch in STATE (a section of `.crew/state.md`), add it to `TOP` in `~/.claude/crew-tools/guard.mjs`. `TOP` applies to every repo on the machine, and a skill update overwrites the file, so repeat the edit.
 
@@ -248,11 +248,11 @@ CLI, run in the repo root: `node ~/.claude/crew-board/board.mjs add <id> <title>
 
 ### A12. State helper
 
-- Do (Agent): copy the folder `tools/` from the installed skill folder to `~/.claude/crew-tools/` (A8 did this already; do it again after a skill update). Then run `node ~/.claude/crew-tools/state.mjs lines` in any repo.
+- Do (Agent): copy the folder `tools/` from the installed skill folder to `~/.claude/crew-tools/` (A8 did this already; do it again after a skill update, and then also redo A11 and compare the pattern text from B1 with `pattern.md` and `pattern-plan.md`). Then run `node ~/.claude/crew-tools/state.mjs lines` in any repo.
 - Expect: it prints `0/40`, or the line count of the current `.crew/state.md`.
 - If not: Node 18 or later is required. Check `node --version`.
 
-Commands, run in the repo root: `set NEXT "step 4"` replaces a section, `add OPEN "line"` appends one, `rm OPEN "text"` removes lines that contain the text, `consult G1 "answer"` logs an advisor question as `G1 2/5` and refuses a sixth, `show [KEY]` prints a section or the file. One line per entry, and the file stays within 40 lines. A call costs about 40 tokens; rewriting the file costs about 700.
+Commands, run in the repo root: `set NEXT "step 4"` replaces a section, `add OPEN "line"` appends one, `rm OPEN "text"` removes lines that contain the text, `consult G1 "answer"` logs an advisor question as `G1 2/5` (the second number is the STATE consult limit) and refuses one past the limit, `show [KEY]` prints a section or the file. One line per entry, and the file stays within 40 lines. A call costs about 40 tokens; rewriting the file costs about 700.
 
 ## Part B: once per repo
 
@@ -338,7 +338,7 @@ Run after the DONE-CHECKLIST passed. Goal: nothing of this task is left that nob
 - A worktree is deletable only when all hold: its entry is `verified` and merged (or its branch has no commit that is not in the target branch); `git -C <path> status --porcelain` prints nothing; no sidecar or lane is still using it.
 - Do (Agent or you): `git worktree remove <path>` without `--force`, then `git worktree prune`. A worktree that git refuses to remove stays, with the reason in ASK.
 - Local branches of removed worktrees: `git branch -d <name>`, which refuses an unmerged branch. A branch deletion is a G4 (c) action: in modes 1 and 2 list the names in one line and ask; in mode 3 skip it and put it in ASK.
-- Files: after the user has seen the final report (the logs are the evidence for G3), run `node ~/.claude/crew-tools/state.mjs done`, then delete `.crew/scratch/`, `.crew/rounds/` and `.crew/plan.md`. Keep `lessons.md`, the pattern files, `check.sh` and `board.json`.
+- Files: after the user has seen the final report (the logs are the evidence for G3), run `node ~/.claude/crew-tools/state.mjs done`, then delete `.crew/scratch/`, the files in `.crew/rounds/` except `state-*.md`, and `.crew/plan.md`. Keep `lessons.md`, the pattern files, `check.sh` and `board.json`.
 - Finish with `git worktree list` and `git status --short`. Report one line: removed, kept and why.
 
 ## Remove CREW

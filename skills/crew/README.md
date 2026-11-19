@@ -26,13 +26,13 @@ You need Claude Code v2.1.321 or later, Node.js for the guard hook and the sessi
 3. Activate each repo once: in a session in the repo, say "activate CREW". The agent follows [setup.md Part B](setup.md#part-b-once-per-repo): it adds the pattern to `CLAUDE.md` and three check hooks to `.claude/settings.json`, which run for every Claude Code user of the repo. Commit the changed files (B4).
 4. Run your first task: start Claude Code in the repo and send the task. The pilot answers with the mode picker ([sample](SKILL.md#mode-picker)). Reply 1, 2 or 3.
 
-During a task, `CHECK` reviews the last finished step, `COMMANDS` lists the commands, and a status question gets at most 5 lines plus the consults used (n/5). Helper permission prompts appear in your session.
+During a task, `CHECK` reviews the last finished step, `COMMANDS` lists the commands, and a status question gets at most 5 lines plus the consults used (n/limit). Helper permission prompts appear in your session.
 
 ## One task in 60 seconds
 
 1. You send `Add a CSV export button to the report page.` The pilot shows the mode picker. You reply `2`.
 2. The change touches 3 files, so the pilot takes the plan track. In plan mode it changes no code and drafts a 4-step plan.
-3. The plan has no risk marker (see G1 below), so G1 needs no consult. The pilot adds a self-check line and shows you the plan. You reply `go`. The plan locks and goes to `.crew/plan.md`.
+3. The plan has no risk marker (see G1 below), so G1 needs no consult. The pilot adds a self-check line and prints the path of `.crew/plan.md`. You read it and reply `go`, and the plan locks.
 4. The pilot commits by itself on a work branch, step by step. A scout finds the existing export code. The lint hook from setup.md B2 runs after each edit.
 5. You type `CHECK`. The inspector reviews the last finished step and returns PASS.
 6. The inspector passes the full diff. Nothing changed after G1, so G3 needs no consult. The pilot pushes the work branch without asking and waits for green CI.
@@ -68,7 +68,7 @@ A task gets at most 5 consults across all gates. Priority: G4, G3, G2, G1. When 
 
 | Gate | When it fires | Who decides | Cost |
 | --- | --- | --- | --- |
-| G1 plan gate | Before the plan locks, if the plan has a risk marker: a new dependency, more than 5 steps, changes across modules, a data migration, or an external or paid API. Otherwise the pilot writes a self-check line. | Modes 1 and 2: you approve the plan. Mode 3: it locks after the gate. | 1 consult or none |
+| G1 plan gate | Before the plan locks, if the plan has a risk marker: a new dependency, more than 5 steps, changes across modules, a data migration, or an external or paid API. Otherwise the pilot writes a self-check line. | Every mode: you confirm the plan. | 1 consult or none |
 | G2 stuck gate | When the same error failed twice with the same fix approach. | Mode 1: you. Modes 2 and 3: the pilot. | 1 consult |
 | G3 done gate | Before "done", if the plan locked again, G2 fired, or the inspector returned ISSUES. | Mode 1: you. Modes 2 and 3: the pilot. | 1 consult or none |
 | G4 decision gate | Before a costly, architectural, irreversible or security-relevant decision. | Modes 1 and 2: you. Mode 3: the pilot decides cost and architecture while advisor questions remain, and never runs an irreversible or security-relevant action. | 1 consult per plan step, for all its decisions |
@@ -98,8 +98,7 @@ flowchart TD
   T -->|"1 file, pilot in doubt:<br/>one-shot sketch"| SK["Pilot shows a sketch,<br/>after your yes the mid tier<br/>edits, then the done report"]
   T -->|"anything else:<br/>plan track"| PL["Pilot in plan mode<br/>drafts the plan"]
   PL --> G1{{"G1 plan gate<br/>advisor only with<br/>a risk marker"}}
-  G1 -->|"modes 1, 2"| AP(["You approve:<br/>the plan locks"])
-  G1 -.->|"mode 3"| LK["Pilot locks the plan<br/>by itself"]
+  G1 --> AP(["You confirm:<br/>the plan locks"])
 ```
 
 From the locked plan to done:

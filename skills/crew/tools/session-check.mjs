@@ -14,7 +14,7 @@ export const INSTALLED_GUARD = path.join(os.homedir(), '.claude', 'crew-tools', 
 const same = (a, b) => path.resolve(a).replace(/\\/g, '/').toLowerCase() === path.resolve(b).replace(/\\/g, '/').toLowerCase();
 
 export const AGENT_FILES = ['inspector', 'prober', 'sidecar', 'sidecar-complex', 'sidecar-lite', 'reviewer', 'Explore'].map((n) => n + '.md');
-export const countAgents = (dir = path.join(os.homedir(), '.claude', 'agents')) => AGENT_FILES.filter((f) => fs.existsSync(path.join(dir, f))).length;
+export const countAgents = (dir = path.join(os.homedir(), '.claude', 'agents')) => AGENT_FILES.filter((f) => fs.existsSync(path.join(dir, f)) || (f === 'Explore.md' && fs.existsSync(path.join(dir, 'crew-scout.md')))).length;
 
 // the guard counts as working only when it blocks the sample push and lets a harmless command pass
 export function guardWorks(file) {

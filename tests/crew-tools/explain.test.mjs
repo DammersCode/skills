@@ -32,7 +32,7 @@ describe('block explanations', () => {
     expect(explain(reason)).toMatch(/Why: .+\n {2}Instead: .+/);
   });
 
-  it.each(['git push origin main', 'git tag v1', 'gh pr create --base main --title x', 'npm publish', 'gh api repos/o/r/git/refs -f ref=x'])('says that a person must do %s', (command) => {
+  it.each(['git push origin main', 'git tag v1', 'gh pr create --base main --title x', 'npm publish'])('says that a person must do %s', (command) => {
     expect(explain(reasonFor(command))).toContain('a person must do this');
   });
 
@@ -61,6 +61,16 @@ describe('block explanations', () => {
     const r = spawnSync('node', [file], { input, encoding: 'utf8' });
     expect(r.status).toBe(2);
     expect(r.stderr).toMatch(/Why: .+\n {2}Instead: .+/);
+  });
+
+  it('gives a gh api write its own advice', () => {
+    expect(explain(reasonFor('gh api repos/o/r/git/refs -f ref=x'))).toContain('Instead: ask the user');
+  });
+
+  it('gives a graphql mutation graphql advice, not the config advice', () => {
+    const text = explain(reasonFor("gh api graphql -f query='mutation{mergePullRequest(input:{a:1}){b}}'"));
+    expect(text).toContain('write the query inline');
+    expect(text).not.toContain('-c setting');
   });
 
   it('keeps a reason it has no advice for', () => {

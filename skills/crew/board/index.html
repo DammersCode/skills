@@ -277,7 +277,7 @@ function render() {
 function head() {
   const n = board.consults || 0;
   $('dots').textContent = `${n}/${board.limit || 5}`;
-  $('advisor').title = `Advisor questions used in total: ${n} of 5 allowed. The advisor is a stronger model the pilot asks at key decisions.`;
+  $('advisor').title = `Advisor questions used in total: ${n} of ${board.limit || 5} allowed. The advisor is a stronger model the pilot asks at key decisions.`;
   const age = board.updated ? Date.now() - board.updated : 0;
   const stale = age > STALE_MS && board.tasks.some((t) => t.status !== 'done');
   const working = !offline && board.tasks.some((t) => t.status === 'progress' || t.status === 'issues');

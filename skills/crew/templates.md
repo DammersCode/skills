@@ -51,7 +51,7 @@ Report max 10 lines: files, commits, test output lines, extras, deviations.
 
 ## Plan (.crew/plan.md)
 
-The pilot writes this when the plan locks. Each step has one completion criterion and lists the files it touches. If the plan has no risk marker, G1 needs no consult, and the pilot adds the self-check line instead.
+The pilot writes this when it drafts the plan; it locks on the user's yes. Each step has one completion criterion and lists the files it touches. If the plan has no risk marker, G1 needs no consult, and the pilot adds the self-check line instead.
 
 ```
 SPEC: <file, issue, PR or note, or none>
