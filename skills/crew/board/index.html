@@ -29,7 +29,6 @@ header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:16px 24px}
 .btn:active{background:color-mix(in srgb,var(--fg) 14%,var(--card));transform:translateY(1px)}
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;background:var(--card)}
 .btn.on{background:var(--primary);color:var(--pfg);border-color:var(--primary)}
-.btn.armed{background:var(--bad);color:var(--badfg);border-color:var(--bad)}
 .badge{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .search{position:relative;flex:0 1 380px;min-width:160px}
 .search>.ic{position:absolute;left:12px;top:8px;color:var(--mfg);pointer-events:none}
@@ -48,7 +47,6 @@ header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:16px 24px}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:8px 24px 32px;align-items:start}
 .col{padding:8px;border-radius:var(--r);background:color-mix(in srgb,var(--card) 85%,transparent);border:2px dashed transparent;transition:background .15s,border-color .15s}
 .col[data-col=progress]{background:color-mix(in srgb,color-mix(in srgb,var(--accent) 12%,var(--card)) 85%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
-.col.over{background:color-mix(in srgb,var(--fg) 10%,color-mix(in srgb,var(--card) 85%,transparent));border-color:var(--mfg)}
 .colhead{display:flex;align-items:center;gap:8px;height:32px;padding:0 4px;margin-bottom:8px;font-weight:600}
 .colhead .badge{margin-left:auto}
 .colbody{display:grid;gap:8px;align-content:start}
@@ -62,12 +60,6 @@ main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1
 .card .bad{color:var(--bad)}
 .ask{display:inline-flex;align-items:center;gap:4px}
 .card.dim{opacity:.3}
-.card.ghost{opacity:.35}
-.card.lifted{transform:scale(1.03) rotate(1deg);box-shadow:0 12px 28px #0005;border-color:var(--fg)}
-.card.armed{outline:2px solid var(--bad)}
-.card.preview{position:fixed;left:0;top:0;z-index:9999;margin:0;pointer-events:none;cursor:grabbing;box-shadow:0 18px 40px #0006;transition:none}
-.slot{height:52px;border:2px dashed var(--mfg);border-radius:var(--r)}
-body.dragging,body.dragging *{cursor:grabbing!important}
 .empty{grid-column:1/-1;justify-self:center;display:grid;justify-items:center;gap:8px;padding:32px 48px;color:var(--mfg);background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
 .empty .ic svg{width:40px;height:40px}
 .banner{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin:0 24px 8px;padding:8px 12px;background:var(--card);color:var(--bad);border:1px solid var(--bad);border-radius:var(--r)}
@@ -82,7 +74,6 @@ body.offline main{opacity:.5;pointer-events:none}
 .detail{display:grid;gap:12px}
 .win-body pre.diagram{font:12px/1.4 ui-monospace,monospace;white-space:pre;overflow-x:auto;padding:12px;border:1px solid var(--border);border-radius:var(--r);background:var(--muted)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.seg{display:flex;gap:4px;margin-right:auto}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-items:center}
 .win-body h3{margin:16px 0 8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mfg)}
 .win-body h3:first-child{margin-top:0}
@@ -143,7 +134,6 @@ const COLS = [['backlog', 'Backlog', 'circle-dashed'], ['progress', 'In progress
 const TAG_ICON = { sidecar: 'bot', lane: 'git-branch' };
 const KEYS = [
   ['/', 'Search tasks'], ['?', 'Show this dialog'], ['← ↑ ↓ →  or  h j k l', 'Move focus between cards'],
-  ['Space', 'Lift a backlog card to start it, or drop it'], ['→', 'While lifted: move to In progress'], ['2', 'Start the focused backlog card'],
   ['Enter', 'Open details'], ['Esc', 'Cancel, close, clear search'],
 ];
 const STALE_MS = 10 * 60 * 1000;
@@ -192,26 +182,11 @@ document.querySelectorAll('[data-ic]').forEach((e) => e.prepend(ic(e.dataset.ic)
 tipify();
 
 let raw = '', board = { tasks: [], consults: 0 }, offline = false;
-let opener = null, drag = null, lift = null, matches = null, sel = 0;
+let opener = null, matches = null, sel = 0;
 const task = (id) => board.tasks.find((t) => t.id === id);
 const baseCol = (t) => (t.status === 'issues' ? 'progress' : t.status);
-const colOf = (t) => (lift && lift.id === t.id ? lift.col : baseCol(t));
+const colOf = (t) => baseCol(t);
 const colLabel = (key) => COLS.find((c) => c[0] === key)[1];
-
-const post = async (body) => {
-  try { await fetch('/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); offline = false; } catch { offline = true; }
-  raw = '';
-  return poll();
-};
-function moveTo(id, key) {
-  const t = task(id);
-  if (!t || offline || baseCol(t) === key) return;
-  if (!(baseCol(t) === 'backlog' && key === 'progress')) return say('Only the agent moves a task. You can start a backlog task.');
-  t.status = key;
-  render();
-  say(`Moved to ${colLabel(key)}`);
-  post({ op: 'set', id, status: key });
-}
 
 function askBadge(t, size) {
   const b = el('span', 'ask'); b.append(ic('lightbulb', size), el('span', 'badge', t.asks));
@@ -219,7 +194,7 @@ function askBadge(t, size) {
   return b;
 }
 function card(t) {
-  const c = el('div', 'card' + (lift && lift.id === t.id ? ' lifted' : '') + (t.status === 'issues' ? ' issues' : ''));
+  const c = el('div', 'card' + (t.status === 'issues' ? ' issues' : ''));
   c.tabIndex = 0; c.dataset.id = t.id; c.setAttribute('role', 'button');
   c.setAttribute('aria-label', `${t.title}, ${colLabel(colOf(t))}${t.status === 'issues' ? ', has issues' : ''}`);
   const meta = el('div', 'meta');
@@ -228,7 +203,7 @@ function card(t) {
   if (t.asks) meta.append(askBadge(t, 14));
   c.append(el('div', 't', t.title));
   if (meta.children.length) c.append(meta);
-  c.onpointerdown = (e) => cardDown(e, t, c);
+  c.onclick = () => { opener = c; openTask(t.id); };
   return c;
 }
 
@@ -301,57 +276,6 @@ loadXmb().then((p) => {
 }).catch(() => { $('wave').hidden = true; });
 applyPalette();
 
-// pointer drag: mouse and pen; touch moves cards with the status buttons in the dialog
-let press = null;
-function endPress() {
-  if (!press) return;
-  removeEventListener('pointermove', press.move); removeEventListener('pointerup', press.up); removeEventListener('pointercancel', press.cancel);
-  press = null;
-}
-function cardDown(e, t, c) {
-  if (e.button !== 0) return;
-  if (e.pointerType === 'touch') { c.addEventListener('pointerup', () => { opener = c; openTask(t.id); }, { once: true }); return; }
-  const sx = e.clientX, sy = e.clientY;
-  const move = (m) => {
-    if (!drag) { if (baseCol(t) !== 'backlog' || Math.hypot(m.clientX - sx, m.clientY - sy) < 6) return; startDrag(t, c, e); }
-    dragMove(m);
-  };
-  const up = () => {
-    endPress();
-    if (!drag) { opener = c; openTask(t.id); return; }
-    const { id, col } = drag; endDrag();
-    if (col) moveTo(id, col);
-  };
-  const cancel = () => { endPress(); endDrag(); };
-  endPress();
-  press = { move, up, cancel };
-  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
-}
-function startDrag(t, c, e) {
-  const r = c.getBoundingClientRect();
-  const pv = c.cloneNode(true); pv.className = 'card preview'; pv.style.width = r.width + 'px';
-  document.body.append(pv); c.classList.add('ghost'); document.body.classList.add('dragging');
-  drag = { id: t.id, from: baseCol(t), col: null, pv, c, dx: e.clientX - r.left, dy: e.clientY - r.top, slot: null };
-}
-function dragMove(m) {
-  const d = drag; if (!d) return;
-  d.pv.style.transform = `translate(${m.clientX - d.dx}px,${m.clientY - d.dy}px) rotate(2.5deg) scale(1.03)`;
-  const col = document.elementFromPoint(m.clientX, m.clientY)?.closest('.col');
-  const key = col && col.dataset.col === 'progress' && d.from === 'backlog' ? 'progress' : null;
-  if (key === d.col) return;
-  d.col = key; d.slot?.remove(); d.slot = null;
-  document.querySelectorAll('.col.over').forEach((x) => x.classList.remove('over'));
-  if (key) { col.classList.add('over'); d.slot = el('div', 'slot'); col.querySelector('.colbody').append(d.slot); }
-}
-function endDrag() {
-  endPress();
-  if (!drag) return;
-  drag.pv.remove(); drag.slot?.remove(); drag.c.classList.remove('ghost');
-  document.body.classList.remove('dragging');
-  document.querySelectorAll('.col.over').forEach((x) => x.classList.remove('over'));
-  drag = null; raw = '';
-}
-
 // windows: any number of draggable, resizable windows (one per task, one for help), always inside the viewport
 const wins = new Map(), stack = [];
 let zTop = 20;
@@ -388,7 +312,7 @@ function helpBody() {
     [ic('lightbulb'), 'How often the advisor was asked about this task (the number).'],
   ]);
   section('Task window', [
-    [ic('circle-half'), 'The In progress icon starts a backlog task. After that only the agent moves it.'],
+    [ic('circle-half'), 'The status of the task. The board is read only: only the pilot changes it.'],
     [ic('copy'), 'Copy a question prompt about this task (with its id) to paste into the chat.'],
   ]);
   section('Keyboard', KEYS);
@@ -465,13 +389,8 @@ function fillWin(w) {
   const t = task(w.id);
   if (!t) return closeWin(w);
   w.title.textContent = t.title;
-  const seg = el('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Status');
-  for (const [key, label, icon] of COLS) {
-    const b = btn(icon, label, () => moveTo(t.id, key), baseCol(t) === key ? 'on' : '');
-    b.disabled = !(baseCol(t) === 'backlog' && key === 'progress');
-    b.setAttribute('aria-pressed', String(baseCol(t) === key));
-    seg.append(b);
-  }
+  const col = COLS.find((c) => c[0] === baseCol(t));
+  const seg = el('div', 'row'); seg.style.marginRight = 'auto'; seg.title = `Status: ${col[1]}`; seg.append(ic(col[2]), el('span', '', col[1]));
   const prompt = `Task ${t.id}: ${t.title} (status ${t.status}). Plan: .crew/plan.md. My question: `;
   const copy = btn('copy', 'Copy question prompt', () => navigator.clipboard.writeText(prompt).then(() => { copy.replaceChildren(ic('check')); setTimeout(() => copy.replaceChildren(ic('copy')), 1200); }));
   const bar = el('div', 'row'); bar.append(seg, copy);
@@ -518,13 +437,9 @@ $('q').addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, Math.min(n - 1, sel + (e.key === 'ArrowDown' ? 1 : -1))); applySearch(); }
 });
 
-// keyboard: moves share moveTo with the pointer path
-const cancelLift = () => { lift = null; render(); say('Cancelled'); };
-const cancelDrag = () => { endDrag(); };
+// keyboard: move focus between cards, open details, search
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (drag) return cancelDrag();
-    if (lift) return cancelLift();
     if (stack.length) return closeWin(stack[stack.length - 1]);
     if (document.activeElement === $('q') || $('q').value) return clearSearch();
     return;
@@ -542,29 +457,14 @@ addEventListener('keydown', (e) => {
   if (!c) { if (nav) { const f = document.querySelector('.card'); if (f) { e.preventDefault(); f.focus(); } } return; }
   const id = c.dataset.id, t = task(id);
   const cols = [...document.querySelectorAll('.col')], ci = cols.indexOf(c.closest('.col'));
-  if (lift) {
-    if (nav === 'left' || nav === 'right') {
-      e.preventDefault();
-      const i = Math.max(0, Math.min(1, COLS.findIndex((x) => x[0] === lift.col) + (nav === 'right' ? 1 : -1)));
-      lift.col = COLS[i][0]; render(); say(colLabel(lift.col));
-    } else if (k === ' ' || k === 'Enter') {
-      e.preventDefault();
-      const { id: lid, from, col } = lift; lift = null; render();
-      if (col !== from) moveTo(lid, col); else say('Dropped');
-    }
-    return;
-  }
   const focusAt = (col, idx) => { const cs = col?.querySelectorAll('.card'); if (cs?.length) { const f = cs[Math.min(idx, cs.length - 1)]; f.focus(); f.scrollIntoView({ block: 'nearest' }); return true; } return false; };
   const siblings = [...c.parentElement.children].filter((x) => x.classList.contains('card')), idx = siblings.indexOf(c);
   if (nav === 'down' || nav === 'up') { e.preventDefault(); const n = siblings[idx + (nav === 'down' ? 1 : -1)]; if (n) n.focus(); }
   else if (nav === 'left' || nav === 'right') { e.preventDefault(); const step = nav === 'right' ? 1 : -1; for (let i = ci + step; i >= 0 && i < cols.length; i += step) if (focusAt(cols[i], idx)) break; }
-  else if (k === ' ') { e.preventDefault(); if (baseCol(t) !== 'backlog') return say('Only the agent moves a task. You can start a backlog task.'); lift = { id, from: baseCol(t), col: baseCol(t) }; render(); say('Picked up. Left and right arrows move it, Space drops, Escape cancels.'); }
   else if (k === 'Enter') { e.preventDefault(); opener = c; openTask(id); }
-  else if (/^[1-4]$/.test(k)) { e.preventDefault(); moveTo(id, COLS[+k - 1][0]); }
 });
 
 async function poll() {
-  if (drag) return;
   try {
     const s = await (await fetch('/board.json', { cache: 'no-store' })).text();
     offline = false;

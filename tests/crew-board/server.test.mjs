@@ -20,7 +20,6 @@ const request = (method, url, { headers = {}, body } = {}) => new Promise((resol
   req.on('error', reject);
   req.end(body);
 });
-const post = (op, headers = { origin }) => request('POST', '/api', { headers, body: JSON.stringify(op) });
 const board = () => JSON.parse(fs.readFileSync(path.join(dir, '.crew/board.json'), 'utf8'));
 
 beforeAll(async () => {
@@ -60,34 +59,13 @@ describe('board server', () => {
     expect((await request('GET', '/board.json', { headers: { host: 'evil.example' } })).status).toBe(403);
   });
 
-  it('rejects a write from a foreign origin', async () => {
-    expect((await post({ op: 'prune' }, { origin: 'http://evil.example' })).status).toBe(403);
-    expect((await post({ op: 'prune' }, {})).status).toBe(403);
-  });
-
-  it('lets the page do one thing: start a backlog task', async () => {
-    expect((await post({ op: 'add', id: 'X', title: 'x' })).status).toBe(400);
-    expect((await post({ op: 'detail', id: 'T1', detail: 'x' })).status).toBe(400);
-    expect((await post({ op: 'set', id: 'T1', status: 'done' })).status).toBe(400);
-    expect((await post({ op: 'set', id: 'T1', status: 'review' })).status).toBe(400);
-    expect((await post({ op: 'rm', id: 'T1' })).status).toBe(400);
-    expect((await post({ op: 'prune' })).status).toBe(400);
-    expect((await post('not json')).status).toBe(400);
+  it('has no write route at all', async () => {
+    for (const body of [{ op: 'set', id: 'T1', status: 'progress' }, { op: 'rm', id: 'T1' }, { op: 'prune' }, { op: 'add', id: 'X', title: 'x' }]) {
+      const r = await request('POST', '/api', { headers: { origin }, body: JSON.stringify(body) });
+      expect(r.status).toBe(405);
+    }
+    for (const method of ['PUT', 'PATCH', 'DELETE']) expect((await request(method, '/api', { headers: { origin } })).status).toBe(405);
     expect(board().tasks[0].status).toBe('backlog');
-  });
-
-  it('starts a backlog task, and refuses to move it again', async () => {
-    expect((await post({ op: 'set', id: 'T1', status: 'progress' })).status).toBe(204);
-    expect(board().tasks[0].status).toBe('progress');
-    const again = await post({ op: 'set', id: 'T1', status: 'progress' });
-    expect(again.status).toBe(400);
-    expect(again.body).toContain('only a backlog task can be started');
-  });
-
-  it('refuses an unknown task', async () => {
-    const r = await post({ op: 'set', id: 'ghost', status: 'progress' });
-    expect(r.status).toBe(400);
-    expect(r.body).toContain('only a backlog task can be started');
   });
 
   it('keeps serving the last good data when the file breaks', async () => {

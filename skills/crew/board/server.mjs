@@ -1,7 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { apply } from './store.mjs';
 
 const PORT = Number(process.env.CREW_BOARD_PORT) || 6787;
 const page = fileURLToPath(new URL('./index.html', import.meta.url));
@@ -18,20 +17,7 @@ const read = () => {
 http.createServer((req, res) => {
   const host = req.headers.host || '';
   if (!/^(127\.0\.0\.1|localhost):/.test(host)) return res.writeHead(403).end();
-  if (req.method === 'POST' && req.url === '/api') {
-    if (req.headers.origin !== 'http://' + host) return res.writeHead(403).end();
-    let body = '';
-    req.on('data', (d) => { body += d; if (body.length > 4096) req.destroy(); });
-    return req.on('end', () => {
-      try {
-        const op = JSON.parse(body);
-        if (op.op !== 'set' || op.status !== 'progress') throw new Error('the page may only start a task');
-        if (JSON.parse(read()).tasks.find((x) => x.id === op.id)?.status !== 'backlog') throw new Error('only a backlog task can be started');
-        apply(op);
-        res.writeHead(204).end();
-      } catch (e) { res.writeHead(400).end(e.message); }
-    });
-  }
+  if (req.method !== 'GET') return res.writeHead(405, { allow: 'GET' }).end();
   if (req.url === '/') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     return res.end(fs.readFileSync(page));
