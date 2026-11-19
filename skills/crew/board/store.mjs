@@ -40,7 +40,7 @@ export function apply({ op, ...a }) {
     tag: () => { need().tag = a.tag || ''; },
     detail: () => { need().detail = a.detail || ''; },
     consults: () => {
-      if (!Number.isInteger(a.n) || a.n < 0 || a.n > 5) fail('consults: 0-5');
+      if (!Number.isInteger(a.n) || a.n < 0 || a.n > stateLimit()) fail(`consults: 0-${stateLimit()}`);
       board.consults = a.n;
     },
     ask: () => {

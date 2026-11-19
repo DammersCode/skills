@@ -65,6 +65,27 @@ describe('branch per folder, release tools and quoted paths', () => {
   it('lets a push in a work folder pass', () => {
     expect(bash('git -C wt push origin HEAD', perFolder)).toBeNull();
   });
+  it('keeps main after a switch when the folder changes', () => {
+    expect(bash('git switch main && cd src && git push', fake('work'))).toMatch(/top level/);
+    expect(bash('git switch main && git -C src push', fake('work'))).toMatch(/top level/);
+  });
+  it('treats quoted text as data', () => {
+    const tick = String.fromCharCode(96);
+    expect(bash("git commit -m 'docs: explain " + tick + "git push origin main" + tick + "'")).toBeNull();
+    expect(bash('gh pr create --base dev --body "$(cat <<\'EOF\'\nuse ' + tick + 'npm publish' + tick + ' later\nEOF\n)"')).toBeNull();
+    expect(bash('echo $(git push origin main)')).toMatch(/top level/);
+  });
+  it.each(['yarn npm publish', 'npx lerna publish', 'npm run-script release'])('blocks %s', (command) => {
+    expect(bash(command)).toMatch(/top level/);
+  });
+  it('follows a tracking checkout of main', () => {
+    const noLocal = (dir, bin, ...args) => (args.includes('--verify') ? '' : 'work');
+    expect(bash('git checkout -t origin/main && git pull', noLocal)).toBeTruthy();
+  });
+  it('does not take the pattern of grep for a secret file', () => {
+    expect(bash('grep -rn "event.key" src/')).toBeNull();
+    expect(bash('grep -rn event .env')).toMatch(/secret/);
+  });
   it.each(['popd && git push', '(cd wt && git pull) && git push', 'git checkout main && git merge feature'])('blocks %s', (command) => {
     const noLocal = (dir, bin, ...args) => (args.includes('--verify') ? '' : 'work');
     expect(bash(command, noLocal)).toBeTruthy();

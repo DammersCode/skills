@@ -88,8 +88,8 @@ pattern.md names model tiers only. This table maps each tier to a model. When mo
   | `prober.md` | `opus`, `high` | Read, Grep, Glob, Write, Bash | "Behavior prober." Body: "Write and run throwaway tests only in .crew/scratch/ or a throwaway worktree. Never edit, stage or commit repo files. Write the full report to .crew/rounds/; return only must-fix + counts + the report path." |
   | `sidecar.md` | `sonnet`, `medium` | Read, Grep, Glob, Write, Edit, Bash | "Background fixer for one simple side finding." Body: "Fix only the finding in the brief, in the listed files. Report at most 10 lines: files, test output, deviations, commit hash." |
   | `sidecar-lite.md` | `sonnet`, `medium` | Read, Grep, Glob, Write, Edit | "Background fixer without Bash, for mode 3 on a machine without a sandbox." Body: same as `sidecar`, plus "You cannot run commands. The pilot runs the tests." |
-| `reviewer.md` | `opus`, `high` | Read, Grep, Glob, Write | "Reviewer for review rounds." Body: "Review the work against the brief. Write the full report only to .crew/rounds/. Return only must-fix + counts + the report path." |
-| `sidecar-complex.md` | `opus`, `high`, plus `isolation: worktree` | Read, Grep, Glob, Write, Edit, Bash | "Background fixer for a complex, multi-file or architectural finding, on its own branch." Body: same as `sidecar`. |
+  | `reviewer.md` | `opus`, `high` | Read, Grep, Glob, Write | "Reviewer for review rounds." Body: "Review the work against the brief. Write the full report only to .crew/rounds/. Return only must-fix + counts + the report path." |
+  | `sidecar-complex.md` | `opus`, `high`, plus `isolation: worktree` | Read, Grep, Glob, Write, Edit, Bash | "Background fixer for a complex, multi-file or architectural finding, on its own branch." Body: same as `sidecar`. |
 
 - Expect: `/agents` lists all seven.
 - If not: check the file name, the `---` lines and the `name` field. If the `agents` folder is new, start a new session.
@@ -107,7 +107,7 @@ Notes:
 
 - Do (Agent): add this line, without the outer quotes, to `~/.claude/CLAUDE.md`. Create the file if it does not exist:
 
-  "If the project CLAUDE.md of the current repo does not contain the line 'You are running the CREW pattern': state 1 line 'CREW pattern not active in this repo' and ask the user - commit the CREW pattern (pattern.md) to the project CLAUDE.md, or explicitly accept an unpatterned session. Pattern commands (CHECK, gates, caps) are never executed without the pattern in context."
+  "Main session only (a subagent skips this line): if the project CLAUDE.md of the current repo does not contain the line 'You are running the CREW pattern': state 1 line 'CREW pattern not active in this repo' and ask the user - commit the CREW pattern (pattern.md) to the project CLAUDE.md, or explicitly accept an unpatterned session. Pattern commands (CHECK, gates, caps) are never executed without the pattern in context."
 - Expect: in a repo without CREW, a new session says "CREW pattern not active in this repo".
 - If not: make sure that the line is in the user-level file, not in a project file.
 
@@ -203,7 +203,7 @@ The hook blocks these calls with exit code 2. Each block prints the reason, a "W
 - `git config` writes, and `--config-env`, and `-c` for any setting that is not on the safe list in `guard.mjs` (`user.name`, `user.email`, `color.*`, `advice.*`, and a few display settings of `core`, `diff`, `log` and `status`). A bare `git push` is checked against `remote.*.push`, `push.default` and the upstream branch.
 - Git options and commands that run a program: `--upload-pack`, `--receive-pack`, `--exec`, `--extcmd`, `rebase -x`, `submodule foreach`, `bisect run` `grep -O`, `-u` for clone, fetch, pull and ls-remote, and `clone --template`. Git accepts an unambiguous abbreviation of a long option (`--upload-p`), so every prefix of these options is blocked too. `difftool` and `mergetool` are not on the allowed list.
 - A variable or wildcard in front of `push`, `merge`, `tag` or `publish` (`sudo $G push`), and a `$'...'` word with an escape that is not decoded exactly.
-- Reading a secret file in Bash: `.env` files, `*.pem`, `*.key`, `*.token`, `secrets/`, `~/.ssh`, `~/.aws` and `~/.config/gh`, with readers such as `cat`, `less`, `grep`, `cp`, `curl`, `source` or a `<` redirect, also through quotes inside the name and a wildcard that can match such a file (`.e*`, `*.pem`). A plain `*` passes.
+- Reading a secret file in Bash: `.env` files, `*.pem`, `*.key`, `*.token`, `secrets/`, `credentials` files, `.git-credentials`, `.netrc`, `~/.ssh`, `~/.aws` and `~/.config/gh`, with readers such as `cat`, `less`, `grep`, `cp`, `curl`, `source` or a `<` redirect, also through quotes inside the name and a wildcard that can match such a file (`.e*`, `*.pem`). A plain `*` passes.
 - A branch that cannot be read (`git rev-parse` fails) when a push, merge or pull needs it.
 
 Everything else passes: commits, work-branch pushes, and merges and PRs between non-default branches.
@@ -236,19 +236,19 @@ Run this test again after every Claude Code update or model change. Also run `/d
 
 Optional: skip it to save tokens. CREW needs no board rules without it, and `pattern.md` does not mention the board. The board is a local kanban page (English UI, icons instead of labels) that shows the tasks of the current repo. The pilot writes `.crew/board.json` with a small CLI, and a Node server on port 6787 serves the page. The background is the PlayStation 3 XMB wave with particles on a month-colored gradient (the palette button picks another color set), vendored from an MIT project (see `board/xmb/README.md`). It moves only while a task is in progress. Without WebGL2 you get the plain gradient. On the page you can drag cards between columns (or lift them with Space and the arrow keys), search with typo tolerance (`/`), open a card for details, delete a card, and clear all done cards. The question-mark button (or `?`) opens a help window that explains every icon and shortcut.
 
-- Do (Agent): copy the folder `board/` from the installed skill folder to `~/.claude/crew-board/`. It holds `board.mjs` (CLI), `store.mjs`, `server.mjs`, `index.html`, `fuzzy.mjs`, `wave.mjs` and the folder `xmb/`. Then run `node ~/.claude/crew-board/board.mjs add smoke test && node ~/.claude/crew-board/board.mjs rm smoke` in the repo root.
+- Do (Agent): copy the folder `board/` from the installed skill folder to `~/.claude/crew-board/`. It holds `board.mjs` (CLI), `store.mjs`, `server.mjs`, `index.html`, `fuzzy.mjs`, `wave.mjs` and the folder `xmb/`. Then run `node "$HOME/.claude/crew-board/board.mjs" add smoke test && node "$HOME/.claude/crew-board/board.mjs" rm smoke` in a temporary folder (run `cd "$(mktemp -d)"` first), so no `.crew/` is left in a repo.
 - Expect: both commands exit 0 and `.crew/board.json` exists. The server uses port 6787; set `CREW_BOARD_PORT` to change it.
 - If not: Node 18 or later is required. Check `node --version`.
-- Do (Agent, once per repo that wants the board): append this line to the project `CLAUDE.md`: `CREW board is on: after each state.md update mirror the tasks with ~/.claude/crew-board/board.mjs (setup.md A11 CLI), log each advisor consult with ask <id>, when the plan track starts (before G1) run consults 0 and add the card PLAN.`
+- Do (Agent, once per repo that wants the board): append this line to the project `CLAUDE.md`: `CREW board is on: at session start run node "$HOME/.claude/crew-board/server.mjs" in the background, and after each state.md update mirror the tasks with ~/.claude/crew-board/board.mjs (setup.md A11 CLI), log each advisor consult with ask <id>, when the plan track starts (before G1) run consults 0 and add the card PLAN.`
 - Expect: the next session mirrors its plan steps to the board. To turn the board off, delete that line.
 
 Card detail (the third `add` argument, or `detail <id> <text>`): written for a reader with ADHD, max 8 lines, no preamble. Line 1 is the goal or the next action. Then at most 5 numbered steps or the done criterion. Plain, matter-of-fact words. If the task has a flow or a connection between services (for example client, API, queue, database), add a small ASCII diagram in a fenced block (three backticks), max 8 lines, boxes and arrows.
 
-CLI, run in the repo root: `node ~/.claude/crew-board/board.mjs add <id> <title> [detail]`, `set <id> backlog|progress|review|done|issues`, `tag <id> <text>` (for example `sidecar` or `lane`), `detail <id> <text>`, `consults <0-5>` (set the total), `ask <id>` (one advisor question: +1 on the card and on the total, refused at the STATE consult limit; run `consults 0` and add the card `PLAN` when the plan track starts, before the G1 question), `rm <id>` and `prune` (removes all done cards, so the file stays small). A card with status `issues` shows in the In progress column with a red warning icon.
+CLI, run in the repo root: `node "$HOME/.claude/crew-board/board.mjs" add <id> <title> [detail]`, `set <id> backlog|progress|review|done|issues`, `tag <id> <text>` (for example `sidecar` or `lane`), `detail <id> <text>`, `consults <0-5>` (set the total), `ask <id>` (one advisor question: +1 on the card and on the total, refused at the STATE consult limit; run `consults 0` and add the card `PLAN` when the plan track starts, before the G1 question), `rm <id>` and `prune` (removes all done cards, so the file stays small). A card with status `issues` shows in the In progress column with a red warning icon.
 
 ### A12. State helper
 
-- Do (Agent): copy the folder `tools/` from the installed skill folder to `~/.claude/crew-tools/` (A8 did this already; do it again after a skill update, and then also redo A11 and compare the pattern text from B1 with `pattern.md` and `pattern-plan.md`). Then run `node ~/.claude/crew-tools/state.mjs lines` in any repo.
+- Do (Agent): copy the folder `tools/` from the installed skill folder to `~/.claude/crew-tools/` (A8 did this already; do it again after a skill update, and then also redo A11 and compare the pattern text from B1 with `pattern.md` and `pattern-plan.md`). Then run `node "$HOME/.claude/crew-tools/state.mjs" lines` in any repo.
 - Expect: it prints `0/40`, or the line count of the current `.crew/state.md`.
 - If not: Node 18 or later is required. Check `node --version`.
 
@@ -272,14 +272,14 @@ Commands, run in the repo root: `set NEXT "step 4"` replaces a section, `add OPE
     "hooks": {
       "PostToolUse": [ { "matcher": "Edit|Write", "hooks": [ { "type": "command", "command": "<lint and typecheck of the changed file> || exit 2" } ] } ],
       "TaskCompleted": [ { "hooks": [ { "type": "command", "command": "<tests of the changed area> || exit 2" } ] } ],
-      "Stop": [ { "hooks": [ { "type": "command", "command": "git diff --quiet HEAD && exit 0; <full suite and typecheck> 1>&2 || exit 2" } ] } ]
+      "Stop": [ { "hooks": [ { "type": "command", "command": "[ -z \"$(git status --porcelain)\" ] && exit 0; <full suite and typecheck> 1>&2 || exit 2" } ] } ]
     }
   }
   ```
 
   - PostToolUse runs after each Edit or Write. The hook reads the changed path from the JSON on its stdin (`tool_input.file_path`), for example `f=$(node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).tool_input?.file_path||''))"); [ -z "$f" ] || npx eslint "$f" || exit 2`.
   - TaskCompleted runs when an agent marks an item of its task list as done. It needs Claude Code v2.1.290 or later. Use for example `npx jest --changedSince <base>` or `pytest --ff`.
-  - Stop runs when the pilot finishes a reply. Claude Code stops this loop after 8 blocks in a row. If the full suite takes minutes, run a fast subset in Stop and leave the full suite to TaskCompleted and CI.
+  - Stop runs when the pilot finishes a reply. Claude Code stops this loop after 8 blocks in a row. The `git status` test skips the suite on a clean tree, so Stop checks uncommitted work only; committed work is checked by TaskCompleted and CI. If the full suite takes minutes, run a fast subset in Stop and leave the full suite to TaskCompleted and CI.
   - Example for a Node.js repo with TypeScript: PostToolUse `npx eslint "$f" && npx tsc --noEmit`, TaskCompleted `npm test`, Stop `npm test && npx tsc --noEmit`.
 - Do (You): run `/hooks` and make sure that the three hooks are listed. Then ask the agent to add a lint error to one source file, for example an unused variable.
 - Expect: the hook blocks, the agent gets the error text, and it fixes the file. Afterwards `git diff` shows no change in that file.
@@ -314,7 +314,7 @@ Rules for the hooks:
 
 ### B4. Commit
 
-- Do (Agent or you): commit `CLAUDE.md`, `.claude/settings.json` `.crew/pattern-plan.md` and, for the pointer variant, `.crew/pattern.md` on a work branch. You merge it into the default branch, because that is top level.
+- Do (Agent or you): commit `CLAUDE.md`, `.claude/settings.json`, `.crew/pattern-plan.md`, `.crew/templates.md` and, for the pointer variant, `.crew/pattern.md` on a work branch. You merge it into the default branch, because that is top level.
 - Expect: `git status` lists no CREW file except the excluded `.crew/` work files.
 - If not: run B3 again.
 
@@ -326,7 +326,7 @@ The pilot runs this at every session start. Its result fills the picker line "en
 
 - Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-tools/session-check.mjs"` (A8 installed it). The command works in Git Bash and in PowerShell.
 - Do (Agent, at every session start, after the check): start the board in the background from the repo root with `node "$HOME/.claude/crew-board/server.mjs"`. It prints `board http://127.0.0.1:6787`. If it prints `port 6787 busy`, another repo or an earlier session uses the port: say that in 1 line and ask the user. Skip this line unless the project `CLAUDE.md` has the line `CREW board is on`.
-- Expect: three lines, for example `deny 10, ask 0, secrets rule true, git guard true, sandbox true`, `environment ready for AFK: yes` and `part A complete: yes (agent files 7/7)`.
+- Expect: three lines, for example `deny 12, ask 0, secrets rule true, git guard true, sandbox true`, `environment ready for AFK: yes` and `part A complete: yes (agent files 7/7)`.
 - If not: `secrets rule false` means no `Read(**/.env...)` deny rule exists (A7 step 1). `git guard false` means A8 is missing, or the guard did not block the sample push (the script runs it once with a sample push and a harmless command). `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars.
 - Repos with browser tests: run the smallest browser test file once. A missing-browser error turns the line into "no (browser missing)". A browser download (for example `npx playwright install chromium`) runs only after the user's yes.
 
@@ -338,7 +338,7 @@ Run after the DONE-CHECKLIST passed. Goal: nothing of this task is left that nob
 - A worktree is deletable only when all hold: its entry is `verified` and merged (or its branch has no commit that is not in the target branch); `git -C <path> status --porcelain` prints nothing; no sidecar or lane is still using it.
 - Do (Agent or you): `git worktree remove <path>` without `--force`, then `git worktree prune`. A worktree that git refuses to remove stays, with the reason in ASK.
 - Local branches of removed worktrees: `git branch -d <name>`, which refuses an unmerged branch. A branch deletion is a G4 (c) action: in modes 1 and 2 list the names in one line and ask; in mode 3 skip it and put it in ASK.
-- Files: after the user has seen the final report (the logs are the evidence for G3), run `node ~/.claude/crew-tools/state.mjs done`, then delete `.crew/scratch/`, the files in `.crew/rounds/` except `state-*.md`, and `.crew/plan.md`. Keep `lessons.md`, the pattern files, `check.sh` and `board.json`.
+- Files: after the user has seen the final report (the logs are the evidence for G3), run `node "$HOME/.claude/crew-tools/state.mjs" done`, then delete `.crew/scratch/`, the files in `.crew/rounds/` except `state-*.md`, and `.crew/plan.md`. Keep `lessons.md`, the pattern files, `check.sh` and `board.json`.
 - Finish with `git worktree list` and `git status --short`. Report one line: removed, kept and why.
 
 ## Remove CREW

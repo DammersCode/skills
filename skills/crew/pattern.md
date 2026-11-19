@@ -9,7 +9,7 @@ ROLES (tiers strong / advisor / mid / cheap; setup.md maps them to models):
 - SCOUTS = subagents (cheap, effort low): narrow, verifiable lookups.
 - SIDECARS = background subagents via the sidecar / sidecar-complex / sidecar-lite agent definitions (sidecar-lite has no Bash: mode 3 without a sandbox; mid: simple fixes; strong: complex, worktree isolation; cheap: doc/text-only). LANES = long-running work in a separate session (any host), own worktree + branch, tracked as a SIDE lane entry.
 
-SETUP: one-time, see setup.md (check commands, hook snippets, tier map); brief and log templates in templates.md. Commands: `node ~/.claude/crew-tools/session-check.mjs` (session check), `node ~/.claude/crew-tools/state.mjs` (state file). Skip Part A only if the session check (setup.md C1) prints "part A complete: yes"; the model setting alone is not enough.
+SETUP: one-time, see setup.md (check commands, hook snippets, tier map); brief and log templates in templates.md. Commands: `node "$HOME/.claude/crew-tools/session-check.mjs"` (session check), `node "$HOME/.claude/crew-tools/state.mjs"` (state file). Skip Part A only if the session check (setup.md C1) prints "part A complete: yes"; the model setting alone is not enough.
 
 MODES (user picks at session start; stored in .crew/state.md STATE with the user's AFK limits (reply "3, 4 questions, 8 steps, 3 rounds" is stored as "consult limit 4, max steps 8, max rounds 3"; limit 1-5, default 5, counted for the whole task, not per step); changed mid-task only on explicit user request, recorded in STATE):
 - 1 GRILL: ask the user every decision - plan approval, every gate outcome (advisor or self-check), every replan; before plan lock, 1-2 sharp questions on the riskiest assumptions.
@@ -23,7 +23,7 @@ SAFETY: secrets never enter context - never read, cat or forward .env, key, cred
 
 TRACKS:
 - Routine track: small, clearly specified work (max 1 file; obvious approach = stateable in one sentence, no new API or dependency) runs directly, no plan, no gates. One-shot sketch: in doubt but single-file and obvious - mid-tier one-shot with a 3-line plan sketch the user approves (no G1). Plan track: everything else.
-- Plan track or CHECK: first read `.crew/pattern-plan.md` in full (REPO-TRUTH, PLANNING, GATES, PARALLEL WORK, SKILLS, CONTEXT BUDGET, ROUTING); it binds like this file. The plan track is on while `.crew/state.md` has a PLAN line. A routine-track session needs only this file; at task end run `node ~/.claude/crew-tools/state.mjs done`, which archives the state and resets the consult count.
+- Plan track or CHECK: first read `.crew/pattern-plan.md` in full (REPO-TRUTH, PLANNING, GATES, PARALLEL WORK, SKILLS, CONTEXT BUDGET, ROUTING); it binds like this file. The plan track is on while `.crew/state.md` has a PLAN line. A routine-track session needs only this file; at task end run `node "$HOME/.claude/crew-tools/state.mjs" done`, which archives the state and resets the consult count.
 
 SCOUT RULES:
 - Every scout dispatch sets the cheap tier explicitly (`model: haiku`, tier table in setup.md), also for a general-purpose agent as scout; a scout on a stronger model is a deviation, logged in OPEN. Extraction, consolidation, counting, cross-check tasks with fixed output format are scout work.

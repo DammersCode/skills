@@ -103,7 +103,7 @@ R<n> <date> must-fix <m> (regressions <r>, new <d>) commits <sha,...> report .cr
 
 ## Consult log line (.crew/state.md OPEN)
 
-The pilot adds the first line after each consult with the advisor. It adds a "skipped" line when the 5-consult cap is used up or a consult fails.
+The pilot adds the first line after each consult with the advisor. It adds a "skipped" line when the consult limit (1-5) is used up or a consult fails.
 
 ```
 G<1-4> <n>/<limit>: <short answer>

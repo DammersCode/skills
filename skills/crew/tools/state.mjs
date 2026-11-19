@@ -13,7 +13,7 @@ const limitOf = (lines) => {
   return hit ? Math.min(Math.max(Number(hit[1]), 1), MAX_CONSULTS) : MAX_CONSULTS;
 };
 const CONSULT_LINE = /^OPEN: G[1-4] \d+\/\d+:/;
-const LIMIT_PARTS = [/\bconsult limit \d+\b/, /\bmax steps \d+\b/, /\bmax rounds \d+\b/];
+const LIMIT_PARTS = [/\bmode [123]\b/, /\bconsult limit \d+\b/, /\bmax steps \d+\b/, /\bmax rounds \d+\b/];
 const fail = (m) => { throw new Error(m); };
 
 const read = () => {
@@ -39,7 +39,8 @@ function checkText(text) {
   if (/[\r\n]/.test(text)) fail('one line per entry: put detail in a file in .crew/ and name it here');
 }
 
-export function run([cmd, a, b]) {
+export function run([cmd, a, ...rest]) {
+  const b = rest.length ? rest.join(' ') : undefined;
   const lines = read();
   if (cmd === 'show') return (a ? (checkKey(a), lines.filter((l) => keyOf(l) === a)) : lines).join('\n');
   if (cmd === 'lines') return `${lines.length}/${MAX_LINES}`;
@@ -62,6 +63,7 @@ export function run([cmd, a, b]) {
   }
   if (cmd === 'rm') {
     checkKey(a); checkText(b);
+    if (a === 'STATE') fail('use set STATE to change the STATE line');
     const keep = lines.filter((l) => !(keyOf(l) === a && l.includes(b) && !(a === 'OPEN' && CONSULT_LINE.test(l))));
     if (keep.length === lines.length) fail(`no ${a} line contains "${b}"`);
     write(keep);

@@ -38,7 +38,13 @@ describe('state helper keeps the limits and the count', () => {
   it('keeps the limits when STATE is set again without them', () => {
     run(['set', 'STATE', 'mode 3, consult limit 2, max steps 8']);
     run(['set', 'STATE', 'step 2 done']);
-    expect(run(['show', 'STATE'])).toBe('STATE: step 2 done, consult limit 2, max steps 8');
+    expect(run(['show', 'STATE'])).toBe('STATE: step 2 done, mode 3, consult limit 2, max steps 8');
+  });
+  it('refuses to remove the STATE line, and joins loose words', () => {
+    run(['set', 'STATE', 'mode 3']);
+    expect(() => run(['rm', 'STATE', 'mode'])).toThrow('use set STATE');
+    run(['set', 'NEXT', 'step', '4', 'then', '5']);
+    expect(run(['show', 'NEXT'])).toBe('NEXT: step 4 then 5');
   });
   it('refuses a consult limit outside 1-5', () => {
     expect(() => run(['set', 'STATE', 'consult limit 12'])).toThrow('consult limit must be 1-5');

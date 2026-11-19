@@ -26,6 +26,11 @@ describe('store question limit', () => {
     apply({ op: 'ask', id: 'T1' });
     expect(() => apply({ op: 'ask', id: 'T1' })).toThrow('advisor cap: 2 questions in total');
   });
+  it('does not accept a total above the limit', () => {
+    fs.mkdirSync('.crew');
+    fs.writeFileSync('.crew/state.md', 'STATE: consult limit 2\n');
+    expect(() => apply({ op: 'consults', n: 3 })).toThrow('consults: 0-2');
+  });
   it('allows 5 without a state file', () => {
     apply({ op: 'add', id: 'T1', title: 'x' });
     expect(read().limit).toBe(5);

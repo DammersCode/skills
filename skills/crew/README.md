@@ -146,7 +146,7 @@ No agent tags, builds or publishes a release, or pushes, merges or opens a PR (p
 | [`SKILL.md`](SKILL.md) | the agent | Entry point: setup, activation, the mode picker. |
 | [`pattern.md`](pattern.md) | the agent | The binding core rules, loaded in every session. |
 | [`pattern-plan.md`](pattern-plan.md) | the agent | The plan-track rules, read only when planning. |
-| [`tools/`](tools/) | the pilot | `state.mjs`, short commands that update `.crew/state.md`. |
+| [`tools/`](tools/) | the pilot | `state.mjs` (short commands that update `.crew/state.md`), `guard.mjs` (the git and secret hook) and `session-check.mjs`. |
 | [`setup.md`](setup.md) | you and the agent | Setup and removal. |
 | [`templates.md`](templates.md) | the agent | Briefs, file layouts, log lines. |
 | [`board/`](board/) | you and the pilot | Kanban board at `http://127.0.0.1:6787`: the pilot mirrors its tasks, you track them, drag or keyboard-move cards, search with typo tolerance and open a card for details. The PlayStation 3 XMB wave with particles over a month-colored gradient moves only while work is in progress (code from [PlayStation-3-XMB](https://github.com/linkev/PlayStation-3-XMB), MIT, kept in `board/xmb/`). Setup: A11. |
