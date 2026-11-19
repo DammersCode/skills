@@ -77,6 +77,11 @@ describe('branch per folder, release tools and quoted paths', () => {
     'grep -rn credentials src/', 'rg credentials .', 'gh api repos/{owner}/{repo}/pulls --paginate', 'gh api "repos/o/r/pulls?per_page=100"',
     'node ~/.claude/crew-tools/state.mjs add OPEN "never cat .env"', 'gh workflow run ci.yml', 'pnpm install',
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
+  it('checks a very long option list without hanging', () => {
+    const started = Date.now();
+    bash('npm ' + Array.from({ length: 60 }, (_, i) => '-o' + i).join(' ') + ' install');
+    expect(Date.now() - started).toBeLessThan(500);
+  });
   it('keeps the backslashes of a path in double quotes', () => {
     expect(tokenize('cd "R:\\repos\\x"')).toEqual(['cd', 'R:\\repos\\x']);
   });
