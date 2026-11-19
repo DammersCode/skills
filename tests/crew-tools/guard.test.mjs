@@ -106,7 +106,7 @@ describe('branch per folder, release tools and quoted paths', () => {
     'npm run release-notes',
     'cd "$HOME/repos/x" && git push origin feat',
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
-  it.each(['git push origin v2.0', 'git push origin v1.2.3-rc1', 'command bash -s', '$env:GIT_DIR += "x"', 'git push origin tag v2', 'grep -e KEY .env', 'grep -A 3 foo .env', 'rg -t ts foo .env'])('blocks %s', (command) => {
+  it.each(['git push origin v2.0', 'git push origin v1.2.3-rc1', 'command bash -s', 'command bash -v', '$env:GIT_DIR += "x"', 'git push origin tag v2', 'grep -e KEY .env', 'grep -A 3 foo .env', 'rg -t ts foo .env'])('blocks %s', (command) => {
     expect(bash(command)).toBeTruthy();
   });
   it('lets a double quote in a quoted heredoc body pass', () => {

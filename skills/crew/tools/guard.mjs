@@ -352,7 +352,7 @@ function checkCommand(command, cwd, run, depth = 0) {
     const evalAt = tokens.findIndex((t) => /^(?:eval|iex|invoke-expression)$/i.test(t));
     const evalLike = evalAt >= 0;
     const sourcing = /^(?:source|\.)$/.test(tokens[0]);
-    if (shell >= 0 && flag < 0 && !(/^(?:which|type|where(?:\.exe)?|get-command|gcm|file|man)$/i.test(tokens[0]) || (tokens[0] === 'command' && tokens.slice(1).some((t) => /^-[a-zA-Z]*[vV]/.test(t))))) {
+    if (shell >= 0 && flag < 0 && !(/^(?:which|type|where(?:\.exe)?|get-command|gcm|file|man)$/i.test(tokens[0]) || (tokens[0] === 'command' && /^-[a-zA-Z]*[vV]/.test(tokens[1] || '')))) {
       const args = tokens.slice(shell + 1);
       if (args.every((a) => a.startsWith('-')) || args.some((a) => /^<{1,3}-?/.test(a) || /^-[a-zA-Z]*s[a-zA-Z]*$/.test(a))) return 'a shell that reads its commands from input cannot be checked';
     }
