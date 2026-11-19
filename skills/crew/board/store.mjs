@@ -22,9 +22,10 @@ const renameRetry = (from, to) => {
 };
 
 export function apply({ op, ...a }) {
-  let board = { tasks: [], consults: 0 };
-  try { board = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') fail('board.json unreadable: ' + e.message); }
+  let board = { tasks: [], consults: 0 }, existed = true;
+  try { board = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') fail('board.json unreadable: ' + e.message); existed = false; }
   const task = board.tasks.find((t) => t.id === a.id);
+  const before = task?.status;
   const need = () => task || fail('unknown id: ' + a.id);
   const ops = {
     add: () => {
@@ -49,13 +50,23 @@ export function apply({ op, ...a }) {
       task.asks = (task.asks || 0) + 1;
       board.consults = (board.consults || 0) + 1;
     },
+    touch: () => { // heartbeat: only the update times change
+      if (!existed) fail('no board file: add a card first');
+      if (a.id) need();
+    },
     rm: () => { need(); board.tasks = board.tasks.filter((t) => t !== task); },
     prune: () => { board.tasks = board.tasks.filter((t) => t.status !== 'done'); },
   };
-  (Object.hasOwn(ops, op) ? ops[op] : () => fail('usage: add|set|tag|detail|consults|ask|rm|prune'))();
+  (Object.hasOwn(ops, op) ? ops[op] : () => fail('usage: add|set|tag|detail|consults|ask|rm|prune|touch'))();
 
+  const now = Date.now();
+  const card = a.id && board.tasks.find((t) => t.id === a.id);
+  if (card) {
+    card.updated = now;
+    if (op === 'set' && a.status === 'progress' && before !== 'progress') card.since = now;
+  }
   board.limit = stateLimit();
-  board.updated = Date.now();
+  board.updated = now;
   fs.mkdirSync('.crew', { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(board));

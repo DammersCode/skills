@@ -25,6 +25,30 @@ describe('board CLI', () => {
     expect(r.stderr).toContain('unknown id');
   });
 
+  it('touch refuses to run without a board file', () => {
+    const r = run('touch');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('no board file: add a card first');
+    expect(fs.existsSync(path.join(dir, '.crew/board.json'))).toBe(false);
+  });
+
+  it('touch with an unknown id exits 1', () => {
+    run('add', 'T1', 'Title');
+    const r = run('touch', 'ghost');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('unknown id: ghost');
+  });
+
+  it('touch exits 0 and keeps the tasks', () => {
+    run('add', 'T1', 'Title');
+    run('tag', 'T1', 'agent');
+    expect(run('touch').status).toBe(0);
+    expect(run('touch', 'T1').status).toBe(0);
+    const board = JSON.parse(fs.readFileSync(path.join(dir, '.crew/board.json'), 'utf8'));
+    expect(board.tasks).toHaveLength(1);
+    expect(board.tasks[0].tag).toBe('agent');
+  });
+
   it('prints usage for an unknown command', () => {
     const r = run('explode');
     expect(r.status).toBe(1);

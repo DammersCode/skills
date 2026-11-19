@@ -213,7 +213,7 @@ function checkGitCommand(tokens, ctx) {
     if (t && (create || sub === 'switch' || isTop(t) || (words.length === 1 && run(dir, 'git', 'rev-parse', '--verify', '-q', `refs/heads/${t}`)))) state.branches[key()] = t;
     return null;
   }
-  if (sub === 'tag' && args.some((a) => !a.startsWith('-')) && !args.some((a) => /^(-l|--list|-d|--delete|-v|--verify)$/.test(a))) return top('tag creation');
+  if (sub === 'tag' && args.some((a) => !a.startsWith('-')) && !args.some((a) => /^(?:-l|--list|-d|--delete|-v|--verify|--contains|--no-contains|--points-at|--merged|--no-merged)(?:=|$)/.test(a))) return top('tag creation');
   if (sub === 'push') {
     if (args.some((a) => /^(-f|--force.*|--tags|--follow-tags|--all|--mirror)$/.test(a) || a.startsWith('+'))) return top('a force, tags or all-branches push');
     const refs = args.filter((a) => !a.startsWith('-')).slice(1);
@@ -222,7 +222,7 @@ function checkGitCommand(tokens, ctx) {
       const target = r.split(':').pop();
       const name = target === 'HEAD' ? current() : target;
       if (!name) return 'the current branch cannot be read, so the push is blocked';
-      if (isTop(name) || target.startsWith('refs/tags/') || r.startsWith('refs/tags/') || r === 'tag' || /^(?:v\d+(?:\.\d+){0,2}(?:[-+].*)?|\d+\.\d+(?:\.\d+)?)$/.test(name)) return top('a push to the default branch or a tag');
+      if (isTop(name) || target.startsWith('refs/tags/') || r.startsWith('refs/tags/') || r === 'tag' || /^(?:v\d+(?:\.\d+){1,2}(?:[-+].*)?|v\d+|\d+\.\d+(?:\.\d+)?)$/.test(name)) return top('a push to the default branch or a tag');
     }
     if (!refs.length) {
       const c = current();
@@ -331,7 +331,10 @@ function checkCommand(command, cwd, run, depth = 0) {
   if (depth > 3) return 'a command nested too deeply to check is blocked';
   // a backslash before the line end joins the lines, unless that backslash is itself escaped
   for (let before = ''; before !== command;) { before = command; command = command.replace(/(^|[^\\])((?:\\\\)*)\\\r?\n/g, '$1$2'); }
-  const withoutMessages = command.replace(/(\bgit\s+commit\b[^;&|\n]*?\s-\w*m\s*)(?:"[^"]*"|'[^']*')/g, '$1""');
+  const withoutMessages = blankHeredocs(command).replace(/(\bgit\s+commit\b[^;&|\n]*?\s-\w*m\s*)(?:"[^"]*"|'[^']*')/g, '$1""')
+    .replace(/(\b(?:state|board)\.mjs["']?\s+(?:add|set|rm|consult|tag|detail)\s+\w+)(?:\s+(?:"[^"]*"|'[^']*'))+/g, '$1 ""')
+    .replace(/(--(?:title|body)(?:=|\s+))(?:"[^"]*"|'[^']*')/g, '$1""')
+    .replace(/--(?:head|tail|cat|less|more|grep|sed|awk)\b/g, '--x');
   if (GIT_ENV.test(withoutMessages) || psEnvWrite(command)) return 'an environment override that changes git or runs a program cannot be checked';
   if (SECRET_READ.test(withoutMessages.replace(/\b(grep|egrep|fgrep|rg|ag|ack)((?:\s+(?:-[ABCmtgdD]|--(?:type|glob|max-count|context|after-context|before-context))\s+\S+|\s+(?!-[A-Za-z]*[ef]|--(?:regexp|file))-\S+)*)\s+(?:"[^"]*"|'[^']*'|[^\s"'-]\S*)/g, '$1$2 ""').replace(/(\bstate\.mjs["']?\s+(?:add|set|rm|consult)\s+\w+\s+)(?:"[^"]*"|'[^']*')/g, '$1""'))) return 'reading a secret file is not allowed - use an environment variable';
   for (const m of expandable(command).matchAll(/\$\(([^()]*)\)|`([^`]*)`/g)) {
@@ -347,7 +350,8 @@ function checkCommand(command, cwd, run, depth = 0) {
     if (!tokens.length) continue;
 
     // a nested shell or eval: check the inner text, and then still check the whole segment
-    const shell = tokens.findIndex((t) => /^(?:r?(?:ba|z|da|k|mk|c|tc|a|y|po|hu|m)?sh|fish|pwsh|powershell)(?:\.exe)?$/i.test(path.basename(t)));
+    const prefix = /^(?:busybox|toybox|env|sudo|doas|timeout|xargs|nohup|exec|time|nice|watch|command|builtin|then|do|else|if|!|stdbuf|ionice|setsid|unbuffer)$/i;
+    const shell = tokens.findIndex((t, k) => /^(?:r?(?:ba|z|da|k|mk|c|tc|a|y|po|hu|m)?sh|fish|pwsh|powershell)(?:\.exe)?$/i.test(path.basename(t)) && tokens.slice(0, k).every((p) => /^\w+=/.test(p) || prefix.test(p) || /^-/.test(p) || /^\d+[smhd]?$/.test(p)));
     const flag = shell < 0 ? -1 : tokens.findIndex((t, k) => k > shell && /^-\w*c\w*$/i.test(t));
     const evalAt = tokens.findIndex((t) => /^(?:eval|iex|invoke-expression)$/i.test(t));
     const evalLike = evalAt >= 0;

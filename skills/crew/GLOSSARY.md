@@ -10,7 +10,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | API | An interface that code calls, such as a web service. | [pattern-plan.md](pattern-plan.md) (GATES, G1) |
 | ASK | The section of the state file that holds the open questions and pending decisions for you. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | Auto mode | An optional Claude Code mode that approves tool calls without a prompt, with a permission classifier as its check. | [setup.md A7](setup.md#a7-environment-and-safety) |
-| Board | A local kanban page on port 6787 that shows the tasks of the repo from `.crew/board.json`; you can move or delete cards, and it never replaces the state file. | [setup.md A11](setup.md#a11-board-optional) |
+| Board | A local kanban page on port 6787 that shows the tasks of the repo from `.crew/board.json`; it is read only, for monitoring: only the pilot's CLI changes it, and it never replaces the state file. | [setup.md A11](setup.md#a11-board-optional) |
 | State helper | A small command line program that updates one section or line of `.crew/state.md`, so the pilot does not rewrite the whole file. | [setup.md A12](setup.md#a12-state-helper) |
 | Bootstrap line | One line in `~/.claude/CLAUDE.md` that makes a session warn you when a repo has no CREW pattern. | [setup.md A6](setup.md#a6-bootstrap-line) |
 | BRAIN | The name that pattern.md uses for the advisor. | [pattern.md](pattern.md) (roles at the top) |

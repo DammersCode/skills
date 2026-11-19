@@ -11,5 +11,6 @@ const args = {
   ask: { id: a },
   rm: { id: a },
   prune: {},
+  touch: { id: a },
 };
 try { apply({ op, ...args[op] }); } catch (e) { console.error(e.message); process.exit(1); }

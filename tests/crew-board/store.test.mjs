@@ -16,6 +16,62 @@ afterEach(() => {
 });
 const read = () => JSON.parse(fs.readFileSync('.crew/board.json', 'utf8'));
 
+describe('store heartbeat', () => {
+  const strip = (b) => JSON.parse(JSON.stringify(b, (k, v) => (k === 'updated' ? undefined : v)));
+
+  it('touch changes only the update times', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    apply({ op: 'set', id: 'T1', status: 'progress' });
+    const before = read();
+    apply({ op: 'touch' });
+    const after = read();
+    expect(strip(after)).toEqual(strip(before));
+    expect(after.updated).toBeGreaterThanOrEqual(before.updated);
+    expect(after.tasks[0].updated).toBe(before.tasks[0].updated);
+  });
+
+  it('touch with an id also moves the update time of that card', async () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    apply({ op: 'add', id: 'T2', title: 'y' });
+    const before = read();
+    await new Promise((r) => setTimeout(r, 5));
+    apply({ op: 'touch', id: 'T1' });
+    const after = read();
+    expect(after.tasks[0].updated).toBeGreaterThan(before.tasks[0].updated);
+    expect(after.tasks[1].updated).toBe(before.tasks[1].updated);
+    expect(strip(after)).toEqual(strip(before));
+  });
+
+  it('touch is idempotent', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    apply({ op: 'touch', id: 'T1' });
+    apply({ op: 'touch', id: 'T1' });
+    expect(read().tasks).toHaveLength(1);
+  });
+
+  it('touch with an unknown id fails with a clear message and writes nothing', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    const before = fs.readFileSync('.crew/board.json', 'utf8');
+    expect(() => apply({ op: 'touch', id: 'ghost' })).toThrow('unknown id: ghost');
+    expect(fs.readFileSync('.crew/board.json', 'utf8')).toBe(before);
+  });
+
+  it('touch without a board file fails and does not create one', () => {
+    expect(() => apply({ op: 'touch' })).toThrow('no board file: add a card first');
+    expect(fs.existsSync('.crew/board.json')).toBe(false);
+  });
+
+  it('keeps the time a card went to progress', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    expect(read().tasks[0].since).toBeUndefined();
+    apply({ op: 'set', id: 'T1', status: 'progress' });
+    const since = read().tasks[0].since;
+    expect(since).toBeGreaterThan(0);
+    apply({ op: 'tag', id: 'T1', tag: 'agent' });
+    expect(read().tasks[0].since).toBe(since);
+  });
+});
+
 describe('store question limit', () => {
   it('follows the consult limit in .crew/state.md and publishes it', () => {
     fs.mkdirSync('.crew');
@@ -49,7 +105,8 @@ describe('store', () => {
   it('adds a task in backlog and stamps the update time', () => {
     apply({ op: 'add', id: 'T1', title: 'First', detail: 'x' });
     const b = read();
-    expect(b.tasks).toEqual([{ id: 'T1', title: 'First', detail: 'x', status: 'backlog', tag: '' }]);
+    expect(b.tasks).toMatchObject([{ id: 'T1', title: 'First', detail: 'x', status: 'backlog', tag: '' }]);
+    expect(b.tasks[0].updated).toBe(b.updated);
     expect(b.updated).toBeGreaterThan(0);
   });
 

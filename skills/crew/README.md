@@ -85,7 +85,7 @@ In every mode except the routine track, the pilot prints the full path of the pl
 
 Mode 3 expects setup.md A7 and A8. Without them, the picker shows "environment ready for AFK: no" and never suggests mode 3. If you pick 3 anyway, the pilot runs the check again. Your explicit go starts mode 3 without Bash sidecars only when the sandbox is missing; missing deny rules or guard hook (A7, A8) block mode 3 even then.
 
-In every mode, the pilot stops and asks you when a consult fails, the plan model is unavailable, a sidecar changed files outside its list, or an earlier session left open work. It stops and reports in 1 line when a usage limit hits (it goes on after the reset) or the [permission classifier](GLOSSARY.md) blocks 3 calls in a row or 20 in total. In modes 1 and 2, it asks you to run `/compact` at about 50 % context (status line, setup.md A4). Full rules: [pattern.md](pattern.md) (MODES) and [pattern-plan.md](pattern-plan.md) (GATES, REPO-TRUTH and CONTEXT BUDGET.
+In every mode, the pilot stops and asks you when a consult fails, the plan model is unavailable, a sidecar changed files outside its list, or an earlier session left open work. It stops and reports in 1 line when a usage limit hits (it goes on after the reset) or the [permission classifier](GLOSSARY.md) blocks 3 calls in a row or 20 in total. In modes 1 and 2, it asks you to run `/compact` at about 50 % context (status line, setup.md A4). Full rules: [pattern.md](pattern.md) (MODES) and [pattern-plan.md](pattern-plan.md) (GATES, REPO-TRUTH and CONTEXT BUDGET).
 
 ## The life of one task
 

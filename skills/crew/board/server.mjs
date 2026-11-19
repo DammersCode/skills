@@ -4,12 +4,13 @@ import { fileURLToPath } from 'node:url';
 
 const PORT = Number(process.env.CREW_BOARD_PORT) || 6787;
 const page = fileURLToPath(new URL('./index.html', import.meta.url));
-const SCRIPTS = ['fuzzy.mjs', 'wave.mjs', ...['background-gradients-night', 'background-gradients-day', 'spline-settings', 'particles-settings', 'spline-reverse', 'spline', 'particles'].map((f) => `xmb/${f}.js`)];
+const SCRIPTS = ['fuzzy.mjs', 'wave.mjs', 'state.mjs', ...['background-gradients-night', 'background-gradients-day', 'spline-settings', 'particles-settings', 'spline-reverse', 'spline', 'particles'].map((f) => `xmb/${f}.js`)];
 const MODULES = Object.fromEntries(SCRIPTS.map((f) => ['/' + f, fileURLToPath(new URL('./' + f, import.meta.url))]));
+const STALE_MS = Number(process.env.CREW_BOARD_STALE_MS) || 0;
 let last = '{"tasks":[],"consults":0}';
 
 const read = () => {
-  try { const s = fs.readFileSync('.crew/board.json', 'utf8'); JSON.parse(s); last = s; } catch { /* keep last good */ }
+  try { const s = fs.readFileSync('.crew/board.json', 'utf8'); const board = JSON.parse(s); last = STALE_MS ? JSON.stringify({ ...board, staleMs: STALE_MS }) : s; } catch { /* keep last good */ }
   return last;
 };
 

@@ -82,7 +82,7 @@ Rule: every claim references a file, commit, or test.
 The pilot adds this to SIDE when it queues a sidecar, and updates the status at each change.
 
 ```
-sidecar <task>: agent <sidecar|sidecar-complex>, model <model>, files <globs>, status <queued|running|done|issues|verified>, verify <command>
+sidecar <task>: agent <sidecar|sidecar-complex|sidecar-lite>, model <model>, files <globs>, status <queued|running|done|issues|verified>, verify <command>
 ```
 
 ## SIDE lane entry

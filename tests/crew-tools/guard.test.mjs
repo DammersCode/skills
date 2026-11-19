@@ -95,6 +95,16 @@ describe('branch per folder, release tools and quoted paths', () => {
     'GIT_EDITOR=true git rebase --continue',
     'which bash',
     'command -v git',
+    'git tag --contains abc123',
+    'git tag --points-at HEAD',
+    'git tag --merged main',
+    'git push -u origin v2-redesign',
+    'ps aux | grep bash',
+    'apt-get install -y zsh',
+    "cat > notes.txt <<'EOF'\nexport EDITOR=vim\nEOF",
+    'node "$HOME/.claude/crew-board/board.mjs" add env1 "Add more .env validation"',
+    'node "$HOME/.claude/crew-board/board.mjs" detail env1 "Head: check the .env loader"',
+    'gh pr create --base develop --head feat --title "Validate .env keys"',
     'git push origin v-fix',
     'command -v sh',
     'echo $env:GIT_TERMINAL_PROMPT',
@@ -106,7 +116,7 @@ describe('branch per folder, release tools and quoted paths', () => {
     'npm run release-notes',
     'cd "$HOME/repos/x" && git push origin feat',
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
-  it.each(['git push origin v2.0', 'git push origin v1.2.3-rc1', 'command bash -s', 'command bash -v', '$env:GIT_DIR += "x"', 'git push origin tag v2', 'grep -e KEY .env', 'grep -A 3 foo .env', 'rg -t ts foo .env'])('blocks %s', (command) => {
+  it.each(['git push origin v2.0', 'git push origin v1.2.3-rc1', 'command bash -s', 'sudo bash -s', 'timeout 5 sh -s', 'command bash -v', '$env:GIT_DIR += "x"', 'git push origin tag v2', 'grep -e KEY .env', 'grep -A 3 foo .env', 'rg -t ts foo .env'])('blocks %s', (command) => {
     expect(bash(command)).toBeTruthy();
   });
   it('lets a double quote in a quoted heredoc body pass', () => {

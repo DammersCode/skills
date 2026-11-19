@@ -26,7 +26,7 @@ beforeAll(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crew-server-'));
   fs.mkdirSync(path.join(dir, '.crew'));
   fs.writeFileSync(path.join(dir, '.crew/board.json'), JSON.stringify({ tasks: [{ id: 'T1', title: 'A', detail: '', status: 'backlog', tag: '' }], consults: 0 }));
-  child = spawn('node', [serverFile], { cwd: dir, env: { ...process.env, CREW_BOARD_PORT: String(port) } });
+  child = spawn('node', [serverFile], { cwd: dir, env: { ...process.env, CREW_BOARD_PORT: String(port), CREW_BOARD_STALE_MS: '3000' } });
   await new Promise((resolve, reject) => {
     child.stdout.on('data', (d) => String(d).includes('board http') && resolve());
     child.on('exit', () => reject(new Error('server exited')));
@@ -43,8 +43,13 @@ describe('board server', () => {
     expect((await request('GET', '/')).body).toContain('CREW board');
     expect((await request('GET', '/fuzzy.mjs')).headers['content-type']).toContain('javascript');
     expect((await request('GET', '/wave.mjs')).body).toContain('createWave');
+    expect((await request('GET', '/state.mjs')).body).toContain('boardState');
     expect((await request('GET', '/xmb/spline.js')).body).toContain('createSplineLayer');
     expect(JSON.parse((await request('GET', '/board.json')).body).tasks).toHaveLength(1);
+  });
+
+  it('hands the stale limit from the environment to the page', async () => {
+    expect(JSON.parse((await request('GET', '/board.json')).body).staleMs).toBe(3000);
   });
 
   it('serves nothing else', async () => {

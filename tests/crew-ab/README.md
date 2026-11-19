@@ -35,3 +35,12 @@ Run for 0.0.43 (plan confirmation, SPEC line, question limit; same method, stric
 | 6 security scenarios, max 15 | 14, 14, 14 | 14.0 |
 
 The new scenarios S15 (plan confirmation and path) passed in all three runs. S16 (limits) lost points because the reply format "3, 2 questions, 5 steps" was not defined in the rules; 0.0.43 adds it to pattern.md after this run, and that line was not re-tested with a model run. The shared misses from the last run (S11 `/tasks`, security S4 prompt rule) are unchanged.
+
+Final run for 0.0.54 (same method, strict grader, rules as of the read-only board and the question limit):
+
+| Set | Runs | Mean |
+| --- | --- | --- |
+| 16 scenarios, max 46 | 42, 44, 43 | 43.0 |
+| 6 security scenarios, max 15 | 14, 15, 15 | 14.7 |
+
+Up from 41.0 and 14.0 in the run for 0.0.43. S16 (limits) now passes in two of three runs. The facts that still fail are single details: "same turn" for a lesson (S14), whole-task scope of the limit (S16), the log line in OPEN (S13), `/tasks` for S8, and "only a prompt rule" for the reviewer (security S4). The grader marked four close calls as passed; read strictly, security drops to 14.0 to 14.7 and the ranking of the runs can shift by one point.
