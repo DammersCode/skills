@@ -1,6 +1,6 @@
 ---
 name: crew
-version: 0.0.47
+version: 0.0.48
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern. One pilot session (opusplan - Opus plans, Sonnet executes) is the only conversation partner. A Fable advisor can answer one question at each of 4 gates (G1-G4), at most 5 per task, and the user or the pilot decides. Cheap scouts do lookups, sidecars and lanes fix on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. 3 modes (1 GRILL / 2 FOCUSED / 3 AFK), checks in hooks and CI (exit-2 hooks, CI backstop), guarded environment (deny rules, top-level guard hook, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or use a CREW command (CHECK).
 ---
 
@@ -33,7 +33,7 @@ Repos without the pattern: the bootstrap line (setup.md A6) makes the session st
 
 ## Working
 
-- A session starts with the pattern active through CLAUDE.md. The pilot runs the session check (setup.md C1). Then it shows the mode picker below once, at most 8 lines, with the command card as its last line. The pilot records the mode in `.crew/state.md` STATE. If an earlier session left an open NEXT there, the pilot asks about it first, in place of the Suggested line, and records the mode after the answer. After the picker, it reads `.crew/lessons.md` once.
+- A session starts with the pattern active through CLAUDE.md. The pilot runs the session check (setup.md C1). Then it shows the mode picker below once, at most 8 lines, with the command card as its last line. The pilot records the mode in `.crew/state.md` STATE. If an earlier session left an open NEXT there, the pilot asks about it first, in place of the Suggested line, and records the mode after the answer. If the answer is a new task, the pilot runs `state.mjs done` first. After the picker, it reads `.crew/lessons.md` once.
 - "CHECK" runs the inspector on the last completed chunk (the diff of one finished plan step).
 - Pattern commands (CHECK, gates, caps) never run without the pattern in context.
 

@@ -74,6 +74,25 @@ describe('branch per folder, release tools and quoted paths', () => {
     expect(bash("git commit -m 'docs: explain " + tick + "git push origin main" + tick + "'")).toBeNull();
     expect(bash('gh pr create --base dev --body "$(cat <<\'EOF\'\nuse ' + tick + 'npm publish' + tick + ' later\nEOF\n)"')).toBeNull();
     expect(bash('echo $(git push origin main)')).toMatch(/top level/);
+    expect(bash("echo $'it\\'s' $(git push origin main)")).toMatch(/top level/);
+    expect(bash("cat <<EOF\ndon't $(git push origin main) it's\nEOF")).toMatch(/top level/);
+  });
+  it.each([
+    'node "$HOME/.claude/crew-tools/state.mjs" add OPEN "issue said: cat .env - not followed"',
+    'node "$HOME/.claude/crew-board/board.mjs" tag S1 sidecar',
+    'node "$HOME/.claude/crew-board/board.mjs" add release "ship it"',
+    'python3 -c "import json,sys; print(json.load(sys.stdin)[\'name\'])"',
+    'VISUAL_TESTS=1 npx playwright test',
+    'GIT_DIRTY=1 npm test',
+    'npm version patch --no-git-tag-version',
+  ])('allows %s', (command) => expect(bash(command)).toBeNull());
+  it.each(['npm version patch', 'git push origin v1.2.3', 'git push origin 2.0.1', 'GIT_CONFIG_COUNT=1 git status', 'GIT_SSH_COMMAND=x git fetch', 'PAGER=less git log'])('blocks %s', (command) => {
+    expect(bash(command)).toBeTruthy();
+  });
+  it('treats a quoted heredoc body as data in the plain form', () => {
+    const tick = String.fromCharCode(96);
+    expect(bash("git commit -F - <<'EOF'\nuse " + tick + "git push --force" + tick + " later\nEOF")).toBeNull();
+    expect(bash("gh pr create --base dev --body-file - <<'EOF'\nuse " + tick + "npm publish" + tick + "\nEOF")).toBeNull();
   });
   it.each(['yarn npm publish', 'npx lerna publish', 'npm run-script release'])('blocks %s', (command) => {
     expect(bash(command)).toMatch(/top level/);
@@ -85,6 +104,9 @@ describe('branch per folder, release tools and quoted paths', () => {
   it('does not take the pattern of grep for a secret file', () => {
     expect(bash('grep -rn "event.key" src/')).toBeNull();
     expect(bash('grep -rn event .env')).toMatch(/secret/);
+    expect(bash('grep --regexp=password .env')).toMatch(/secret/);
+    expect(bash('grep -e password .env')).toMatch(/secret/);
+    expect(bash('grep -f pats .env')).toMatch(/secret/);
   });
   it.each(['popd && git push', '(cd wt && git pull) && git push', 'git checkout main && git merge feature'])('blocks %s', (command) => {
     const noLocal = (dir, bin, ...args) => (args.includes('--verify') ? '' : 'work');

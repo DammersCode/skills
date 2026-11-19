@@ -13,7 +13,7 @@ const limitOf = (lines) => {
   return hit ? Math.min(Math.max(Number(hit[1]), 1), MAX_CONSULTS) : MAX_CONSULTS;
 };
 const CONSULT_LINE = /^OPEN: G[1-4] \d+\/\d+:/;
-const LIMIT_PARTS = [/\bmode [123]\b/, /\bconsult limit \d+\b/, /\bmax steps \d+\b/, /\bmax rounds \d+\b/];
+const LIMIT_PARTS = [/(?:^|[:,;] )mode [123]\b/, /\bconsult limit \d+\b/, /\bmax steps \d+\b/, /\bmax rounds \d+\b/];
 const fail = (m) => { throw new Error(m); };
 
 const read = () => {
@@ -51,7 +51,7 @@ export function run([cmd, a, ...rest]) {
       const set = /\bconsult limit (\d+)/.exec(b);
       if (set && (Number(set[1]) < 1 || Number(set[1]) > MAX_CONSULTS)) fail(`consult limit must be 1-${MAX_CONSULTS}`);
       const old = lines.filter((l) => keyOf(l) === 'STATE').join(' ');
-      for (const re of LIMIT_PARTS) { const part = re.exec(old); if (part && !re.test(b)) text += `, ${part[0]}`; }
+      for (const re of LIMIT_PARTS) { const part = re.exec(old); if (part && !re.test(b)) text += `, ${part[0].replace(/^[:,;] /, '')}`; }
     }
     write([...lines.filter((l) => keyOf(l) !== a || (a === 'OPEN' && CONSULT_LINE.test(l))), `${a}: ${text}`]);
     return `${a} set`;

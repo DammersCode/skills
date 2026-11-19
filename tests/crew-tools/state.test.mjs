@@ -40,6 +40,11 @@ describe('state helper keeps the limits and the count', () => {
     run(['set', 'STATE', 'step 2 done']);
     expect(run(['show', 'STATE'])).toBe('STATE: step 2 done, mode 3, consult limit 2, max steps 8');
   });
+  it('does not take a sentence for the mode', () => {
+    run(['set', 'STATE', 'mode 3']);
+    run(['set', 'STATE', 'plan mode 1 finished']);
+    expect(run(['show', 'STATE'])).toBe('STATE: plan mode 1 finished, mode 3');
+  });
   it('refuses to remove the STATE line, and joins loose words', () => {
     run(['set', 'STATE', 'mode 3']);
     expect(() => run(['rm', 'STATE', 'mode'])).toThrow('use set STATE');
