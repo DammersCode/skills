@@ -89,6 +89,27 @@ describe('branch per folder, release tools and quoted paths', () => {
   it.each(['npm version patch', 'git push origin v1.2.3', 'git push origin 2.0.1', 'GIT_CONFIG_COUNT=1 git status', 'GIT_SSH_COMMAND=x git fetch', 'PAGER=less git log'])('blocks %s', (command) => {
     expect(bash(command)).toBeTruthy();
   });
+  it.each([
+    'PYTHONPATH=src python -c "import sys; print([1,2])"',
+    'uv run python -c "print([x for x in range(3)])"',
+    'GIT_EDITOR=true git rebase --continue',
+    'which bash',
+    'command -v sh',
+    'echo $env:GIT_TERMINAL_PROMPT',
+    '$env:Path -split \';\' | Select-String editor',
+    'git commit -m "docs: explain GIT_DIR=x blocking"',
+    'grep -rn -A 3 "\\.env" src',
+    "rg -t ts '\\.env' src",
+    'git push origin 1.2.3-fix',
+    'npm run release-notes',
+    'cd "$HOME/repos/x" && git push origin feat',
+  ])('allows %s', (command) => expect(bash(command)).toBeNull());
+  it.each(['git push origin v2.0', 'git push origin tag v2', 'grep -e KEY .env', 'grep -A 3 foo .env', 'rg -t ts foo .env'])('blocks %s', (command) => {
+    expect(bash(command)).toBeTruthy();
+  });
+  it('lets a double quote in a quoted heredoc body pass', () => {
+    expect(bash("git commit -m \"$(cat <<'EOF'\nUse a 12\" display\nEOF\n)\"")).toBeNull();
+  });
   it('treats a quoted heredoc body as data in the plain form', () => {
     const tick = String.fromCharCode(96);
     expect(bash("git commit -F - <<'EOF'\nuse " + tick + "git push --force" + tick + " later\nEOF")).toBeNull();

@@ -189,7 +189,7 @@ The guard enforces the top-level rule and blocks secret reads in Bash (pattern.m
 
 The hook blocks these calls with exit code 2. Each block prints the reason, a "Why" line and an "Instead" line; a block on a top-level action says that a person must do it.
 
-- Tag creation.
+- Tag creation, a push of a name such as `v1.2.3`, and `npm version` without `--no-git-tag-version`.
 - `gh release create/upload/edit`, npm, pnpm or yarn publish, and `release` scripts.
 - Force pushes, `--tags`, `--all`, `--mirror` and `+ref` pushes.
 - A push to a top-level branch: `HEAD:main`, `refs/heads/master`, or a bare push or `push origin HEAD` while main is checked out.
@@ -201,7 +201,7 @@ The hook blocks these calls with exit code 2. Each block prints the reason, a "W
 - A ref, base or branch that holds a variable or wildcard (`$B`, `ma*`, `{main,work}`), because the hook cannot know its value. Any git command that is not on the allowed list in `guard.mjs` (this covers aliases, plumbing such as `send-pack`, and unknown names), `-c alias.x=...`, `--config-env` with an alias, and git environment overrides such as `GIT_CONFIG_COUNT=1` or `GIT_DIR=...` anywhere in the command (also `export`, `$env:` and `Set-Item env:`), and so are `GIT_PAGER`, `PAGER`, `EDITOR`, `VISUAL` and the git editor, askpass and external-diff variables. `PAGER=cat` passes. `gh api` passes when it reads, or writes only what the `gh api` bullet above allows; unknown options are blocked.
 - A shell that reads its commands from input (`bash <<< "..."`, `| bash`, a bare `bash`, `sh -s`, `bash < file`, `/dev/stdin`, `/dev/fd/*`; ksh, fish, csh and tcsh count like bash), `eval` of text computed at run time, and a process substitution given to a shell. A backslash before the line end is joined first, so a command cannot be split across lines.
 - `git config` writes, and `--config-env`, and `-c` for any setting that is not on the safe list in `guard.mjs` (`user.name`, `user.email`, `color.*`, `advice.*`, and a few display settings of `core`, `diff`, `log` and `status`). A bare `git push` is checked against `remote.*.push`, `push.default` and the upstream branch.
-- Git options and commands that run a program: `--upload-pack`, `--receive-pack`, `--exec`, `--extcmd`, `rebase -x`, `submodule foreach`, `bisect run` `grep -O`, `-u` for clone, fetch, pull and ls-remote, and `clone --template`. Git accepts an unambiguous abbreviation of a long option (`--upload-p`), so every prefix of these options is blocked too. `difftool` and `mergetool` are not on the allowed list.
+- Git options and commands that run a program: `--upload-pack`, `--receive-pack`, `--exec`, `--extcmd`, `rebase -x`, `submodule foreach`, `bisect run`, `grep -O`, `-u` for clone, fetch, pull and ls-remote, and `clone --template`. Git accepts an unambiguous abbreviation of a long option (`--upload-p`), so every prefix of these options is blocked too. `difftool` and `mergetool` are not on the allowed list.
 - A variable or wildcard in front of `push`, `merge`, `tag` or `publish` (`sudo $G push`), and a `$'...'` word with an escape that is not decoded exactly.
 - Reading a secret file in Bash: `.env` files, `*.pem`, `*.key`, `*.token`, `secrets/`, `credentials` files, `.git-credentials`, `.netrc`, `~/.ssh`, `~/.aws` and `~/.config/gh`, with readers such as `cat`, `less`, `grep`, `cp`, `curl`, `source` or a `<` redirect, also through quotes inside the name and a wildcard that can match such a file (`.e*`, `*.pem`). A plain `*` passes.
 - A branch that cannot be read (`git rev-parse` fails) when a push, merge or pull needs it.
@@ -210,7 +210,7 @@ Everything else passes: commits, work-branch pushes, and merges and PRs between 
 
 The hook does not see these:
 
-- A script that runs git inside (the hook cannot read the script), and a command stored in a variable.
+- A script that runs git inside (the hook cannot read the script), and a command stored in a variable. The code given to `python -c`, `node -e` and the like (python, node, ruby, perl, psql and php) is not read either.
 - A release build under a script name that `RELEASE` does not match, for example `npm run build:release`. pattern.md SAFETY forbids release builds, so add such script names to `RELEASE`.
 - A secret read through a tool that is not in the reader list, or a path that the secret patterns do not name. `.npmrc` and `.pypirc` are not on the secret list either. Treat the secret check as a filter. The sandbox and the deny rules of A7 are the real enforcement, and the hook is not a sandbox.
 

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const TOP = ['main', 'master']; // top-level branches for every repo on this machine
-const RELEASE = /^(?:gh\s+release\s+(?:create|upload|edit)|gh\s+workflow\s+run\s+\S*(?:release|publish|deploy)|(?:npx|pnpx|bunx)(?:\s+-\S+)*\s+(?:semantic-release|release-it|changeset\s+publish)|(?:pnpm|yarn)\s+dlx(?:\s+-\S+)*\s+(?:semantic-release|release-it|changeset\s+publish)|(?:npm|pnpm|yarn|bun)(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+(?:exec\s+)?(?:semantic-release|changeset\s+publish)|(?:npm|pnpm|yarn|bun)(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+(?:run(?:-script)?\s+)?(?:publish|release(?::\S+)?)\b|(?:npm|pnpm|yarn)\s+version\b(?![^;&|]*--no-git-tag-version)|lerna\s+publish|cargo\s+publish|twine\s+upload|poetry\s+publish)/i;
+const RELEASE = /^(?:gh\s+release\s+(?:create|upload|edit)|gh\s+workflow\s+run\s+\S*(?:release|publish|deploy)|(?:npx|pnpx|bunx)(?:\s+-\S+)*\s+(?:semantic-release|release-it|changeset\s+publish)|(?:pnpm|yarn)\s+dlx(?:\s+-\S+)*\s+(?:semantic-release|release-it|changeset\s+publish)|(?:npm|pnpm|yarn|bun)(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+(?:exec\s+)?(?:semantic-release|changeset\s+publish)|(?:npm|pnpm|yarn|bun)(?:\s+-\S+(?:\s+[^\s-]\S*)?)*\s+(?:run(?:-script)?\s+)?(?:publish|release(?::\S+)?)(?![\w-])|(?:npm|pnpm|yarn)\s+version\b(?![^;&|]*--no-git-tag-version)|lerna\s+publish|cargo\s+publish|twine\s+upload|poetry\s+publish)/i;
 const READER_LIST = 'cat less more head tail type bat nl tac strings xxd od base64 grep egrep fgrep rg sed awk source cp mv scp rsync curl wget gc get-content'.split(' ');
 const READERS = READER_LIST.join('|').replace('get-content', 'Get-Content');
 const SECRET = String.raw`(?:(?:^|[\s/\\'"=@])\.env(?:\.[\w-]+)?(?![\w-])|[\w-]\.(?:pem|key|token)(?![\w.-])|(?:[/\\]credentials(?:\.(?:json|ya?ml|xml|ini|csv|txt))?|(?:^|[\s'"=@])credentials\.(?:json|ya?ml|xml|ini|csv|txt))(?![\w.-])|\.git-credentials|\.netrc(?![\w-])|[/\\]\.ssh[/\\]|[/\\]\.aws[/\\]|[/\\]\.config[/\\]gh[/\\]|(?:^|[\s/\\'"=@])secrets[/\\])`;
@@ -24,13 +24,12 @@ const GH_API_FLAG_OPTIONS = new Set(['--paginate', '--slurp', '-i', '--include',
 // the only settings a command may set with -c; any other key could change a command, a remote or a destination
 const SAFE_CONFIG = /^(?:user\.(?:name|email)|color\.[\w.-]+|advice\.[\w.-]+|i18n\.\w+|core\.(?:autocrlf|filemode|quotepath|safecrlf|precomposeunicode|whitespace|abbrev)|diff\.(?:algorithm|colormoved|renames|noprefix|context|mnemonicprefix)|log\.(?:abbrevcommit|decorate|date)|status\.(?:short|branch|showuntrackedfiles))$/i;
 // environment names that change git or run a program; PAGER=cat is what agents set to avoid a pager, so it passes
-const GIT_ENV = /\b(?:GIT_(?:CONFIG\w*|SSH\w*|DIR|WORK_TREE|EXEC_PATH|SEQUENCE_EDITOR|EXTERNAL_DIFF|ASKPASS|PROXY_COMMAND|TEMPLATE_DIR|EDITOR|PAGER(?!\s*=\s*cat(?![^\s;&|])))|SSH_ASKPASS\w*|PAGER(?!\s*=\s*cat(?![^\s;&|]))|EDITOR|VISUAL)\s*=/;
-const PS_ENV_WRITE = /\benv:[\\/]?\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)|SetEnvironmentVariable\s*\(\s*['"]\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)/i;
+const GIT_ENV = /\b(?:GIT_(?:CONFIG\w*|SSH\w*|DIR|WORK_TREE|EXEC_PATH|SEQUENCE_EDITOR(?!\s*=\s*true(?![^\s;&|]))|EXTERNAL_DIFF|ASKPASS|PROXY_COMMAND|TEMPLATE_DIR|EDITOR(?!\s*=\s*true(?![^\s;&|]))|PAGER(?!\s*=\s*cat(?![^\s;&|])))|SSH_ASKPASS\w*|PAGER(?!\s*=\s*cat(?![^\s;&|]))|EDITOR|VISUAL)\s*=/;
+const PS_ENV_WRITE = /\$\{?env:[\\/]?\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)\w*\}?\s*=(?!=)|\b(?:set-item|si|new-item|ni|set-content|sc|add-content|ac|set-variable|sv)\b[^;|\n]*\benv:[\\/]?\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)|SetEnvironmentVariable\s*\(\s*['"]\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)/i;
 const TEXT_TOOL = /^\s*(?:grep|egrep|fgrep|rg|cat|sed|awk|head|tail|find)\b/i;
 const PS_READ =/^\s*(?:Get-ChildItem|gci|ls|dir|Get-Item|gi|Test-Path|Write-Output|echo)\b/i;
 // the provider path (env:NAME), Environment:: and SetEnvironmentVariable all write; reading $env:NAME is fine
 const psEnvWrite = (c) => PS_ENV_WRITE.test(c)
-  || (/\benv:/i.test(c) && /GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS/i.test(c))
   || c.split(/[;|&\n]/).some((part) => /\bEnvironment::|SetEnvironmentVariable/i.test(part) || (/(?<!\$)\benv:/i.test(part) && !PS_READ.test(part) && !TEXT_TOOL.test(part)));
 // Git Bash writes a drive as /c/dir; Windows needs C:/dir
 const hostPath = (p) => (process.platform === 'win32' ? String(p).replace(/^\/([a-zA-Z])(?=\/|$)/, '$1:') : p);
@@ -223,7 +222,7 @@ function checkGitCommand(tokens, ctx) {
       const target = r.split(':').pop();
       const name = target === 'HEAD' ? current() : target;
       if (!name) return 'the current branch cannot be read, so the push is blocked';
-      if (isTop(name) || target.startsWith('refs/tags/') || r.startsWith('refs/tags/') || /^v?\d+\.\d+\.\d+/.test(name)) return top('a push to the default branch or a tag');
+      if (isTop(name) || target.startsWith('refs/tags/') || r.startsWith('refs/tags/') || r === 'tag' || /^(?:v\d+|v?\d+\.\d+(?:\.\d+)?)$/.test(name)) return top('a push to the default branch or a tag');
     }
     if (!refs.length) {
       const c = current();
@@ -308,6 +307,9 @@ function splitSegments(command) {
   return out;
 }
 
+const QUOTED_HEREDOC = /<<-?\s*(['"])(\w+)\1[^\n]*\n[\s\S]*?\n[ \t]*\2(?=\n|$)/g;
+const blankHeredocs = (c) => c.replace(QUOTED_HEREDOC, (m, _q, word) => m.slice(0, m.indexOf('\n') + 1) + word);
+
 // the text a shell would still expand: single-quoted spans and quoted heredoc bodies are data
 function expandable(command) {
   // an ANSI-C string or an unquoted heredoc is not parsed here: keep the whole text, so nothing is hidden
@@ -329,15 +331,15 @@ function checkCommand(command, cwd, run, depth = 0) {
   if (depth > 3) return 'a command nested too deeply to check is blocked';
   // a backslash before the line end joins the lines, unless that backslash is itself escaped
   for (let before = ''; before !== command;) { before = command; command = command.replace(/(^|[^\\])((?:\\\\)*)\\\r?\n/g, '$1$2'); }
-  if (GIT_ENV.test(command) || psEnvWrite(command)) return 'an environment override that changes git or runs a program cannot be checked';
   const withoutMessages = command.replace(/(\bgit\s+commit\b[^;&|\n]*?\s-\w*m\s*)(?:"[^"]*"|'[^']*')/g, '$1""');
-  if (SECRET_READ.test(withoutMessages.replace(/\b(grep|egrep|fgrep|rg|ag|ack)((?:\s+(?!-[A-Za-z]*[ef]|--(?:regexp|file))-\S+)*)\s+(?:"[^"]*"|'[^']*'|[^\s"'-]\S*)/g, '$1$2 ""').replace(/(\bstate\.mjs["']?\s+(?:add|set|rm|consult)\s+\w+\s+)(?:"[^"]*"|'[^']*')/g, '$1""'))) return 'reading a secret file is not allowed - use an environment variable';
+  if (GIT_ENV.test(withoutMessages) || psEnvWrite(command)) return 'an environment override that changes git or runs a program cannot be checked';
+  if (SECRET_READ.test(withoutMessages.replace(/\b(grep|egrep|fgrep|rg|ag|ack)((?:\s+(?:-[ABCmtgdD]|--(?:type|glob|max-count|context|after-context|before-context))\s+\S+|\s+(?!-[A-Za-z]*[ef]|--(?:regexp|file))-\S+)*)\s+(?:"[^"]*"|'[^']*'|[^\s"'-]\S*)/g, '$1$2 ""').replace(/(\bstate\.mjs["']?\s+(?:add|set|rm|consult)\s+\w+\s+)(?:"[^"]*"|'[^']*')/g, '$1""'))) return 'reading a secret file is not allowed - use an environment variable';
   for (const m of expandable(command).matchAll(/\$\(([^()]*)\)|`([^`]*)`/g)) {
     const reason = checkCommand(m[1] ?? m[2], cwd, run, depth + 1);
     if (reason) return reason;
   }
   const ctx = { cwd, run, state: { branches: {} } }; // the branch of each folder is read from git on first use
-  const segments = splitSegments(command);
+  const segments = splitSegments(blankHeredocs(command));
   if (segments.openQuote) return 'a quote or heredoc that is never closed cannot be checked';
   for (const raw of segments) {
     const seg = raw.trim().replace(/^(?:\$\(|[({`!\s])+/, '').replace(/[)}`]+$/, '').trim();
@@ -350,7 +352,7 @@ function checkCommand(command, cwd, run, depth = 0) {
     const evalAt = tokens.findIndex((t) => /^(?:eval|iex|invoke-expression)$/i.test(t));
     const evalLike = evalAt >= 0;
     const sourcing = /^(?:source|\.)$/.test(tokens[0]);
-    if (shell >= 0 && flag < 0) {
+    if (shell >= 0 && flag < 0 && !/^(?:which|command|type|where(?:\.exe)?|get-command|gcm|file|man)$/i.test(tokens[0])) {
       const args = tokens.slice(shell + 1);
       if (args.every((a) => a.startsWith('-')) || args.some((a) => /^<{1,3}-?/.test(a) || /^-[a-zA-Z]*s[a-zA-Z]*$/.test(a))) return 'a shell that reads its commands from input cannot be checked';
     }
@@ -364,13 +366,13 @@ function checkCommand(command, cwd, run, depth = 0) {
     }
 
     for (let k = 0; k < tokens.length - 1; k++) {
-      if (/^-\w*c$/i.test(tokens[k]) && /\s/.test(tokens[k + 1]) && !/^(?:python3?|node|ruby|perl|psql|php)(?:\.exe)?$/i.test(path.basename(tokens[0]))) {
+      if (/^-\w*c$/i.test(tokens[k]) && /\s/.test(tokens[k + 1]) && !tokens.slice(0, k).some((t) => /^(?:py|python[\d.]*|node|ruby|perl|psql|php)(?:\.exe)?$/i.test(path.basename(t)))) {
         const reason = checkCommand(tokens[k + 1], cwd, run, depth + 1);
         if (reason) return reason;
       }
     }
     if (tokens.some((t) => t.includes('\0'))) return 'an escape sequence that cannot be decoded exactly is blocked';
-    const plain = (t) => t.replace(/^\$\{?HOME\}?(?=\/)/, '');
+    const plain = (t) => t.replace(/^\$\{?(?:HOME|env:\w+)\}?(?=\/|$)/i, '');
     const word = tokens.find((t) => !/^\w+=/.test(t));
     if (word && word !== '[' && word !== '[[' && NO_VARIABLE_OR_GLOB.test(plain(word))) return 'a command word with a variable or wildcard cannot be checked';
     // a variable or wildcard in front of push, merge, tag or publish could be the command itself (sudo $G push)
@@ -383,15 +385,27 @@ function checkCommand(command, cwd, run, depth = 0) {
     const readerAt = tokens.findIndex((t) => READER_LIST.includes(path.basename(t).toLowerCase()));
     if (readerAt >= 0) {
       let rest = tokens.slice(readerAt + 1);
-      if (/^(?:grep|egrep|fgrep|rg|ag|ack)$/i.test(path.basename(tokens[readerAt]))) { const p = rest.findIndex((t) => !t.startsWith('-')); if (p >= 0 && !rest.some((t) => /^(?:-[A-Za-z]*[ef]|--(?:regexp|file))/.test(t))) rest = rest.filter((_, i) => i !== p); }
+      if (/^(?:grep|egrep|fgrep|rg|ag|ack)$/i.test(path.basename(tokens[readerAt]))) {
+        const drop = new Set();
+        let positional = -1;
+        for (let k = 0; k < rest.length; k++) {
+          const t = rest[k];
+          if (/^(?:-[ABCmtgdD]|--(?:type|glob|max-count|context|after-context|before-context))$/.test(t)) { drop.add(k + 1); k++; continue; }
+          if (/^(?:-[A-Za-z]*e|--regexp)$/.test(t)) { drop.add(k + 1); k++; positional = -2; continue; }
+          if (/^(?:-[A-Za-z]*[ef]|--(?:regexp|file))/.test(t)) { positional = -2; continue; }
+          if (!t.startsWith('-') && positional === -1) positional = k;
+        }
+        if (positional >= 0) drop.add(positional);
+        rest = rest.filter((_, i) => !drop.has(i));
+      }
       if (SECRET_READ.test(`${path.basename(tokens[readerAt])} ${rest.join(' ')}`)) return 'reading a secret file is not allowed - use an environment variable';
       if (rest.some((t) => /[*?[]/.test(t) && t.replace(/[*?[\]]/g, '') && globMatchesSecret(t))) return 'a wildcard that can match a secret file is not allowed - name the file you need';
     }
 
     if (/^(?:cd|chdir|pushd|popd|set-location|sl)$/i.test(tokens[0])) {
       const target = tokens.slice(1).find((t) => !t.startsWith('-'));
-      const literal = target && !target.startsWith('~') && !NO_VARIABLE_OR_GLOB.test(target) && !/^\s*[({]/.test(raw);
-      if (literal) { ctx.cwd = path.resolve(ctx.cwd, hostPath(target)); } else ctx.dirUnknown = true;
+      const literal = target && !target.startsWith('~') && !NO_VARIABLE_OR_GLOB.test(plain(target)) && !/^\s*[({]/.test(raw);
+      if (literal) { ctx.cwd = path.resolve(ctx.cwd, hostPath(target.replace(/^\$\{?HOME\}?(?=\/|$)/, process.env.HOME || process.env.USERPROFILE || ''))); } else ctx.dirUnknown = true;
     }
     // every git or gh word starts a command; prefixes such as env, sudo, timeout, xargs or then are skipped
     const starts = tokens.flatMap((t, k) => (/^(?:git|gh)(?:\.exe)?$/i.test(path.basename(t)) ? [k] : []));

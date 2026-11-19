@@ -45,6 +45,11 @@ describe('state helper keeps the limits and the count', () => {
     run(['set', 'STATE', 'plan mode 1 finished']);
     expect(run(['show', 'STATE'])).toBe('STATE: plan mode 1 finished, mode 3');
   });
+  it('keeps the mode written in the template format', () => {
+    run(['set', 'STATE', 'files a.ts - mode 3, consult limit 4']);
+    run(['set', 'STATE', 'files b.ts, commit abc']);
+    expect(run(['show', 'STATE'])).toBe('STATE: files b.ts, commit abc, mode 3, consult limit 4');
+  });
   it('refuses to remove the STATE line, and joins loose words', () => {
     run(['set', 'STATE', 'mode 3']);
     expect(() => run(['rm', 'STATE', 'mode'])).toThrow('use set STATE');
