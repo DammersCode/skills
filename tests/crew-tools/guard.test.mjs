@@ -94,6 +94,8 @@ describe('branch per folder, release tools and quoted paths', () => {
     'uv run python -c "print([x for x in range(3)])"',
     'GIT_EDITOR=true git rebase --continue',
     'which bash',
+    'command -v git',
+    'git push origin v-fix',
     'command -v sh',
     'echo $env:GIT_TERMINAL_PROMPT',
     '$env:Path -split \';\' | Select-String editor',
@@ -104,7 +106,7 @@ describe('branch per folder, release tools and quoted paths', () => {
     'npm run release-notes',
     'cd "$HOME/repos/x" && git push origin feat',
   ])('allows %s', (command) => expect(bash(command)).toBeNull());
-  it.each(['git push origin v2.0', 'git push origin tag v2', 'grep -e KEY .env', 'grep -A 3 foo .env', 'rg -t ts foo .env'])('blocks %s', (command) => {
+  it.each(['git push origin v2.0', 'git push origin v1.2.3-rc1', 'command bash -s', '$env:GIT_DIR += "x"', 'git push origin tag v2', 'grep -e KEY .env', 'grep -A 3 foo .env', 'rg -t ts foo .env'])('blocks %s', (command) => {
     expect(bash(command)).toBeTruthy();
   });
   it('lets a double quote in a quoted heredoc body pass', () => {

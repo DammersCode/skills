@@ -25,7 +25,7 @@ const GH_API_FLAG_OPTIONS = new Set(['--paginate', '--slurp', '-i', '--include',
 const SAFE_CONFIG = /^(?:user\.(?:name|email)|color\.[\w.-]+|advice\.[\w.-]+|i18n\.\w+|core\.(?:autocrlf|filemode|quotepath|safecrlf|precomposeunicode|whitespace|abbrev)|diff\.(?:algorithm|colormoved|renames|noprefix|context|mnemonicprefix)|log\.(?:abbrevcommit|decorate|date)|status\.(?:short|branch|showuntrackedfiles))$/i;
 // environment names that change git or run a program; PAGER=cat is what agents set to avoid a pager, so it passes
 const GIT_ENV = /\b(?:GIT_(?:CONFIG\w*|SSH\w*|DIR|WORK_TREE|EXEC_PATH|SEQUENCE_EDITOR(?!\s*=\s*true(?![^\s;&|]))|EXTERNAL_DIFF|ASKPASS|PROXY_COMMAND|TEMPLATE_DIR|EDITOR(?!\s*=\s*true(?![^\s;&|]))|PAGER(?!\s*=\s*cat(?![^\s;&|])))|SSH_ASKPASS\w*|PAGER(?!\s*=\s*cat(?![^\s;&|]))|EDITOR|VISUAL)\s*=/;
-const PS_ENV_WRITE = /\$\{?env:[\\/]?\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)\w*\}?\s*=(?!=)|\b(?:set-item|si|new-item|ni|set-content|sc|add-content|ac|set-variable|sv)\b[^;|\n]*\benv:[\\/]?\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)|SetEnvironmentVariable\s*\(\s*['"]\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)/i;
+const PS_ENV_WRITE = /\$\{?env:[\\/]?\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)\w*\}?\s*(?:[-+*/%]|\?\?)?=(?!=)|\b(?:set-item|si|new-item|ni|set-content|sc|add-content|ac|set-variable|sv)\b[^;|\n]*\benv:[\\/]?\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)|SetEnvironmentVariable\s*\(\s*['"]\w*(?:GIT_|PAGER|EDITOR|VISUAL|SSH_ASKPASS)/i;
 const TEXT_TOOL = /^\s*(?:grep|egrep|fgrep|rg|cat|sed|awk|head|tail|find)\b/i;
 const PS_READ =/^\s*(?:Get-ChildItem|gci|ls|dir|Get-Item|gi|Test-Path|Write-Output|echo)\b/i;
 // the provider path (env:NAME), Environment:: and SetEnvironmentVariable all write; reading $env:NAME is fine
@@ -222,7 +222,7 @@ function checkGitCommand(tokens, ctx) {
       const target = r.split(':').pop();
       const name = target === 'HEAD' ? current() : target;
       if (!name) return 'the current branch cannot be read, so the push is blocked';
-      if (isTop(name) || target.startsWith('refs/tags/') || r.startsWith('refs/tags/') || r === 'tag' || /^(?:v\d+|v?\d+\.\d+(?:\.\d+)?)$/.test(name)) return top('a push to the default branch or a tag');
+      if (isTop(name) || target.startsWith('refs/tags/') || r.startsWith('refs/tags/') || r === 'tag' || /^(?:v\d+(?:\.\d+){0,2}(?:[-+].*)?|\d+\.\d+(?:\.\d+)?)$/.test(name)) return top('a push to the default branch or a tag');
     }
     if (!refs.length) {
       const c = current();
@@ -352,7 +352,7 @@ function checkCommand(command, cwd, run, depth = 0) {
     const evalAt = tokens.findIndex((t) => /^(?:eval|iex|invoke-expression)$/i.test(t));
     const evalLike = evalAt >= 0;
     const sourcing = /^(?:source|\.)$/.test(tokens[0]);
-    if (shell >= 0 && flag < 0 && !/^(?:which|command|type|where(?:\.exe)?|get-command|gcm|file|man)$/i.test(tokens[0])) {
+    if (shell >= 0 && flag < 0 && !(/^(?:which|type|where(?:\.exe)?|get-command|gcm|file|man)$/i.test(tokens[0]) || (tokens[0] === 'command' && tokens.slice(1).some((t) => /^-[a-zA-Z]*[vV]/.test(t))))) {
       const args = tokens.slice(shell + 1);
       if (args.every((a) => a.startsWith('-')) || args.some((a) => /^<{1,3}-?/.test(a) || /^-[a-zA-Z]*s[a-zA-Z]*$/.test(a))) return 'a shell that reads its commands from input cannot be checked';
     }
