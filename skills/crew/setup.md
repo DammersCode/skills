@@ -286,13 +286,13 @@ Commands, run in the repo root: `set NEXT "step 4"` replaces a section, `add OPE
 
 Rules for the hooks:
 
-- Repo without lint and tests: install the hooks anyway and let them run a committed `.crew/check.sh`, a smoke test or an assertion script that the pilot adds in the same task. Hook command:
+- Repo without lint and tests: install the hooks anyway and let them run a smoke test or an assertion script that the pilot adds in the same task as a normal tracked file (not under `.crew/`, which is never committed). Hook command:
 
   ```sh
-  test -f .crew/check.sh || { echo '.crew/check.sh missing - create it (smoke test/assertion script)' >&2; exit 2; }; .crew/check.sh || exit 2
+  test -f scripts/check.sh || { echo 'scripts/check.sh missing - create it (smoke test/assertion script)' >&2; exit 2; }; scripts/check.sh || exit 2
   ```
 
-  The two statements are separate on purpose. In the form `A && B || C`, a failing `check.sh` runs the "missing" branch, which hides the script's own stderr.
+  The two statements are separate on purpose. In the form `A && B || C`, a failing `scripts/check.sh` runs the "missing" branch, which hides the script's own stderr.
 - The script covers the completion criterion of the plan step and prints what it checked. A trivial or empty script does not count as a check. The pilot updates it when the criterion changes.
 - If a check fails and then passes without a code change, it is flaky. List it in ASK (a section of `.crew/state.md`), and do not report done until you decide. Never count it as a pass.
 - On Windows, hook commands run in Git Bash, so POSIX (Unix shell) syntax works. Without Git Bash, Claude Code falls back to PowerShell and the POSIX commands fail. Install Git for Windows, or set `"shell": "powershell"` on the hook and use PowerShell syntax.
@@ -300,12 +300,12 @@ Rules for the hooks:
 
 ### B3. Work files out of git
 
-`.crew/state.md` is session state, not project history (pattern-plan.md REPO-TRUTH).
+The whole `.crew/` folder is local work state, not project history, so it is never committed (pattern-plan.md REPO-TRUTH).
 
 - Do (Agent or you): run this once per clone. It also works in worktrees, and a second run adds no duplicate lines:
 
   ```sh
-  f="$(git rev-parse --git-path info/exclude)"; for p in .crew/state.md .crew/plan.md .crew/board.json .crew/rounds/ .crew/scratch/; do grep -qxF "$p" "$f" 2>/dev/null || echo "$p" >> "$f"; done
+  f="$(git rev-parse --git-path info/exclude)"; for p in .crew/; do grep -qxF "$p" "$f" 2>/dev/null || echo "$p" >> "$f"; done
   ```
 
 - Expect: `git status` does not list `.crew/state.md`, `.crew/plan.md`, `.crew/board.json`, `.crew/rounds/` or `.crew/scratch/`.
@@ -313,8 +313,8 @@ Rules for the hooks:
 
 ### B4. Commit
 
-- Do (Agent or you): commit `CLAUDE.md`, `.claude/settings.json`, `.crew/pattern-plan.md`, `.crew/templates.md` and, for the pointer variant, `.crew/pattern.md` on a work branch. You merge it into the default branch, because that is top level.
-- Expect: `git status` lists no CREW file except the excluded `.crew/` work files.
+- Do (Agent or you): commit `CLAUDE.md` and `.claude/settings.json` on a work branch. The files in `.crew/` are not committed: the plan track needs `.crew/pattern-plan.md` and `.crew/templates.md` (B1) in every clone, and so does the pointer variant with `.crew/pattern.md`. You merge it into the default branch, because that is top level.
+- Expect: `git status` lists no file under `.crew/`.
 - If not: run B3 again.
 
 ## Part C: every session
@@ -337,7 +337,7 @@ Run after the DONE-CHECKLIST passed. Goal: nothing of this task is left that nob
 - A worktree is deletable only when all hold: its entry is `verified` and merged (or its branch has no commit that is not in the target branch); `git -C <path> status --porcelain` prints nothing; no sidecar or lane is still using it.
 - Do (Agent or you): `git worktree remove <path>` without `--force`, then `git worktree prune`. A worktree that git refuses to remove stays, with the reason in ASK.
 - Local branches of removed worktrees: `git branch -d <name>`, which refuses an unmerged branch. A branch deletion is a G4 (c) action: in modes 1 and 2 list the names in one line and ask; in mode 3 skip it and put it in ASK.
-- Files: after the user has seen the final report (the logs are the evidence for G3), run `node "$HOME/.claude/crew-tools/state.mjs" done`, then delete `.crew/scratch/`, the files in `.crew/rounds/` except `state-*.md`, and `.crew/plan.md`. Keep `lessons.md`, the pattern files, `check.sh` and `board.json`.
+- Files: after the user has seen the final report (the logs are the evidence for G3), run `node "$HOME/.claude/crew-tools/state.mjs" done`, then delete `.crew/scratch/`, the files in `.crew/rounds/` except `state-*.md`, and `.crew/plan.md`. Keep `lessons.md`, the pattern files and `board.json`.
 - If the board is on, run `node "$HOME/.claude/crew-board/board.mjs" prune`: the page cannot remove done cards.
 - Finish with `git worktree list` and `git status --short`. Report one line: removed, kept and why.
 

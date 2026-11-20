@@ -1,6 +1,6 @@
 ---
 name: crew
-version: 0.0.55
+version: 0.0.56
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern. One pilot session (opusplan - Opus plans, Sonnet executes) is the only conversation partner. A Fable advisor can answer one question at each of 4 gates (G1-G4), at most 5 per task, and the user or the pilot decides. Cheap scouts do lookups, sidecars and lanes fix on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. 3 modes (1 GRILL / 2 FOCUSED / 3 AFK), checks in hooks and CI (exit-2 hooks, CI backstop), guarded environment (deny rules, top-level guard hook, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or use a CREW command (CHECK).
 ---
 
@@ -27,7 +27,7 @@ Read setup.md Part A in full and follow it in order. Its first paragraph says wh
 
 ## Activation (once per repo)
 
-Run setup.md Part B: the pattern in the project CLAUDE.md (B1), the check hooks (B2), the git exclude for the `.crew/` work files (B3, once per clone), and the commit by the user (B4).
+Run setup.md Part B: the pattern in the project CLAUDE.md (B1), the check hooks (B2), the git exclude for the whole `.crew/` folder (B3, once per clone), and the commit by the user (B4).
 
 Repos without the pattern: the bootstrap line (setup.md A6) makes the session state one line and ask the user, instead of working without the pattern.
 

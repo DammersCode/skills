@@ -94,7 +94,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Smoke test | A short test that only shows that the main function still runs. | [setup.md B2](setup.md#b2-check-hooks) |
 | SPEC | The file, issue or note that says what the work must do. The plan names it, and each criterion quotes it. | [templates: plan](templates.md#plan-crewplanmd) |
 | STATE | The section of the state file with what is done, the mode, the limits and the top-level target. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
-| State file | The file `.crew/state.md` (at most 40 lines, plain text, out of git or committed only on a task branch) where the pilot keeps the plan position, the status and the open decisions. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
+| State file | The file `.crew/state.md` (at most 40 lines, plain text, out of git) where the pilot keeps the plan position, the status and the open decisions. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | Subagent | A helper agent that the pilot starts inside its session, with its own model and tools. | [setup.md A5](setup.md#a5-agent-files) |
 | TASK | The section of the state file with the goal and the success criteria. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | /tasks | The Claude Code command that lists the background work of the session, including subagents. | [setup.md A9](setup.md#a9-routing-test) |

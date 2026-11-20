@@ -1,6 +1,6 @@
 # CREW rule A/B test
 
-Checks that a shorter rule text keeps the same behavior. 16 scenarios (`scenarios.md`) with expected facts (`expected.md`, 40 facts in total).
+Checks that a shorter rule text keeps the same behavior. It is optional: a change to the rules does not need a run. 16 scenarios (`scenarios.md`) with expected facts (`expected.md`, 40 facts in total).
 
 How to run it:
 1. Put each rule variant in a file with a neutral name, for example `rules-1.md`. A variant that is split in two files gets two files.
