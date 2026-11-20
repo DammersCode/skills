@@ -20,8 +20,8 @@ JSON fragments: if `~/.claude/settings.json` does not exist, create it with `{}`
 
 ### A1. Read the current docs
 
-- Do (Agent or you): read the Claude Code docs pages [settings](https://code.claude.com/docs/en/settings.md), [advisor](https://code.claude.com/docs/en/advisor.md), [subagents](https://code.claude.com/docs/en/sub-agents.md), [worktrees](https://code.claude.com/docs/en/worktrees.md), [statusline](https://code.claude.com/docs/en/statusline.md), [permissions](https://code.claude.com/docs/en/permissions.md), [sandboxing](https://code.claude.com/docs/en/sandboxing.md), [auto mode](https://code.claude.com/docs/en/auto-mode-config.md) and [hooks](https://code.claude.com/docs/en/hooks.md).
-- Expect: these names in this file match the docs: `model`, `advisorModel`, `worktree.baseRef`, `statusLine`, `permissions.deny`, `autoMode.environment`, the `sandbox` keys, the agent frontmatter fields, and the hook events `PreToolUse`, `PostToolUse`, `TaskCompleted` and `Stop`.
+- Do (Agent or you): read the Claude Code docs pages [settings](https://code.claude.com/docs/en/settings.md), [advisor](https://code.claude.com/docs/en/advisor.md), [subagents](https://code.claude.com/docs/en/sub-agents.md), [worktrees](https://code.claude.com/docs/en/worktrees.md), [permissions](https://code.claude.com/docs/en/permissions.md), [sandboxing](https://code.claude.com/docs/en/sandboxing.md), [auto mode](https://code.claude.com/docs/en/auto-mode-config.md) and [hooks](https://code.claude.com/docs/en/hooks.md).
+- Expect: these names in this file match the docs: `model`, `advisorModel`, `worktree.baseRef`, `permissions.deny`, `autoMode.environment`, the `sandbox` keys, the agent frontmatter fields, and the hook events `PreToolUse`, `PostToolUse`, `TaskCompleted` and `Stop`.
 - If not: use the name from the docs, and open an issue in [DammersCode/skills](https://github.com/DammersCode/skills/issues).
 
 ### A2. Back up
@@ -58,8 +58,7 @@ pattern.md names model tiers only. This table maps each tier to a model. When mo
   ```
 
   `opusplan` plans on Opus and executes on Sonnet. `baseRef: head` makes a sidecar worktree start from your current commit, not from the default branch. Fable 5.2 needs Claude Code v2.1.321 or later. Some plans bill Fable to usage credits: then `/model` shows "Requires usage credits" on the Fable row, and you accept once with `/model fable`. Then switch the session back with `/model opusplan`. The `advisorModel` setting stays `fable`. No setting caps the advisor calls. The 5-consult cap is a pattern rule.
-- Do (You): run `/statusline show the context window use in percent`. The 50 % compaction rule in pattern-plan.md reads this value (`context_window.used_percentage`).
-- Expect: `/advisor` prints the Fable advisor, `/model` shows opusplan, and the status line shows a percent.
+- Expect: `/advisor` prints the Fable advisor, `/model` shows opusplan.
 - If not: update Claude Code (`claude update`). If the Fable row in `/model` is grayed out, or you use Bedrock, Vertex or Foundry, you have no Fable advisor. Setup goes on without it: CREW still runs, and each gate that needs a consult stops and asks you (pattern-plan.md GATES).
 - Optional: if a subagent without a `model` field must not inherit the pilot's model, set `CLAUDE_CODE_SUBAGENT_MODEL` (for example to `sonnet`) in the `env` block of the settings. The `model` field of an agent file wins over it.
 

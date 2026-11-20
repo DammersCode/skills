@@ -50,9 +50,8 @@ SKILLS (step zero + task-scoped loading):
 - Drop loop: PLANNER, BRAIN or you (in execution) flag a loaded skill that proves unnecessary or counterproductive; the flag is a material event, shown unasked (max 3 lines: skill, reason, effect); the user decides; record the drop with reason in SKILLS. Dropped skills stay dropped until the user reinstates them.
 
 CONTEXT BUDGET:
-- 1 task = 1 session. Before any gate AND each new plan step: the context is near ~50 % of the model window (the user's statusline or a harness warning tells you) - update .crew/state.md, compact at that boundary (modes 1/2: 1 line asking the user to run /compact; AFK: continue, the harness compacts), recover per REPO-TRUTH.
-- Harness auto-compaction: reconcile per REPO-TRUTH before the next action, log it in OPEN. No statusline: in modes 1/2 ask the user to check /context when the session is long; mode 3 relies on the harness compaction.
+- 1 task = 1 session. State lives in .crew/state.md, not in the conversation; the harness may compact at any time: reconcile per REPO-TRUTH before the next action and log it in OPEN.
 - Execution model hits a limit mid-task: stop with .crew/state.md current, report 1 line, continue after the reset; never a silent fallback. Stopped subagents lose no findings (reports on disk in .crew/rounds/); continue them with SendMessage after the reset.
-- /compact only at natural breaks (step boundaries, between tracks), never mid-step. Before plan lock / model switch: main context holds only the plan plus citations. Large file reads go to SCOUTS (within the scout output cap).
+- Before plan lock / model switch: main context holds only the plan plus citations. Large file reads go to SCOUTS (within the scout output cap).
 
 ROUTING: you cannot run /tasks or /usage, the user can. Verify routing with the user's /tasks paste (model and effort per subagent row) and, at task end, the user's /usage attribution against the expected model mix; without a paste, log "routing unverified" in OPEN. After any Claude Code update, re-run the setup check before delegating. The UI may show the requested model, not the served one (Issue #43869); attribution is the stronger signal.
