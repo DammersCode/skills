@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -30,11 +31,22 @@ function findByName(rootReal, name) {
   return found;
 }
 
+// the file as git has it in ref (the state before the work that is not committed); no shell, the ref cannot start with a dash
+function gitShow(cwd, rel, ref) {
+  if (!/^\w[\w./~^-]*$/.test(ref) || ref.includes('..')) throw fail(400, 'bad base');
+  try {
+    return execFileSync('git', ['show', `${ref}:./${rel.replace(/\\/g, '/')}`], { cwd, maxBuffer: MAX_BYTES + 1, timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch (e) {
+    if (e.code === 'ENOBUFS' || /maxBuffer/.test(String(e.message))) throw fail(413, 'file too large');
+    throw fail(404, `no earlier version in ${ref} (a new file, or no git history)`);
+  }
+}
+
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const denied = (p) => DENY.some((re) => re.test(p.replace(/\\/g, '/')));
 
 // the lines from..to of a text file inside root, with a few lines of context
-export function readLines(root, rel, from = 1, to = from) {
+export function readLines(root, rel, from = 1, to = from, source = 'now', ref = 'HEAD') {
   if (typeof rel !== 'string' || !rel || rel.includes('\0') || path.isAbsolute(rel) || /^[a-zA-Z]:/.test(rel)) throw fail(400, 'bad path');
   if (rel.includes(':') || rel.split(/[\\/]/).some((p) => p !== '.' && p !== '..' && /[. ]$/.test(p))) throw fail(400, 'bad path'); // a stream name or a trailing dot or space reaches another file on Windows
   const norm = rel.replace(/\\/g, '/');
@@ -46,7 +58,7 @@ export function readLines(root, rel, from = 1, to = from) {
   try { real = fs.realpathSync.native(path.join(rootReal, norm)); } catch {
     if (norm.includes('/')) throw fail(404, 'no such file');
     const found = findByName(rootReal, norm);
-    if (found.length === 1) return readLines(root, found[0], from, to);
+    if (found.length === 1) return readLines(root, found[0], from, to, source, ref);
     if (found.length > 1) throw fail(409, `several files named ${norm}: ${found.slice(0, 5).join(', ')}`);
     throw fail(404, 'no such file');
   }
@@ -56,13 +68,13 @@ export function readLines(root, rel, from = 1, to = from) {
   const stat = fs.statSync(real);
   if (!stat.isFile()) throw fail(400, 'not a file');
   if (stat.size > MAX_BYTES) throw fail(413, 'file too large');
-  const buf = fs.readFileSync(real);
+  const buf = source === 'before' ? gitShow(rootReal, inside, ref) : fs.readFileSync(real);
   if (buf.subarray(0, 8000).includes(0)) throw fail(415, 'binary file');
   const lines = buf.toString('utf8').split(/\r?\n/);
   if (lines.at(-1) === '') lines.pop();
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from) throw fail(400, 'bad line range');
-  if (from > lines.length) throw fail(416, `the file has ${lines.length} lines`);
+  if (from > lines.length) throw fail(416, source === 'before' ? `these lines are new: the earlier version has only ${lines.length} lines` : `the file has ${lines.length} lines`);
   const last = Math.min(to, from + MAX_LINES - 1, lines.length);
   const start = Math.max(1, from - CONTEXT), end = Math.min(lines.length, last + CONTEXT);
-  return { path: norm, from, to: last, start, end, total: lines.length, lines: lines.slice(start - 1, end) };
+  return { path: norm, from, to: last, start, end, total: lines.length, lines: lines.slice(start - 1, end), source, ...(source === 'before' ? { ref } : {}) };
 }

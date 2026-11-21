@@ -41,7 +41,7 @@ const server = http.createServer((req, res) => {
     const q = new URL(req.url, 'http://127.0.0.1').searchParams;
     const from = Number(q.get('from') || 1);
     try {
-      const out = readLines(process.cwd(), q.get('path'), from, Number(q.get('to') || from));
+      const out = readLines(process.cwd(), q.get('path'), from, Number(q.get('to') || from), q.get('at') === 'before' ? 'before' : 'now', process.env.CREW_BOARD_BASE || 'HEAD');
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       return res.end(JSON.stringify(out));
     } catch (e) {

@@ -82,6 +82,10 @@ body.offline main{opacity:.5;pointer-events:none}
 .cfile-head .mono{font:12px ui-monospace,monospace}
 .cfile-head .arrow{width:12px;color:var(--mfg)}
 .cfile-title{color:var(--mfg);overflow-wrap:anywhere}
+.atbtn{height:22px;padding:0 8px;border:1px solid var(--border);background:var(--card);color:var(--fg);font:12px inherit;font-family:inherit;cursor:pointer}
+.atbtn:first-of-type{border-radius:var(--r-sm) 0 0 var(--r-sm)}
+.atbtn:last-of-type{border-radius:0 var(--r-sm) var(--r-sm) 0;border-left:0}
+.atbtn[aria-pressed=true]{background:var(--primary);color:var(--pfg)}
 .chip.ref{height:24px;padding:0 8px;font:12px ui-monospace,monospace;cursor:pointer}
 .code{font:12px/1.5 ui-monospace,monospace;overflow:auto;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--muted)}
 .code .row-l{display:flex;white-space:pre}
@@ -361,7 +365,7 @@ function helpBody() {
     [ic('circle-half'), 'The status of the task. The board is read only: only the pilot changes it.'],
     [ic('copy'), 'Copy a question prompt about this task (with its id) to paste into the chat. A small task has its own button.'],
     ['file:lines', 'A reference such as src/a.ts:10-12 is a button. It shows those lines read only, with a few lines around them. Secret files are never shown.'],
-    ['Tabs', 'A task opens in a window that you can move and resize, and you can open several. It has the tabs Overview, Code and Ask. The Code tab lists every reference of the card; each entry opens and closes. A click on a reference in the Overview goes to the Code tab and opens only that entry. On a narrow screen it is one page and the lines open under the reference.'],
+    ['Tabs', 'A task opens in a window that you can move and resize, and you can open several. It has the tabs Overview, Code and Ask. The Code tab lists every reference of the card; each entry opens and closes, and shows the file as it was before the work that is not committed yet (Before) or as it is (Now); new code has no Before. A click on a reference in the Overview goes to the Code tab and opens only that entry. On a narrow screen it is one page and the lines open under the reference.'],
   ]);
   section('Keyboard', KEYS);
   return wrap;
@@ -470,9 +474,21 @@ const copyBtn = (label, text) => { const b = btn('copy', label, () => copyText(t
 const cardPrompt = (t) => `Task ${t.id}: ${t.title} (status ${t.status}). Plan: .crew/plan.md. My question: `;
 const subPrompt = (t, s, i) => `Board card ${t.id}, small task ${i + 1}: "${s.title}"${s.ref ? ` (${s.ref})` : ''}. Context: .crew/plan.md, card "${t.title}". My question: `;
 
-function codeView(d) {
+// Before: the committed state, the one before the work that is not committed yet; Now: the file as it is. Line numbers can differ between the two.
+function atToggle(current, onAt) {
+  const box = el('span');
+  for (const [key, label] of [['before', 'Before'], ['now', 'Now']]) {
+    const b = el('button', 'atbtn', label); b.type = 'button'; b.setAttribute('aria-pressed', String(current === key));
+    b.onclick = () => { if (current !== key) onAt(key); };
+    box.append(b);
+  }
+  return box;
+}
+function codeView(d, onAt) {
   const box = el('div', 'code');
-  box.append(el('div', 'codehead', `${d.path}, lines ${d.from}-${d.to} of ${d.total}`));
+  const head = el('div', 'codehead line'), label = el('span', 'grow', `${d.path}, lines ${d.from}-${d.to} of ${d.total}, ${d.source === 'before' ? 'before (' + d.ref + ')' : 'now'}`);
+  head.append(label, atToggle(d.source, onAt));
+  box.append(head);
   d.lines.forEach((text, i) => {
     const n = d.start + i, row = el('div', 'row-l' + (n >= d.from && n <= d.to ? ' hl' : ''));
     row.append(el('span', 'n', String(n)), el('span', '', text));
@@ -480,20 +496,25 @@ function codeView(d) {
   });
   return box;
 }
-async function loadCode(ref, into) {
+async function loadCode(ref, into, w) {
+  const at = w.at ||= 'before';
+  const switchTo = (to) => { w.at = to; w.nodes?.clear(); if (narrow()) loadCode(ref, into, w); else fillWin(w); };
   into.replaceChildren(el('div', 'hint', 'Loading ' + refLabel(ref)));
   try {
-    const r = await fetch(`/file?path=${encodeURIComponent(ref.path)}&from=${ref.from}&to=${ref.to}`, { cache: 'no-store' });
+    const r = await fetch(`/file?path=${encodeURIComponent(ref.path)}&from=${ref.from}&to=${ref.to}&at=${at}`, { cache: 'no-store' });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || r.status);
-    into.replaceChildren(codeView(d));
-  } catch (e) { into.replaceChildren(el('div', 'hint', `Cannot show ${refLabel(ref)}: ${e.message}`)); }
+    into.replaceChildren(codeView(d, switchTo));
+  } catch (e) {
+    const msg = el('div', 'hint', `Cannot show ${refLabel(ref)} (${at}): ${e.message}`);
+    into.replaceChildren(msg, ...(at === 'before' ? [atToggle(at, switchTo)] : []));
+  }
 }
 // wide screen: the chip opens the Code tab; narrow screen: the lines open under the chip
 function refChip(ref, w, host) {
   const b = el('button', 'chip ref', refLabel(ref)); b.type = 'button';
   b.onclick = () => {
-    if (host) return host.firstChild ? host.replaceChildren() : loadCode(ref, host);
+    if (host) return host.firstChild ? host.replaceChildren() : loadCode(ref, host, w);
     w.open = new Set([refLabel(ref)]); w.tab = 'code'; w.scrollTo = refLabel(ref); fillWin(w);
   };
   return b;
@@ -553,7 +574,7 @@ function codeList(w, t) {
     row.append(head);
     if (open) {
       let node = w.nodes.get(it.key);
-      if (!node) { node = el('div'); w.nodes.set(it.key, node); loadCode(it.ref, node); }
+      if (!node) { node = el('div'); w.nodes.set(it.key, node); loadCode(it.ref, node, w); }
       row.append(node);
     }
     box.append(row);
