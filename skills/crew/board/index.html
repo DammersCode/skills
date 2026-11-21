@@ -76,6 +76,10 @@ body.offline main{opacity:.5;pointer-events:none}
 .line{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .line .grow{flex:1;min-width:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}
 .line .btn{flex:none}
+.win-body>*,.detail,.fld,.cfile,.sub{min-width:0}
+.code{min-width:0;max-width:100%;max-height:min(60vh,420px)}
+.code .row-l{min-width:max-content}
+.code .codehead{position:sticky;top:0;left:0;z-index:1;width:100%;box-sizing:border-box;background:var(--muted)}
 .cfile{border-top:1px solid var(--border)}
 .cfile:first-child{border-top:0}
 .cfile-head{display:flex;gap:8px;align-items:center;width:100%;padding:8px 0;background:none;border:0;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
