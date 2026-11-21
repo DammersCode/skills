@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 const MAX_LINES = 300;
@@ -35,7 +36,8 @@ function findByName(rootReal, name) {
 function gitShow(cwd, rel, ref) {
   if (!/^\w[\w./~^-]*$/.test(ref) || ref.includes('..')) throw fail(400, 'bad base');
   try {
-    return execFileSync('git', ['show', `${ref}:./${rel.replace(/\\/g, '/')}`], { cwd, maxBuffer: MAX_BYTES + 1, timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] });
+    // git runs from outside the repo (Windows looks for a program in the working folder first, and a repo may hold a git.exe); -C points it at the repo
+    return execFileSync('git', ['-C', cwd, 'show', `${ref}:./${rel.replace(/\\/g, '/')}`], { cwd: os.tmpdir(), maxBuffer: MAX_BYTES + 1, timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] });
   } catch (e) {
     if (e.code === 'ENOBUFS' || /maxBuffer/.test(String(e.message))) throw fail(413, 'file too large');
     throw fail(404, `no earlier version in ${ref} (a new file, or no git history)`);

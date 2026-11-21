@@ -53,6 +53,15 @@ describe('before and now', () => {
     expect(status(() => readLines(root, 'src/a.ts', 1, 1, 'before', 'no-such-branch'))).toBe(404);
   });
 
+  it('does not run a git program that lies in the repo', () => {
+    const planted = path.join(root, process.platform === 'win32' ? 'git.cmd' : 'git');
+    fs.writeFileSync(planted, process.platform === 'win32' ? '@echo planted> planted.txt\r\n' : '#!/bin/sh\necho planted > planted.txt\n', { mode: 0o755 });
+    try {
+      expect(readLines(root, 'src/a.ts', 1, 1, 'before').lines[0]).toBe('old 1');
+      expect(fs.existsSync(path.join(root, 'planted.txt'))).toBe(false);
+    } finally { fs.rmSync(planted, { force: true }); }
+  });
+
   it('says so when the folder is not a git repository', () => {
     const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'crew-plain-'));
     try {
