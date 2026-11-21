@@ -1,15 +1,8 @@
 import fs from 'node:fs';
+import { parseRef } from './refs.mjs';
 
 export const STATUSES = ['backlog', 'progress', 'review', 'done', 'issues'];
 const file = '.crew/board.json';
-// the limit lives in .crew/state.md STATE, "consult limit N"; 5 when absent
-const stateLimit = () => {
-  try {
-    const hit = /^STATE:.*\bconsult limit (\d|none)\b/m.exec(fs.readFileSync('.crew/state.md', 'utf8'));
-    if (hit?.[1] === 'none') return 'none';
-    return hit ? Math.min(Math.max(Number(hit[1]), 1), 5) : 5;
-  } catch { return 5; }
-};
 // what, where, why and effect answer the questions of a reader; the diagram is an SVG or plain text
 const FIELD_LIMITS = { what: 600, where: 600, why: 600, effect: 600, diagram: 8000 };
 const fail = (m) => { throw new Error(m); };
@@ -51,12 +44,11 @@ export function apply({ op, ...a }) {
       task[a.name] = text;
     },
     consults: () => {
-      if (!Number.isInteger(a.n) || a.n < 0 || (stateLimit() !== 'none' && a.n > stateLimit())) fail(`consults: 0-${stateLimit()}`);
+      if (!Number.isInteger(a.n) || a.n < 0) fail('consults: a whole number, 0 or more');
       board.consults = a.n;
     },
     ask: () => {
       need();
-      if (stateLimit() !== 'none' && (board.consults || 0) >= stateLimit()) fail(`advisor cap: ${stateLimit()} questions in total`);
       task.asks = (task.asks || 0) + 1;
       board.consults = (board.consults || 0) + 1;
     },
@@ -64,10 +56,26 @@ export function apply({ op, ...a }) {
       if (!existed) fail('no board file: add a card first');
       if (a.id) need();
     },
+    sub: () => { // a small task of a card: title, optional file:lines, optional note
+      const t = need();
+      const title = String(a.title ?? '').trim(), note = String(a.note ?? '');
+      if (!title || title.length > 200) fail('usage: sub <id> <title> [file:lines] [note] (title up to 200 characters)');
+      if (a.ref && !parseRef(a.ref)) fail('ref must look like path/file.ext:12 or path/file.ext:12-20');
+      if (note.length > 600) fail('note: 600 characters at most');
+      t.subtasks ??= [];
+      if (t.subtasks.length >= 50) fail('50 small tasks at most');
+      t.subtasks.push({ title, ...(a.ref ? { ref: String(a.ref).trim() } : {}), ...(note ? { note } : {}) });
+    },
+    rmsub: () => {
+      const t = need(), n = a.n;
+      if (!Number.isInteger(n) || n < 1 || n > (t.subtasks?.length ?? 0)) fail('no such small task');
+      t.subtasks.splice(n - 1, 1);
+      if (!t.subtasks.length) delete t.subtasks;
+    },
     rm: () => { need(); board.tasks = board.tasks.filter((t) => t !== task); },
     prune: () => { board.tasks = board.tasks.filter((t) => t.status !== 'done'); },
   };
-  (Object.hasOwn(ops, op) ? ops[op] : () => fail('usage: add|set|tag|detail|field|consults|ask|rm|prune|touch'))();
+  (Object.hasOwn(ops, op) ? ops[op] : () => fail('usage: add|set|tag|detail|field|sub|rmsub|consults|ask|rm|prune|touch'))();
 
   const now = Date.now();
   const card = a.id && board.tasks.find((t) => t.id === a.id);
@@ -75,7 +83,6 @@ export function apply({ op, ...a }) {
     card.updated = now;
     if (op === 'set' && a.status === 'progress' && before !== 'progress') card.since = now;
   }
-  board.limit = stateLimit();
   board.updated = now;
   fs.mkdirSync('.crew', { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;

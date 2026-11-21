@@ -49,6 +49,18 @@ describe('board CLI', () => {
     expect(board.tasks[0].tag).toBe('agent');
   });
 
+  it('adds and removes a small task through the CLI', () => {
+    run('add', 'T1', 'Title');
+    expect(run('sub', 'T1', 'Check the loader', 'src/load.ts:4-9', 'it reads twice').status).toBe(0);
+    const board = () => JSON.parse(fs.readFileSync(path.join(dir, '.crew/board.json'), 'utf8')).tasks[0];
+    expect(board().subtasks).toEqual([{ title: 'Check the loader', ref: 'src/load.ts:4-9', note: 'it reads twice' }]);
+    expect(run('rmsub', 'T1', '1').status).toBe(0);
+    expect(board().subtasks).toBeUndefined();
+    const bad = run('sub', 'T1', 'x', 'nothing');
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toContain('ref must look like');
+  });
+
   it('prints usage for an unknown command', () => {
     const r = run('explode');
     expect(r.status).toBe(1);

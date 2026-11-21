@@ -65,7 +65,7 @@ The pilot writes this after the plan locks, after each finished step, and after 
 
 ```
 TASK: <goal> - success: <criteria>
-STATE: <files, branch, commit, tests> - mode <1|2|3>, consult limit <1-5|none>, max steps <n>, max rounds <n> - top level <target, prepared command>
+STATE: <files, branch, commit, tests> - mode <1|2|3>, max steps <n>, max rounds <n> - top level <target, prepared command>
 SIDE: <sidecar and lane entries>
 SKILLS: <task -> skill>; preferences <...>; dropped <skill - reason>
 PLAN: locked plan in .crew/plan.md, at step <x>/<y> (LOOP step: round <n>/<max>)
@@ -103,11 +103,10 @@ R<n> <date> must-fix <m> (regressions <r>, new <d>) commits <sha,...> report .cr
 
 ## Consult log line (.crew/state.md OPEN)
 
-The pilot adds the first line after each consult with the advisor. It adds a "skipped" line when the consult limit (1-5) is used up or a consult fails.
+The pilot adds the first line after each consult with the advisor. It adds a "skipped" line when a consult fails.
 
 ```
-G<1-4> <n>/<limit>: <short answer>
-G<1-4> skipped (cap)
+G<1-4> <n>: <short answer>
 G<1-4> skipped: <reason>
 ```
 
@@ -140,7 +139,7 @@ The prior-art scout returns this before a large plan step or a new mechanism.
 The pilot sends this when the DONE-CHECKLIST holds. Review depth: 0 for docs-only changes after green checks, 1 for product code, 2 for a plan with a risk marker.
 
 ```
-Done: <task>. Checks: <command: summary line>, commit <sha>. Consults <n>/<limit>. Review depth <0|1|2>: <reason>.
+Done: <task>. Checks: <command: summary line>, commit <sha>. Consults <n>. Review depth <0|1|2>: <reason>.
 ```
 
 ## Publish command (after DONE-CHECKLIST)

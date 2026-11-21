@@ -1,5 +1,6 @@
 import http from 'node:http';
 import net from 'node:net';
+import { readLines } from './files.mjs';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -9,7 +10,7 @@ const START = FIXED || Number(process.env.CREW_BOARD_PORT_START) || 6787;
 const SPAN = FIXED ? 0 : 20;
 const URL_FILE = '.crew/board.url';
 const page = fileURLToPath(new URL('./index.html', import.meta.url));
-const SCRIPTS = ['fuzzy.mjs', 'wave.mjs', 'state.mjs', ...['background-gradients-night', 'background-gradients-day', 'spline-settings', 'particles-settings', 'spline-reverse', 'spline', 'particles'].map((f) => `xmb/${f}.js`)];
+const SCRIPTS = ['fuzzy.mjs', 'wave.mjs', 'state.mjs', 'refs.mjs', ...['background-gradients-night', 'background-gradients-day', 'spline-settings', 'particles-settings', 'spline-reverse', 'spline', 'particles'].map((f) => `xmb/${f}.js`)];
 const MODULES = Object.fromEntries(SCRIPTS.map((f) => ['/' + f, fileURLToPath(new URL('./' + f, import.meta.url))]));
 const STALE_MS = Number(process.env.CREW_BOARD_STALE_MS) || 0;
 let last = '{"tasks":[],"consults":0}';
@@ -35,6 +36,18 @@ const server = http.createServer((req, res) => {
   if (req.url === '/board.json') {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     return res.end(read());
+  }
+  if (req.url.startsWith('/file?')) {
+    const q = new URL(req.url, 'http://127.0.0.1').searchParams;
+    const from = Number(q.get('from') || 1);
+    try {
+      const out = readLines(process.cwd(), q.get('path'), from, Number(q.get('to') || from));
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      return res.end(JSON.stringify(out));
+    } catch (e) {
+      res.writeHead(e.status || 500, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ error: e.status ? e.message : 'read failed' }));
+    }
   }
   res.writeHead(404).end();
 });

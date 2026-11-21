@@ -44,12 +44,27 @@ describe('board server', () => {
     expect((await request('GET', '/fuzzy.mjs')).headers['content-type']).toContain('javascript');
     expect((await request('GET', '/wave.mjs')).body).toContain('createWave');
     expect((await request('GET', '/state.mjs')).body).toContain('boardState');
+    expect((await request('GET', '/refs.mjs')).body).toContain('parseRef');
     expect((await request('GET', '/xmb/spline.js')).body).toContain('createSplineLayer');
     expect(JSON.parse((await request('GET', '/board.json')).body).tasks).toHaveLength(1);
   });
 
   it('hands the stale limit from the environment to the page', async () => {
     expect(JSON.parse((await request('GET', '/board.json')).body).staleMs).toBe(3000);
+  });
+
+  it('shows lines of a file in the repo, and refuses secrets and paths outside', async () => {
+    fs.writeFileSync(path.join(dir, 'a.txt'), 'one\ntwo\nthree\n');
+    fs.writeFileSync(path.join(dir, '.env'), 'KEY=1\n');
+    const ok = await request('GET', '/file?path=a.txt&from=2&to=2');
+    expect(ok.status).toBe(200);
+    expect(JSON.parse(ok.body)).toMatchObject({ path: 'a.txt', from: 2, to: 2, lines: ['one', 'two', 'three'] });
+    expect((await request('GET', '/file?path=.env&from=1')).status).toBe(403);
+    expect((await request('GET', '/file?path=..%2Fx.txt&from=1')).status).toBe(403);
+    expect((await request('GET', '/file?path=nope.txt&from=1')).status).toBe(404);
+    expect((await request('GET', '/file?path=a.txt&from=0')).status).toBe(400);
+    expect((await request('GET', '/file?path=a.txt&from=1', { headers: { host: 'evil.example' } })).status).toBe(403);
+    expect((await request('POST', '/file?path=a.txt&from=1')).status).toBe(405);
   });
 
   it('serves nothing else', async () => {

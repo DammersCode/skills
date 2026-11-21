@@ -16,6 +16,48 @@ afterEach(() => {
 });
 const read = () => JSON.parse(fs.readFileSync('.crew/board.json', 'utf8'));
 
+describe('store small tasks', () => {
+  it('adds small tasks with an optional reference and note, in order', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    apply({ op: 'sub', id: 'T1', title: 'First', ref: 'src/a.ts:10-12', note: 'why' });
+    apply({ op: 'sub', id: 'T1', title: 'Second' });
+    expect(read().tasks[0].subtasks).toEqual([{ title: 'First', ref: 'src/a.ts:10-12', note: 'why' }, { title: 'Second' }]);
+  });
+
+  it('refuses an empty or long title, a bad reference, a long note and a missing card', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    expect(() => apply({ op: 'sub', id: 'T1', title: ' ' })).toThrow('usage: sub');
+    expect(() => apply({ op: 'sub', id: 'T1', title: 'x'.repeat(201) })).toThrow('usage: sub');
+    expect(() => apply({ op: 'sub', id: 'T1', title: 'a', ref: 'nothing' })).toThrow('ref must look like');
+    expect(() => apply({ op: 'sub', id: 'T1', title: 'a', note: 'n'.repeat(601) })).toThrow('600 characters');
+    expect(() => apply({ op: 'sub', id: 'ghost', title: 'a' })).toThrow('unknown id');
+    expect(read().tasks[0].subtasks).toBeUndefined();
+  });
+
+  it('holds at most 50 small tasks', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    for (let i = 0; i < 50; i++) apply({ op: 'sub', id: 'T1', title: 't' + i });
+    expect(() => apply({ op: 'sub', id: 'T1', title: 'one more' })).toThrow('50 small tasks');
+  });
+
+  it('removes a small task by its number and drops the empty list', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    apply({ op: 'sub', id: 'T1', title: 'A' });
+    apply({ op: 'sub', id: 'T1', title: 'B' });
+    apply({ op: 'rmsub', id: 'T1', n: 1 });
+    expect(read().tasks[0].subtasks).toEqual([{ title: 'B' }]);
+    expect(() => apply({ op: 'rmsub', id: 'T1', n: 2 })).toThrow('no such small task');
+    apply({ op: 'rmsub', id: 'T1', n: 1 });
+    expect(read().tasks[0].subtasks).toBeUndefined();
+  });
+
+  it('keeps an old card without small tasks working', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    apply({ op: 'set', id: 'T1', status: 'progress' });
+    expect(read().tasks[0].subtasks).toBeUndefined();
+  });
+});
+
 describe('store heartbeat', () => {
   const strip = (b) => JSON.parse(JSON.stringify(b, (k, v) => (k === 'updated' ? undefined : v)));
 
@@ -72,35 +114,6 @@ describe('store heartbeat', () => {
   });
 });
 
-describe('store question limit', () => {
-  it('follows the consult limit in .crew/state.md and publishes it', () => {
-    fs.mkdirSync('.crew');
-    fs.writeFileSync('.crew/state.md', 'STATE: mode 3, consult limit 2\n');
-    apply({ op: 'add', id: 'T1', title: 'x' });
-    expect(read().limit).toBe(2);
-    apply({ op: 'ask', id: 'T1' });
-    apply({ op: 'ask', id: 'T1' });
-    expect(() => apply({ op: 'ask', id: 'T1' })).toThrow('advisor cap: 2 questions in total');
-  });
-  it('does not accept a total above the limit', () => {
-    fs.mkdirSync('.crew');
-    fs.writeFileSync('.crew/state.md', 'STATE: consult limit 2\n');
-    expect(() => apply({ op: 'consults', n: 3 })).toThrow('consults: 0-2');
-  });
-  it('has no cap when the limit is none, and publishes none', () => {
-    fs.mkdirSync('.crew');
-    fs.writeFileSync('.crew/state.md', 'STATE: consult limit none\n');
-    apply({ op: 'add', id: 'T1', title: 'x' });
-    for (let i = 0; i < 7; i++) apply({ op: 'ask', id: 'T1' });
-    expect(read().consults).toBe(7);
-    expect(read().limit).toBe('none');
-  });
-  it('allows 5 without a state file', () => {
-    apply({ op: 'add', id: 'T1', title: 'x' });
-    expect(read().limit).toBe(5);
-  });
-});
-
 describe('store', () => {
   it('refuses an inherited name as an operation and leaves no temp file', () => {
     expect(() => apply({ op: 'constructor' })).toThrow('usage');
@@ -133,17 +146,17 @@ describe('store', () => {
     expect(() => apply({ op: 'set', id: 'nope', status: 'done' })).toThrow('unknown id');
     expect(() => apply({ op: 'add', id: 'T1', title: 'dup' })).toThrow('exists');
     expect(() => apply({ op: 'add', id: 'T2' })).toThrow('usage');
-    expect(() => apply({ op: 'consults', n: 9 })).toThrow('0-5');
+    expect(() => apply({ op: 'consults', n: -1 })).toThrow('consults');
     expect(() => apply({ op: 'nope' })).toThrow('usage');
     expect(fs.readFileSync('.crew/board.json', 'utf8')).toBe(before);
   });
 
-  it('counts advisor questions between 0 and 5', () => {
+  it('sets the count of advisor questions', () => {
     apply({ op: 'consults', n: 3 });
     expect(read().consults).toBe(3);
   });
 
-  it('counts an advisor question on the card and in the total, up to 5', () => {
+  it('counts an advisor question on the card and in the total, with no limit', () => {
     apply({ op: 'add', id: 'A', title: 'A' });
     apply({ op: 'add', id: 'B', title: 'B' });
     apply({ op: 'ask', id: 'A' });
@@ -154,8 +167,8 @@ describe('store', () => {
     expect(b.consults).toBe(3);
     apply({ op: 'ask', id: 'B' });
     apply({ op: 'ask', id: 'B' });
-    expect(() => apply({ op: 'ask', id: 'B' })).toThrow('cap');
-    expect(read().consults).toBe(5);
+    apply({ op: 'ask', id: 'B' });
+    expect(read().consults).toBe(6);
     expect(() => apply({ op: 'ask', id: 'ghost' })).toThrow('unknown id');
   });
 

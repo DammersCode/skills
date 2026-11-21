@@ -26,7 +26,7 @@ You need Claude Code v2.1.321 or later, Node.js for the guard hook and the sessi
 3. Activate each repo once: in a session in the repo, say "activate CREW". The agent follows [setup.md Part B](setup.md#part-b-once-per-repo): it adds the pattern to `CLAUDE.md` and three check hooks to `.claude/settings.json`, which run for every Claude Code user of the repo. Commit the changed files (B4).
 4. Run your first task: start Claude Code in the repo and send the task. The pilot answers with the mode picker ([sample](SKILL.md#mode-picker)). Reply 1, 2 or 3.
 
-During a task, `CHECK` reviews the last finished step, `COMMANDS` lists the commands, and a status question gets at most 5 lines plus the consults used (n/limit). Helper permission prompts appear in your session.
+During a task, `CHECK` reviews the last finished step, `COMMANDS` lists the commands, and a status question gets at most 5 lines plus the consults used. Helper permission prompts appear in your session.
 
 ## One task in 60 seconds
 
@@ -36,7 +36,7 @@ During a task, `CHECK` reviews the last finished step, `COMMANDS` lists the comm
 4. The pilot commits by itself on a work branch, step by step. A scout finds the existing export code. The lint hook from setup.md B2 runs after each edit.
 5. You type `CHECK`. The inspector reviews the last finished step and returns PASS.
 6. The inspector passes the full diff. Nothing changed after G1, so G3 needs no consult. The pilot pushes the work branch without asking and waits for green CI.
-7. The done report quotes the real output: `pnpm test: 52 passed, 0 failed`, commit `a1b2c3d`, consults 0/5 (or your limit).
+7. The done report quotes the real output: `pnpm test: 52 passed, 0 failed`, commit `a1b2c3d`, consults 0.
 8. The pilot prints `gh pr create --base main --fill`. You run it yourself, because no agent publishes to the top level.
 
 ## Who does what
@@ -64,7 +64,7 @@ flowchart LR
 
 ## The four gates
 
-A task gets at most 5 consults across all gates. Priority: G4, G3, G2, G1. When all 5 are used, G4 asks you, and G1 to G3 use the pilot's own judgment. If a consult fails, the gated action stops and you decide. Full rules: [pattern-plan.md](pattern-plan.md), heading GATES.
+The number of consults has no limit; about 5 per task is a recommendation. If a consult fails, the gated action stops and you decide. Full rules: [pattern-plan.md](pattern-plan.md), heading GATES.
 
 | Gate | When it fires | Who decides | Cost |
 | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ The picker recommends a mode. Your reply decides. To change the mode during a ta
 
 - 1 GRILL: the pilot asks you about every decision, every gate result and every replan. Before the plan locks, it asks 1 or 2 questions about the riskiest assumptions.
 - 2 FOCUSED (default): the pilot asks only about plan approval, G4, irreversible actions and failed consults. It runs and logs the rest.
-- 3 AFK (away from keyboard): the pilot runs only the plan you confirmed. You set limits with your reply, for example `3, 4 questions, 8 steps, 3 rounds`. A question is one advisor consult, and the limit counts for the whole task (default 5, at most 5, or `none`). Steps and rounds have no limit unless you name one. The pilot stops and asks before an irreversible or security-relevant action, or when a limit is reached. Rich? Say `3, none`: the pilot never stops for questions. The safety rules still apply: no irreversible actions and no push to the top level.
+- 3 AFK (away from keyboard): the pilot runs only the plan you confirmed. You can set limits with your reply, for example `3, 8 steps, 3 rounds`. Steps and rounds have no limit unless you name one, and advisor questions have no limit at all. The pilot stops and asks before an irreversible or security-relevant action, or when a limit is reached. The safety rules still apply: no irreversible actions and no push to the top level.
 
 In every mode except the routine track, the pilot prints the full path of the plan file and starts work only after you confirm the plan.
 

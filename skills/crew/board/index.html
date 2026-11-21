@@ -66,6 +66,22 @@ main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1
 .banner[hidden]{display:none}
 body.offline main{opacity:.5;pointer-events:none}
 .win{position:fixed;color:var(--fg);width:min(520px,92vw);max-height:calc(100dvh - 16px);min-width:260px;resize:both;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 12px 36px #0005}
+.win.drawer{inset:0 0 0 auto;width:min(480px,92vw);height:auto;max-width:none;max-height:none;min-width:0;resize:none;border-radius:0;border-width:0 0 0 1px}
+.win.drawer .win-head{cursor:default}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border)}
+.tab{height:32px;padding:0 12px;background:none;border:0;border-bottom:2px solid transparent;color:var(--mfg);font:inherit;cursor:pointer}
+.tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+.sub{display:grid;gap:6px;padding:8px 0;border-top:1px solid var(--border)}
+.sub:first-of-type{border-top:0}
+.sub .t{font-weight:600}
+.sub .note{color:var(--mfg)}
+.chip.ref{height:24px;padding:0 8px;font:12px ui-monospace,monospace;cursor:pointer}
+.code{font:12px/1.5 ui-monospace,monospace;overflow:auto;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--muted)}
+.code .row-l{display:flex;white-space:pre}
+.code .n{flex:none;width:48px;text-align:right;padding-right:8px;color:var(--mfg);user-select:none}
+.code .hl{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.codehead{padding:6px 8px;border-bottom:1px solid var(--border);color:var(--mfg);overflow-wrap:anywhere}
+.manual{width:100%;min-height:72px;font:inherit}
 .win:focus-within{box-shadow:0 16px 48px #0008}
 .win-head{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;background:var(--card);border-bottom:1px solid var(--border);cursor:move;touch-action:none;user-select:none}
 .win-title{flex:1;margin:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
@@ -107,6 +123,7 @@ body.offline main{opacity:.5;pointer-events:none}
 <script type="module">
 import { fuzzy } from '/fuzzy.mjs';
 import { STALE_MS, boardState, isRunning } from '/state.mjs';
+import { findRefs, parseRef, refLabel } from '/refs.mjs';
 import { createWave, gradientCss, loadXmb, presetKey } from '/wave.mjs';
 
 const P = {
@@ -236,9 +253,8 @@ function render() {
 
 function head() {
   const n = board.consults || 0;
-  const limit = board.limit === 'none' ? '∞' : board.limit || 5;
-  $('dots').textContent = `${n}/${limit}`;
-  $('advisor').title = `Advisor questions used in total: ${n} of ${limit} allowed. The advisor is a stronger model the pilot asks at key decisions.`;
+  $('dots').textContent = String(n);
+  $('advisor').title = `Advisor questions asked in total: ${n}. There is no limit; about 5 per task is a good number. The advisor is a stronger model the pilot asks at key decisions.`;
   const age = board.updated ? Date.now() - board.updated : 0;
   const working = !offline && board.tasks.some((t) => t.status === 'progress' || t.status === 'issues');
   const state = boardState({ tasks: board.tasks, updated: board.updated, offline, staleMs: board.staleMs || STALE_MS });
@@ -297,7 +313,7 @@ function helpBody() {
   };
   section('Header', [
     [ic('search'), 'Search all tasks. Small typos still match.'],
-    [ic('lightbulb'), 'Advisor questions used in total, out of the limit for this task (shown as 2/5). The number on a card is how often it asked. The advisor is a stronger model that the pilot, the main working session, asks at key decisions.'],
+    [ic('lightbulb'), 'Advisor questions asked in total. There is no limit, about 5 per task is a good number. The number on a card is how often it asked. The advisor is a stronger model that the pilot, the main working session, asks at key decisions.'],
     [ic('activity'), 'Working: a task is in progress, the background wave moves.'],
     [ic('pause'), 'Idle: nothing is in progress, the wave stands still.'],
     [ic('clock'), 'Stale: no board write for 10 minutes while work is open and no agent task is running.'],
@@ -316,7 +332,9 @@ function helpBody() {
   ]);
   section('Task window', [
     [ic('circle-half'), 'The status of the task. The board is read only: only the pilot changes it.'],
-    [ic('copy'), 'Copy a question prompt about this task (with its id) to paste into the chat.'],
+    [ic('copy'), 'Copy a question prompt about this task (with its id) to paste into the chat. A small task has its own button.'],
+    ['file:lines', 'A reference such as src/a.ts:10-12 is a button. It shows those lines read only, with a few lines around them. Secret files are never shown.'],
+    ['Tabs', 'On a wide screen the task opens in a side panel: Overview, Code and Ask. On a narrow screen it is one page and the lines open under the reference.'],
   ]);
   section('Keyboard', KEYS);
   return wrap;
@@ -329,21 +347,24 @@ function openWin(key, id) {
   if (w) { raise(w); w.box.focus(); return; }
   const box = el('div', 'win'), head = el('div', 'win-head'), title = el('h2', 'win-title'), body = el('div', 'win-body');
   box.tabIndex = -1; box.setAttribute('role', 'dialog');
+  const drawer = key.startsWith('task:') && !narrow();
+  if (drawer) [...wins.values()].filter((x) => x.key.startsWith('task:')).forEach(closeWin);
+  if (drawer) box.classList.add('drawer');
   const from = opener || document.activeElement;
   w = { key, id, box, title, body, opener: from, openerId: from?.dataset?.id };
   opener = null;
   head.append(title, btn('x', 'Close', () => closeWin(w), '', false));
   box.append(head, body);
-  const n = stack.length % 6;
-  box.style.left = Math.max(8, innerWidth / 2 - Math.min(260, innerWidth * 0.46) + n * 28) + 'px';
-  box.style.top = (innerWidth < 600 ? Math.round(innerHeight * 0.45) : 80) + n * 28 + 'px';
+  const n = drawer ? 0 : stack.length % 6;
+  if (!drawer) box.style.left = Math.max(8, innerWidth / 2 - Math.min(260, innerWidth * 0.46) + n * 28) + 'px';
+  if (!drawer) box.style.top = (innerWidth < 600 ? Math.round(innerHeight * 0.45) : 80) + n * 28 + 'px';
   document.body.append(box);
   wins.set(key, w); stack.push(w);
   box.addEventListener('pointerdown', () => raise(w), true);
   box.addEventListener('focusin', () => raise(w));
-  new ResizeObserver(() => place(w, box.offsetLeft, box.offsetTop)).observe(box);
+  if (!drawer) new ResizeObserver(() => place(w, box.offsetLeft, box.offsetTop)).observe(box);
   head.onpointerdown = (e) => {
-    if (e.button !== 0 || e.target.closest('button')) return;
+    if (drawer || e.button !== 0 || e.target.closest('button')) return;
     const dx = e.clientX - box.offsetLeft, dy = e.clientY - box.offsetTop;
     head.setPointerCapture(e.pointerId);
     head.onpointermove = (m) => place(w, m.clientX - dx, m.clientY - dy);
@@ -356,6 +377,7 @@ function openWin(key, id) {
 // keeps a window fully inside the viewport, also while it is dragged or resized
 function place(w, x, y) {
   const d = w.box;
+  if (d.classList.contains('drawer')) return;
   d.style.left = Math.max(0, Math.min(x, innerWidth - d.offsetWidth)) + 'px';
   d.style.top = Math.max(0, Math.min(y, innerHeight - d.offsetHeight)) + 'px';
   d.style.maxWidth = innerWidth - d.offsetLeft + 'px';
@@ -404,6 +426,104 @@ function cardView(t) {
   }
   return box;
 }
+const narrow = () => innerWidth < 720;
+
+// the clipboard can be refused: fall back to a hidden textarea, and at last to a box the user copies from
+function copyText(text, button) {
+  const done = () => { const old = [...button.childNodes]; button.replaceChildren(ic('check')); setTimeout(() => button.replaceChildren(...old), 1200); };
+  const fallback = () => {
+    const ta = el('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px';
+    document.body.append(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { /* blocked */ }
+    ta.remove();
+    if (ok) return done();
+    const box = el('textarea', 'manual'); box.value = text; box.readOnly = true;
+    button.after(box); box.select();
+  };
+  try { navigator.clipboard.writeText(text).then(done, fallback); } catch { fallback(); }
+}
+const copyBtn = (label, text) => { const b = btn('copy', label, () => copyText(text, b)); return b; };
+const cardPrompt = (t) => `Task ${t.id}: ${t.title} (status ${t.status}). Plan: .crew/plan.md. My question: `;
+const subPrompt = (t, s, i) => `Board card ${t.id}, small task ${i + 1}: "${s.title}"${s.ref ? ` (${s.ref})` : ''}. Context: .crew/plan.md, card "${t.title}". My question: `;
+
+function codeView(d) {
+  const box = el('div', 'code');
+  box.append(el('div', 'codehead', `${d.path}, lines ${d.from}-${d.to} of ${d.total}`));
+  d.lines.forEach((text, i) => {
+    const n = d.start + i, row = el('div', 'row-l' + (n >= d.from && n <= d.to ? ' hl' : ''));
+    row.append(el('span', 'n', String(n)), el('span', '', text));
+    box.append(row);
+  });
+  return box;
+}
+async function loadCode(ref, into) {
+  into.replaceChildren(el('div', 'hint', 'Loading ' + refLabel(ref)));
+  try {
+    const r = await fetch(`/file?path=${encodeURIComponent(ref.path)}&from=${ref.from}&to=${ref.to}`, { cache: 'no-store' });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    into.replaceChildren(codeView(d));
+  } catch (e) { into.replaceChildren(el('div', 'hint', `Cannot show ${refLabel(ref)}: ${e.message}`)); }
+}
+// wide screen: the chip opens the Code tab; narrow screen: the lines open under the chip
+function refChip(ref, w, host) {
+  const b = el('button', 'chip ref', refLabel(ref)); b.type = 'button';
+  b.onclick = () => {
+    if (host) return host.firstChild ? host.replaceChildren() : loadCode(ref, host);
+    w.ref = ref; w.tab = 'code'; fillWin(w);
+  };
+  return b;
+}
+function overviewView(t, w, inline) {
+  const box = cardView(t);
+  const refs = findRefs(t.where);
+  if (refs.length) { const row = el('div', 'row'); refs.forEach((r) => row.append(refChip(r, w, inline && box))); box.append(row); }
+  if (t.subtasks?.length) {
+    const list = el('div', 'fld'); list.append(el('h3', '', 'Small tasks'));
+    t.subtasks.forEach((s, i) => {
+      const item = el('div', 'sub'), line = el('div', 'row'), host = el('div');
+      line.append(el('span', 't', s.title));
+      const ref = s.ref && parseRef(s.ref);
+      if (ref) line.append(refChip(ref, w, inline && host));
+      line.append(copyBtn('Copy question', subPrompt(t, s, i)));
+      item.append(line);
+      if (s.note) item.append(el('div', 'note', s.note));
+      item.append(host);
+      list.append(item);
+    });
+    box.append(list);
+  }
+  return box;
+}
+function askView(t) {
+  const box = el('div', 'detail');
+  box.append(el('p', '', 'Copy a question with its context and paste it into the chat. The board never sends anything.'));
+  const row = el('div', 'row'); row.append(copyBtn('Copy question about the card', cardPrompt(t)), el('span', '', 'The whole card'));
+  box.append(row);
+  (t.subtasks || []).forEach((s, i) => { const r = el('div', 'row'); r.append(copyBtn('Copy question', subPrompt(t, s, i)), el('span', '', s.title)); box.append(r); });
+  return box;
+}
+function tabsView(w, t) {
+  const box = el('div', 'detail');
+  w.tab ||= 'overview';
+  const bar = el('div', 'tabs'); bar.setAttribute('role', 'tablist');
+  for (const [key, label] of [['overview', 'Overview'], ['code', 'Code'], ['ask', 'Ask']]) {
+    const b = el('button', 'tab', label); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(w.tab === key));
+    b.onclick = () => { w.tab = key; fillWin(w); };
+    bar.append(b);
+  }
+  box.append(bar);
+  if (w.tab === 'code') {
+    if (!w.ref) box.append(el('div', 'hint', 'Click a reference in the Overview to see its lines.'));
+    else {
+      const key = refLabel(w.ref);
+      if (w.codeKey !== key) { w.codeKey = key; w.codeNode = el('div'); loadCode(w.ref, w.codeNode); }
+      box.append(w.codeNode);
+    }
+  } else box.append(w.tab === 'ask' ? askView(t) : overviewView(t, w, false));
+  return box;
+}
 function fillWin(w) {
   if (w.key === 'help') {
     w.title.textContent = 'Help';
@@ -415,9 +535,7 @@ function fillWin(w) {
   w.title.textContent = t.title;
   const col = COLS.find((c) => c[0] === baseCol(t));
   const seg = el('div', 'row'); seg.style.marginRight = 'auto'; seg.title = `Status: ${col[1]}`; seg.append(ic(col[2]), el('span', '', col[1]));
-  const prompt = `Task ${t.id}: ${t.title} (status ${t.status}). Plan: .crew/plan.md. My question: `;
-  const copy = btn('copy', 'Copy question prompt', () => navigator.clipboard.writeText(prompt).then(() => { copy.replaceChildren(ic('check')); setTimeout(() => copy.replaceChildren(ic('copy')), 1200); }));
-  const bar = el('div', 'row'); bar.append(seg, copy);
+  const bar = el('div', 'row'); bar.append(seg, copyBtn('Copy question prompt', cardPrompt(t)));
   const meta = el('div', 'row'); meta.style.color = 'var(--mfg)';
   meta.append(el('span', 'id', t.id));
   if (t.status === 'issues') { const i = ic('alert-triangle', 14); i.classList.add('bad'); i.style.color = 'var(--bad)'; i.title = 'Issues'; meta.append(i); }
@@ -425,7 +543,9 @@ function fillWin(w) {
   if (t.asks) meta.append(askBadge(t, 14));
   meta.firstChild.style.font = '12px ui-monospace,monospace';
   const f = document.activeElement, keep = w.box.contains(f) ? f.getAttribute('aria-label') : null;
-  w.body.replaceChildren(bar, meta, cardView(t));
+  const scroll = w.box.scrollTop;
+  w.body.replaceChildren(bar, meta, narrow() ? overviewView(t, w, true) : tabsView(w, t), ...(narrow() ? [askView(t)] : []));
+  w.box.scrollTop = scroll;
   tipify();
   if (keep) w.body.querySelector(`[aria-label="${CSS.escape(keep)}"]`)?.focus();
 }

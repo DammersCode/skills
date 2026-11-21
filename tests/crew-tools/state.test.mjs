@@ -19,39 +19,11 @@ afterEach(() => {
 });
 const file = () => fs.readFileSync('.crew/state.md', 'utf8');
 
-describe('state helper unlimited consults', () => {
-  it('counts without a cap when the limit is none', () => {
-    run(['set', 'STATE', 'mode 3, consult limit none']);
-    for (let i = 1; i <= 7; i++) expect(run(['consult', 'G1', 'x'])).toBe(`G1 ${i}/none`);
-  });
-  it('keeps none when STATE is set again, and still refuses other values', () => {
-    run(['set', 'STATE', 'mode 3, consult limit none']);
-    run(['set', 'STATE', 'step 2 done']);
-    expect(run(['show', 'STATE'])).toContain('consult limit none');
-    expect(() => run(['set', 'STATE', 'consult limit 12'])).toThrow('must be 1-5 or none');
-  });
-});
-
-describe('state helper consult limit', () => {
-  it('uses the consult limit from the STATE line', () => {
-    run(['set', 'STATE', 'mode 3, consult limit 2, max steps 8']);
-    expect(run(['consult', 'G1', 'a'])).toBe('G1 1/2');
-    expect(run(['consult', 'G4', 'b'])).toBe('G4 2/2');
-    expect(() => run(['consult', 'G2', 'c'])).toThrow('consult cap: 2 of 2');
-  });
-  it('never allows more than 5, and falls back to 5', () => {
-    expect(() => run(['set', 'STATE', 'mode 3, consult limit 9'])).toThrow('consult limit must be 1-5');
-    run(['set', 'STATE', 'mode 3']);
-    for (let i = 1; i <= 5; i++) expect(run(['consult', 'G1', 'x'])).toBe(`G1 ${i}/5`);
-    expect(() => run(['consult', 'G1', 'x'])).toThrow('consult cap: 5 of 5');
-  });
-});
-
 describe('state helper keeps the limits and the count', () => {
   it('keeps the limits when STATE is set again without them', () => {
-    run(['set', 'STATE', 'mode 3, consult limit 2, max steps 8']);
+    run(['set', 'STATE', 'mode 3, max steps 8']);
     run(['set', 'STATE', 'step 2 done']);
-    expect(run(['show', 'STATE'])).toBe('STATE: step 2 done, mode 3, consult limit 2, max steps 8');
+    expect(run(['show', 'STATE'])).toBe('STATE: step 2 done, mode 3, max steps 8');
   });
   it('does not take a sentence for the mode', () => {
     run(['set', 'STATE', 'mode 3']);
@@ -59,9 +31,9 @@ describe('state helper keeps the limits and the count', () => {
     expect(run(['show', 'STATE'])).toBe('STATE: plan mode 1 finished, mode 3');
   });
   it('keeps the mode written in the template format', () => {
-    run(['set', 'STATE', 'files a.ts - mode 3, consult limit 4']);
+    run(['set', 'STATE', 'files a.ts - mode 3, max steps 4']);
     run(['set', 'STATE', 'files b.ts, commit abc']);
-    expect(run(['show', 'STATE'])).toBe('STATE: files b.ts, commit abc, mode 3, consult limit 4');
+    expect(run(['show', 'STATE'])).toBe('STATE: files b.ts, commit abc, mode 3, max steps 4');
   });
   it('refuses to remove the STATE line, and joins loose words', () => {
     run(['set', 'STATE', 'mode 3']);
@@ -69,14 +41,10 @@ describe('state helper keeps the limits and the count', () => {
     run(['set', 'NEXT', 'step', '4', 'then', '5']);
     expect(run(['show', 'NEXT'])).toBe('NEXT: step 4 then 5');
   });
-  it('refuses a consult limit outside 1-5', () => {
-    expect(() => run(['set', 'STATE', 'consult limit 12'])).toThrow('consult limit must be 1-5');
-    expect(() => run(['set', 'STATE', 'consult limit 0'])).toThrow('consult limit must be 1-5');
-  });
   it('keeps the consult lines when OPEN is set or removed', () => {
     run(['consult', 'G1', 'ok']);
     run(['set', 'OPEN', 'blocker x']);
-    expect(run(['consult', 'G2', 'again'])).toBe('G2 2/5');
+    expect(run(['consult', 'G2', 'again'])).toBe('G2 2');
     expect(() => run(['rm', 'OPEN', 'G1'])).toThrow('no OPEN line contains');
   });
 });
@@ -100,7 +68,7 @@ describe('state helper done', () => {
     run(['consult', 'G1', 'ok']);
     expect(run(['done'])).toContain('archived to .crew/rounds/state-');
     expect(fs.existsSync('.crew/state.md')).toBe(false);
-    expect(run(['consult', 'G1', 'again'])).toBe('G1 1/5');
+    expect(run(['consult', 'G1', 'again'])).toBe('G1 1');
   });
   it('refuses when there is no state', () => {
     expect(() => run(['done'])).toThrow('no state to archive');
@@ -130,12 +98,12 @@ describe('state helper', () => {
     expect(() => run(['rm', 'OPEN', 'nothing like this'])).toThrow('no OPEN line');
   });
 
-  it('numbers consults itself and refuses the sixth', () => {
-    expect(run(['consult', 'G1', 'go'])).toBe('G1 1/5');
-    expect(run(['consult', 'G2', 'other approach'])).toBe('G2 2/5');
-    for (let i = 0; i < 3; i++) run(['consult', 'G4', 'x']);
-    expect(() => run(['consult', 'G3', 'late'])).toThrow('consult cap');
-    expect(file().match(/G\d \d\/5:/g)).toHaveLength(5);
+  it('numbers consults itself and never refuses one', () => {
+    expect(run(['consult', 'G1', 'go'])).toBe('G1 1');
+    expect(run(['consult', 'G2', 'other approach'])).toBe('G2 2');
+    for (let i = 0; i < 8; i++) run(['consult', 'G4', 'x']);
+    expect(run(['consult', 'G3', 'late'])).toBe('G3 11');
+    expect(file().match(/G\d \d+:/g)).toHaveLength(11);
   });
 
   it('rejects a bad gate, a bad key, empty text and multi-line text', () => {

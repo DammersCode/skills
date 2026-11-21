@@ -1,12 +1,12 @@
 ---
 name: crew
-version: 0.0.59
-description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern. One pilot session (opusplan - Opus plans, Sonnet executes) is the only conversation partner. A Fable advisor can answer one question at each of 4 gates (G1-G4), at most 5 per task, and the user or the pilot decides. Cheap scouts do lookups, sidecars and lanes fix on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. 3 modes (1 GRILL / 2 FOCUSED / 3 AFK), checks in hooks and CI (exit-2 hooks, CI backstop), guarded environment (deny rules, top-level guard hook, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or use a CREW command (CHECK).
+version: 0.0.60
+description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern. One pilot session (opusplan - Opus plans, Sonnet executes) is the only conversation partner. A Fable advisor can answer one question at each of 4 gates (G1-G4), and the user or the pilot decides. Cheap scouts do lookups, sidecars and lanes fix on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. 3 modes (1 GRILL / 2 FOCUSED / 3 AFK), checks in hooks and CI (exit-2 hooks, CI backstop), guarded environment (deny rules, top-level guard hook, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or use a CREW command (CHECK).
 ---
 
 # CREW
 
-CREW is a working pattern for Claude Code, built for Claude models only (not model-agnostic). One session, the pilot, is the user's only conversation partner. At four gates (G1-G4) the pilot can ask an advisor model one question, at most 5 times per task. The advisor answers, and the user or the pilot decides. Cheap scouts do lookups. Sidecars (background subagents that fix side findings) and lanes (separate sessions for long work) make fixes on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. The pilot keeps the plan, the status and the open decisions in `.crew/state.md`, so it recovers after a compaction.
+CREW is a working pattern for Claude Code, built for Claude models only (not model-agnostic). One session, the pilot, is the user's only conversation partner. At four gates (G1-G4) the pilot can ask an advisor model one question. The advisor answers, and the user or the pilot decides. Cheap scouts do lookups. Sidecars (background subagents that fix side findings) and lanes (separate sessions for long work) make fixes on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. The pilot keeps the plan, the status and the open decisions in `.crew/state.md`, so it recovers after a compaction.
 
 GLOSSARY.md defines every term, including the two that are easy to mix up: gate (G1-G4) and check (lint, typecheck, tests, CI).
 
@@ -17,7 +17,7 @@ GLOSSARY.md defines every term, including the two that are easy to mix up: gate 
 - `tools/` - `guard.mjs` (top-level guard hook), `session-check.mjs` (AFK readiness) and `state.mjs` (updates `.crew/state.md` with one short command). Installed by setup.md A8 and A12.
 - `setup.md` - Part A once per machine (tier map, advisor, agent files, bootstrap line, safety, guard hook, routing test), Part B once per repo (pattern in CLAUDE.md, check hooks, git exclude), Part C every session (session check).
 - `templates.md` - briefs for the inspector, reviewers, the prober and fix lanes, the state file skeleton, the SIDE entries, the round, consult and lesson log lines, the DECISIONS line, the prior-art result and the publish command.
-- `board/` - the optional kanban board (off unless setup.md A11 is run): CLI `board.mjs`, `store.mjs`, `server.mjs` (one per repo, first free port from 6787), `index.html`, `fuzzy.mjs` (search), `wave.mjs` and `xmb/` (background, vendored MIT code). Its Vitest tests live in the repo under `tests/`. Installed by setup.md A11.
+- `board/` - the optional kanban board (off unless setup.md A11 is run): CLI `board.mjs`, `store.mjs`, `server.mjs` (one per repo, first free port from 6787), `files.mjs` (read only file preview), `refs.mjs` (file:lines references), `index.html`, `fuzzy.mjs` (search), `wave.mjs` and `xmb/` (background, vendored MIT code). Its Vitest tests live in the repo under `tests/`. Installed by setup.md A11.
 - `README.md` - the overview for humans: example, diagrams, gates, modes, quick start.
 - `GLOSSARY.md` - every term in one sentence.
 
@@ -46,7 +46,7 @@ CREW task: <the task restated in 1-2 lines, or "what should this session do?" if
 Mode (1/2/3):
   1 GRILL   - asks about every decision (plan, all gates, replans)
   2 FOCUSED - asks only for hard calls: plan approval, costly, architectural or irreversible steps, failed advisor calls [default]
-  3 AFK     - away from keyboard: works alone on the confirmed plan; limits optional, e.g. `3, 4 questions, 8 steps`
+  3 AFK     - away from keyboard: works alone on the confirmed plan; limits optional, e.g. `3, 8 steps, 3 rounds`
 Suggested: <N> - <one-line reason> (environment ready for AFK: yes/no) - your reply decides.
 Commands: CHECK (review the last finished step), COMMANDS (show this card), or ask for status.
 ```

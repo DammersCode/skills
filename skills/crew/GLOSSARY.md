@@ -15,7 +15,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Bootstrap line | One line in `~/.claude/CLAUDE.md` that makes a session warn you when a repo has no CREW pattern. | [setup.md A6](setup.md#a6-bootstrap-line) |
 | BRAIN | The name that pattern.md uses for the advisor. | [pattern.md](pattern.md) (roles at the top) |
 | Branch protection | A setting on the git server that blocks direct pushes to a branch such as `main`, as a backstop for the guard hook. | [setup.md A8](setup.md#a8-top-level-guard-hook) |
-| Limits | What you can set for mode 3 with your reply: the most advisor questions in the task (1 to 5 or none, default 5), and optionally the most steps and rounds. | [README: modes](README.md#the-three-modes) |
+| Limits | What you can set for mode 3 with your reply: optionally the most steps and the most rounds. Advisor questions have no limit. | [README: modes](README.md#the-three-modes) |
 | Check | A command that tests the work and passes or fails, such as lint, typecheck, tests or CI. | [setup.md B2](setup.md#b2-check-hooks) |
 | CHECK | The command that you type to make the inspector review the last finished chunk. | [README: quick start](README.md#quick-start) |
 | Chunk | The diff of one finished plan step. | [templates: inspector brief](templates.md#inspector-brief) |
@@ -25,13 +25,13 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | COMMANDS | The command that shows the mode picker and the command list again. | [README: quick start](README.md#quick-start) |
 | Compaction | Claude Code shrinks old messages into a summary when the context fills up, and the pilot then reads the state file again. | [README: why](README.md#why-crew) |
 | Completion criterion | The one verifiable condition that makes a plan step done: a test passes, a file exists, a behavior shows, or a skill's checks pass. | [templates: inspector brief](templates.md#inspector-brief) |
-| Consult | One question from the pilot to the advisor, at most 5 per task. | [README: gates](README.md#the-four-gates) |
+| Consult | One question from the pilot to the advisor. There is no limit; about 5 per task is a recommendation. | [README: gates](README.md#the-four-gates) |
 | CREW | A working pattern for Claude Code: one pilot session, an advisor at four gates, and helper agents on model tiers. | [README](README.md#crew) |
 | DECISIONS | The section of the state file that records your decisions with date and scope. | [templates: DECISIONS line](templates.md#decisions-line) |
 | Deny rule | A Claude Code setting that blocks a tool call, for example a read of `.env`. | [setup.md A7](setup.md#a7-environment-and-safety) |
 | Diff | The line changes of a step or a branch, as git shows them. | [README: life of a task](README.md#the-life-of-one-task) |
 | Done report | The last report of a task: the checks with their quoted output, the commit, the consults used and the recommended review depth. | [templates: done report](templates.md#done-report) |
-| DONE-CHECKLIST | The checks before "done": every sidecar verified, an inspector PASS for every diff, no uncommitted task file, at most the consult limit (1-5), a state file within 40 lines, a consistent SKILLS section, a final review without must-fix, and green CI. | [templates: publish command](templates.md#publish-command-after-done-checklist) |
+| DONE-CHECKLIST | The checks before "done": every sidecar verified, an inspector PASS for every diff, no uncommitted task file, a state file within 40 lines, a consistent SKILLS section, a final review without must-fix, and green CI. | [templates: publish command](templates.md#publish-command-after-done-checklist) |
 | Effort | The agent-file field that sets how hard a model thinks: low, medium, high, xhigh or max. | [setup.md A5](setup.md#a5-agent-files) |
 | Evidence rule | A report quotes the real command output from the current commit, because "tests pass" without the output counts as not verified. | [pattern.md](pattern.md) (REPORTING) |
 | Explore | The Claude Code agent for lookups, which CREW sets to the cheap tier and uses as the scout. | [setup.md A5](setup.md#a5-agent-files) |
