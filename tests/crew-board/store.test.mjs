@@ -16,6 +16,33 @@ afterEach(() => {
 });
 const read = () => JSON.parse(fs.readFileSync('.crew/board.json', 'utf8'));
 
+describe('store issues', () => {
+  it('needs the reason before a card goes to issues, and says so', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    expect(() => apply({ op: 'set', id: 'T1', status: 'issues' })).toThrow('needs its reason first: field <id> issue <text>');
+    expect(read().tasks[0].status).toBe('backlog');
+    apply({ op: 'field', id: 'T1', name: 'issue', text: '   ' });
+    expect(() => apply({ op: 'set', id: 'T1', status: 'issues' })).toThrow('needs its reason first');
+  });
+
+  it('keeps the reason while the card is in issues and drops it afterwards', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    apply({ op: 'field', id: 'T1', name: 'issue', text: 'the test fails on CI' });
+    apply({ op: 'set', id: 'T1', status: 'issues' });
+    expect(read().tasks[0]).toMatchObject({ status: 'issues', issue: 'the test fails on CI' });
+    expect(() => apply({ op: 'field', id: 'T1', name: 'issue', text: '' })).toThrow('keeps its reason');
+    apply({ op: 'field', id: 'T1', name: 'issue', text: 'now it fails on one machine only' });
+    expect(read().tasks[0].issue).toBe('now it fails on one machine only');
+    apply({ op: 'set', id: 'T1', status: 'progress' });
+    expect(read().tasks[0].issue).toBeUndefined();
+  });
+
+  it('limits the reason to 600 characters', () => {
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    expect(() => apply({ op: 'field', id: 'T1', name: 'issue', text: 'x'.repeat(601) })).toThrow('too long: issue');
+  });
+});
+
 describe('store small tasks', () => {
   it('adds small tasks with an optional reference and note, in order', () => {
     apply({ op: 'add', id: 'T1', title: 'x' });
@@ -133,6 +160,7 @@ describe('store', () => {
 
   it('sets status, tag and detail', () => {
     apply({ op: 'add', id: 'T1', title: 'First' });
+    apply({ op: 'field', id: 'T1', name: 'issue', text: 'the build is red' });
     apply({ op: 'set', id: 'T1', status: 'issues' });
     apply({ op: 'tag', id: 'T1', tag: 'sidecar' });
     apply({ op: 'detail', id: 'T1', detail: 'new' });

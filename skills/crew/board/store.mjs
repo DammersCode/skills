@@ -4,7 +4,7 @@ import { parseRef } from './refs.mjs';
 export const STATUSES = ['backlog', 'progress', 'review', 'done', 'issues'];
 const file = '.crew/board.json';
 // what, where, why and effect answer the questions of a reader; the diagram is an SVG or plain text
-const FIELD_LIMITS = { what: 600, where: 600, why: 600, effect: 600, diagram: 8000 };
+const FIELD_LIMITS = { issue: 600, what: 600, where: 600, why: 600, effect: 600, diagram: 8000 };
 const fail = (m) => { throw new Error(m); };
 
 // Windows refuses a rename while the server has the file open for reading
@@ -32,6 +32,8 @@ export function apply({ op, ...a }) {
     set: () => {
       need();
       if (!STATUSES.includes(a.status)) fail('status: ' + STATUSES.join('|'));
+      if (a.status === 'issues' && !String(task.issue ?? '').trim()) fail('a card in issues needs its reason first: field <id> issue <text>');
+      if (a.status !== 'issues') delete task.issue; // the reason belongs to the issue
       task.status = a.status;
     },
     tag: () => { need().tag = a.tag || ''; },
@@ -41,6 +43,7 @@ export function apply({ op, ...a }) {
       if (!Object.hasOwn(FIELD_LIMITS, a.name)) fail('field: ' + Object.keys(FIELD_LIMITS).join('|'));
       const text = a.text || '';
       if (text.length > FIELD_LIMITS[a.name]) fail(`too long: ${a.name} (max ${FIELD_LIMITS[a.name]})`);
+      if (a.name === 'issue' && task.status === 'issues' && !text.trim()) fail('a card in issues keeps its reason: set another status first');
       task[a.name] = text;
     },
     consults: () => {

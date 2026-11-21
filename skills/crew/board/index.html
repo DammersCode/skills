@@ -66,8 +66,6 @@ main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1
 .banner[hidden]{display:none}
 body.offline main{opacity:.5;pointer-events:none}
 .win{position:fixed;color:var(--fg);width:min(520px,92vw);max-height:calc(100dvh - 16px);min-width:260px;resize:both;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 12px 36px #0005}
-.win.drawer{inset:0 0 0 auto;width:min(480px,92vw);height:auto;max-width:none;max-height:none;min-width:0;resize:none;border-radius:0;border-width:0 0 0 1px}
-.win.drawer .win-head{cursor:default}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border)}
 .tab{height:32px;padding:0 12px;background:none;border:0;border-bottom:2px solid transparent;color:var(--mfg);font:inherit;cursor:pointer}
 .tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
@@ -92,6 +90,7 @@ body.offline main{opacity:.5;pointer-events:none}
 .fld{display:grid;gap:4px}
 .win-body .fld h3{margin:0}
 .diagram-img{max-width:100%;height:auto;padding:8px;border:1px solid var(--border);border-radius:var(--r);background:#fafaf9}
+.card .sum.bad{color:var(--bad)}
 .card .sum{margin-top:4px;font-size:12px;line-height:1.4;color:var(--mfg);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-items:center}
@@ -221,6 +220,7 @@ function card(t) {
   if (isRunning(t)) meta.append(el('span', '', 'agent running' + (t.since || t.updated ? ' since ' + new Date(t.since || t.updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '')));
   c.append(el('div', 't', t.title));
   if (t.what) c.append(el('div', 'sum', t.what));
+  if (t.status === 'issues') c.append(el('div', 'sum bad', t.issue || 'No reason written'));
   if (meta.children.length) c.append(meta);
   c.onclick = () => { opener = c; openTask(t.id); };
   return c;
@@ -324,7 +324,7 @@ function helpBody() {
   ]);
   section('Columns', COLS.map(([, label, icon]) => [ic(icon), label]));
   section('Card badges', [
-    [ic('alert-triangle'), 'The task has issues.'],
+    [ic('alert-triangle'), 'The task has issues. The card shows the reason, the details show it in full.'],
     [ic('bot'), 'A sidecar (helper agent) works on it.'],
     [ic('git-branch'), 'A lane (separate long-running session) works on it.'],
     [ic('tag'), 'Any other tag.'],
@@ -334,7 +334,7 @@ function helpBody() {
     [ic('circle-half'), 'The status of the task. The board is read only: only the pilot changes it.'],
     [ic('copy'), 'Copy a question prompt about this task (with its id) to paste into the chat. A small task has its own button.'],
     ['file:lines', 'A reference such as src/a.ts:10-12 is a button. It shows those lines read only, with a few lines around them. Secret files are never shown.'],
-    ['Tabs', 'On a wide screen the task opens in a side panel: Overview, Code and Ask. On a narrow screen it is one page and the lines open under the reference.'],
+    ['Tabs', 'A task opens in a window that you can move and resize, and you can open several. It has the tabs Overview, Code and Ask. On a narrow screen it is one page and the lines open under the reference.'],
   ]);
   section('Keyboard', KEYS);
   return wrap;
@@ -347,24 +347,21 @@ function openWin(key, id) {
   if (w) { raise(w); w.box.focus(); return; }
   const box = el('div', 'win'), head = el('div', 'win-head'), title = el('h2', 'win-title'), body = el('div', 'win-body');
   box.tabIndex = -1; box.setAttribute('role', 'dialog');
-  const drawer = key.startsWith('task:') && !narrow();
-  if (drawer) [...wins.values()].filter((x) => x.key.startsWith('task:')).forEach(closeWin);
-  if (drawer) box.classList.add('drawer');
   const from = opener || document.activeElement;
   w = { key, id, box, title, body, opener: from, openerId: from?.dataset?.id };
   opener = null;
   head.append(title, btn('x', 'Close', () => closeWin(w), '', false));
   box.append(head, body);
-  const n = drawer ? 0 : stack.length % 6;
-  if (!drawer) box.style.left = Math.max(8, innerWidth / 2 - Math.min(260, innerWidth * 0.46) + n * 28) + 'px';
-  if (!drawer) box.style.top = (innerWidth < 600 ? Math.round(innerHeight * 0.45) : 80) + n * 28 + 'px';
+  const n = stack.length % 6;
+  box.style.left = Math.max(8, innerWidth / 2 - Math.min(260, innerWidth * 0.46) + n * 28) + 'px';
+  box.style.top = (innerWidth < 600 ? Math.round(innerHeight * 0.45) : 80) + n * 28 + 'px';
   document.body.append(box);
   wins.set(key, w); stack.push(w);
   box.addEventListener('pointerdown', () => raise(w), true);
   box.addEventListener('focusin', () => raise(w));
-  if (!drawer) new ResizeObserver(() => place(w, box.offsetLeft, box.offsetTop)).observe(box);
+  new ResizeObserver(() => place(w, box.offsetLeft, box.offsetTop)).observe(box);
   head.onpointerdown = (e) => {
-    if (drawer || e.button !== 0 || e.target.closest('button')) return;
+    if (e.button !== 0 || e.target.closest('button')) return;
     const dx = e.clientX - box.offsetLeft, dy = e.clientY - box.offsetTop;
     head.setPointerCapture(e.pointerId);
     head.onpointermove = (m) => place(w, m.clientX - dx, m.clientY - dy);
@@ -377,7 +374,6 @@ function openWin(key, id) {
 // keeps a window fully inside the viewport, also while it is dragged or resized
 function place(w, x, y) {
   const d = w.box;
-  if (d.classList.contains('drawer')) return;
   d.style.left = Math.max(0, Math.min(x, innerWidth - d.offsetWidth)) + 'px';
   d.style.top = Math.max(0, Math.min(y, innerHeight - d.offsetHeight)) + 'px';
   d.style.maxWidth = innerWidth - d.offsetLeft + 'px';
@@ -406,7 +402,7 @@ function detailView(text) {
   return box;
 }
 // what, where, why and effect answer the questions of a reader; an SVG diagram shows as an image, which cannot run scripts
-const FIELD_LABELS = [['what', 'What'], ['where', 'Where'], ['why', 'Why'], ['effect', 'What happens']];
+const FIELD_LABELS = [['issue', 'Issue'], ['what', 'What'], ['where', 'Where'], ['why', 'Why'], ['effect', 'What happens']];
 function diagramView(t) {
   const d = t.diagram.trim();
   if (!d.startsWith('<svg')) return el('pre', 'diagram', d);
