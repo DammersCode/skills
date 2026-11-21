@@ -39,11 +39,22 @@ const server = http.createServer((req, res) => {
   res.writeHead(404).end();
 });
 
+// only a plain http://127.0.0.1:<port> address is trusted; anything else in the file is ignored
+function localAddress(text) {
+  try {
+    const u = new URL(text.trim());
+    const port = Number(u.port);
+    if (u.protocol === 'http:' && u.hostname === '127.0.0.1' && Number.isInteger(port) && port >= 1024 && u.pathname === '/' && !u.username && !u.search && !u.hash) return `http://127.0.0.1:${port}`;
+  } catch { /* not an address */ }
+  return null;
+}
+
 // a board that already runs for this folder is reused, so a second start prints its address and stops
 function alreadyRunning() {
   return new Promise((resolve) => {
     let url;
-    try { url = fs.readFileSync(URL_FILE, 'utf8').trim(); } catch { return resolve(null); }
+    try { url = localAddress(fs.readFileSync(URL_FILE, 'utf8')); } catch { return resolve(null); }
+    if (!url) return resolve(null);
     const req = http.get(url + '/board.json', { timeout: 500 }, (res) => { res.resume(); resolve(res.statusCode === 200 ? url : null); });
     req.on('error', () => resolve(null));
     req.on('timeout', () => { req.destroy(); resolve(null); });

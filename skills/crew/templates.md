@@ -65,7 +65,7 @@ The pilot writes this after the plan locks, after each finished step, and after 
 
 ```
 TASK: <goal> - success: <criteria>
-STATE: <files, branch, commit, tests> - mode <1|2|3>, consult limit <1-5>, max steps <n>, max rounds <n> - top level <target, prepared command>
+STATE: <files, branch, commit, tests> - mode <1|2|3>, consult limit <1-5|none>, max steps <n>, max rounds <n> - top level <target, prepared command>
 SIDE: <sidecar and lane entries>
 SKILLS: <task -> skill>; preferences <...>; dropped <skill - reason>
 PLAN: locked plan in .crew/plan.md, at step <x>/<y> (LOOP step: round <n>/<max>)

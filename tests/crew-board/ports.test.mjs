@@ -58,6 +58,14 @@ describe('one board per project folder', () => {
     expect((await get(urlOf(b))).tasks).toHaveLength(0);
   });
 
+  it.each(['http://example.com:80', 'http://127.0.0.1:41999/secret', 'https://127.0.0.1:41999', 'http://user@127.0.0.1:41999', 'not an address'])('ignores %s in the address file', async (text) => {
+    const c = folder();
+    fs.mkdirSync(path.join(c, '.crew'));
+    fs.writeFileSync(path.join(c, '.crew/board.url'), text + '\n');
+    const r = await run(c);
+    expect(r.out).toMatch(/^board http:\/\/127\.0\.0\.1:\d+$/);
+  });
+
   it('replaces the address of a board that is gone', async () => {
     const c = folder();
     fs.mkdirSync(path.join(c, '.crew'));

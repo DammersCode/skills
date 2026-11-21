@@ -87,6 +87,14 @@ describe('store question limit', () => {
     fs.writeFileSync('.crew/state.md', 'STATE: consult limit 2\n');
     expect(() => apply({ op: 'consults', n: 3 })).toThrow('consults: 0-2');
   });
+  it('has no cap when the limit is none, and publishes none', () => {
+    fs.mkdirSync('.crew');
+    fs.writeFileSync('.crew/state.md', 'STATE: consult limit none\n');
+    apply({ op: 'add', id: 'T1', title: 'x' });
+    for (let i = 0; i < 7; i++) apply({ op: 'ask', id: 'T1' });
+    expect(read().consults).toBe(7);
+    expect(read().limit).toBe('none');
+  });
   it('allows 5 without a state file', () => {
     apply({ op: 'add', id: 'T1', title: 'x' });
     expect(read().limit).toBe(5);

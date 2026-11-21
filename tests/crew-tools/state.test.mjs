@@ -19,6 +19,19 @@ afterEach(() => {
 });
 const file = () => fs.readFileSync('.crew/state.md', 'utf8');
 
+describe('state helper unlimited consults', () => {
+  it('counts without a cap when the limit is none', () => {
+    run(['set', 'STATE', 'mode 3, consult limit none']);
+    for (let i = 1; i <= 7; i++) expect(run(['consult', 'G1', 'x'])).toBe(`G1 ${i}/none`);
+  });
+  it('keeps none when STATE is set again, and still refuses other values', () => {
+    run(['set', 'STATE', 'mode 3, consult limit none']);
+    run(['set', 'STATE', 'step 2 done']);
+    expect(run(['show', 'STATE'])).toContain('consult limit none');
+    expect(() => run(['set', 'STATE', 'consult limit 12'])).toThrow('must be 1-5 or none');
+  });
+});
+
 describe('state helper consult limit', () => {
   it('uses the consult limit from the STATE line', () => {
     run(['set', 'STATE', 'mode 3, consult limit 2, max steps 8']);

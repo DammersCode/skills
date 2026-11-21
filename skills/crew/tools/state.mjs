@@ -9,11 +9,12 @@ const FILE = '.crew/state.md';
 const MAX_LINES = 40;
 const MAX_CONSULTS = 5;
 const limitOf = (lines) => {
-  const hit = lines.map((l) => /^STATE:.*\bconsult limit (\d)\b/.exec(l)).find(Boolean);
+  const hit = lines.map((l) => /^STATE:.*\bconsult limit (\d|none)\b/.exec(l)).find(Boolean);
+  if (hit?.[1] === 'none') return Infinity;
   return hit ? Math.min(Math.max(Number(hit[1]), 1), MAX_CONSULTS) : MAX_CONSULTS;
 };
-const CONSULT_LINE = /^OPEN: G[1-4] \d+\/\d+:/;
-const LIMIT_PARTS = [/(?:^|[-:,;] )mode [123]\b/, /\bconsult limit \d+\b/, /\bmax steps \d+\b/, /\bmax rounds \d+\b/];
+const CONSULT_LINE = /^OPEN: G[1-4] \d+\/(?:\d+|none):/;
+const LIMIT_PARTS = [/(?:^|[-:,;] )mode [123]\b/, /\bconsult limit (?:\d+|none)\b/, /\bmax steps \d+\b/, /\bmax rounds \d+\b/];
 const fail = (m) => { throw new Error(m); };
 
 const read = () => {
@@ -48,8 +49,8 @@ export function run([cmd, a, ...rest]) {
     checkKey(a); checkText(b);
     let text = b;
     if (a === 'STATE') {
-      const set = /\bconsult limit (\d+)/.exec(b);
-      if (set && (Number(set[1]) < 1 || Number(set[1]) > MAX_CONSULTS)) fail(`consult limit must be 1-${MAX_CONSULTS}`);
+      const set = /\bconsult limit (\d+|none)/.exec(b);
+      if (set && set[1] !== 'none' && (Number(set[1]) < 1 || Number(set[1]) > MAX_CONSULTS)) fail(`consult limit must be 1-${MAX_CONSULTS} or none`);
       const old = lines.filter((l) => keyOf(l) === 'STATE').join(' ');
       for (const re of LIMIT_PARTS) { const part = re.exec(old); if (part && !re.test(b)) text += `, ${part[0].replace(/^[-:,;] /, '')}`; }
     }
@@ -72,11 +73,11 @@ export function run([cmd, a, ...rest]) {
   if (cmd === 'consult') {
     checkKey('OPEN'); checkText(b);
     if (!/^G[1-4]$/.test(a || '')) fail('gate must be G1, G2, G3 or G4');
-    const n = lines.filter((l) => /^OPEN: G[1-4] \d\/\d:/.test(l)).length;
-    const limit = limitOf(lines);
+    const n = lines.filter((l) => /^OPEN: G[1-4] \d+\/(?:\d+|none):/.test(l)).length;
+    const limit = limitOf(lines), shown = limit === Infinity ? 'none' : limit;
     if (n >= limit) fail(`consult cap: ${limit} of ${limit} used, no further consult`);
-    write([...lines, `OPEN: ${a} ${n + 1}/${limit}: ${b}`]);
-    return `${a} ${n + 1}/${limit}`;
+    write([...lines, `OPEN: ${a} ${n + 1}/${shown}: ${b}`]);
+    return `${a} ${n + 1}/${shown}`;
   }
   if (cmd === 'done') {
     if (!lines.length) fail('no state to archive');

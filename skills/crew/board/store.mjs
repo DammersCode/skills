@@ -5,7 +5,8 @@ const file = '.crew/board.json';
 // the limit lives in .crew/state.md STATE, "consult limit N"; 5 when absent
 const stateLimit = () => {
   try {
-    const hit = /^STATE:.*\bconsult limit (\d)\b/m.exec(fs.readFileSync('.crew/state.md', 'utf8'));
+    const hit = /^STATE:.*\bconsult limit (\d|none)\b/m.exec(fs.readFileSync('.crew/state.md', 'utf8'));
+    if (hit?.[1] === 'none') return 'none';
     return hit ? Math.min(Math.max(Number(hit[1]), 1), 5) : 5;
   } catch { return 5; }
 };
@@ -50,12 +51,12 @@ export function apply({ op, ...a }) {
       task[a.name] = text;
     },
     consults: () => {
-      if (!Number.isInteger(a.n) || a.n < 0 || a.n > stateLimit()) fail(`consults: 0-${stateLimit()}`);
+      if (!Number.isInteger(a.n) || a.n < 0 || (stateLimit() !== 'none' && a.n > stateLimit())) fail(`consults: 0-${stateLimit()}`);
       board.consults = a.n;
     },
     ask: () => {
       need();
-      if ((board.consults || 0) >= stateLimit()) fail(`advisor cap: ${stateLimit()} questions in total`);
+      if (stateLimit() !== 'none' && (board.consults || 0) >= stateLimit()) fail(`advisor cap: ${stateLimit()} questions in total`);
       task.asks = (task.asks || 0) + 1;
       board.consults = (board.consults || 0) + 1;
     },

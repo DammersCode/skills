@@ -79,7 +79,7 @@ The picker recommends a mode. Your reply decides. To change the mode during a ta
 
 - 1 GRILL: the pilot asks you about every decision, every gate result and every replan. Before the plan locks, it asks 1 or 2 questions about the riskiest assumptions.
 - 2 FOCUSED (default): the pilot asks only about plan approval, G4, irreversible actions and failed consults. It runs and logs the rest.
-- 3 AFK (away from keyboard): the pilot runs only the plan you confirmed. You set limits with your reply, for example `3, 4 questions, 8 steps, 3 rounds`. A question is one advisor consult, and the limit counts for the whole task (default and maximum: 5). Steps and rounds have no limit unless you name one. The pilot stops and asks before an irreversible or security-relevant action, or when a limit is reached. Rich? Say `3, 5 questions`: that is the most there is. The safety rules still apply: no irreversible actions and no push to the top level.
+- 3 AFK (away from keyboard): the pilot runs only the plan you confirmed. You set limits with your reply, for example `3, 4 questions, 8 steps, 3 rounds`. A question is one advisor consult, and the limit counts for the whole task (default 5, at most 5, or `none`). Steps and rounds have no limit unless you name one. The pilot stops and asks before an irreversible or security-relevant action, or when a limit is reached. Rich? Say `3, none`: the pilot never stops for questions. The safety rules still apply: no irreversible actions and no push to the top level.
 
 In every mode except the routine track, the pilot prints the full path of the plan file and starts work only after you confirm the plan.
 
