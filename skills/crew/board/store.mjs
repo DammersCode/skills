@@ -9,6 +9,8 @@ const stateLimit = () => {
     return hit ? Math.min(Math.max(Number(hit[1]), 1), 5) : 5;
   } catch { return 5; }
 };
+// what, where, why and effect answer the questions of a reader; the diagram is an SVG or plain text
+const FIELD_LIMITS = { what: 600, where: 600, why: 600, effect: 600, diagram: 8000 };
 const fail = (m) => { throw new Error(m); };
 
 // Windows refuses a rename while the server has the file open for reading
@@ -40,6 +42,13 @@ export function apply({ op, ...a }) {
     },
     tag: () => { need().tag = a.tag || ''; },
     detail: () => { need().detail = a.detail || ''; },
+    field: () => {
+      need();
+      if (!Object.hasOwn(FIELD_LIMITS, a.name)) fail('field: ' + Object.keys(FIELD_LIMITS).join('|'));
+      const text = a.text || '';
+      if (text.length > FIELD_LIMITS[a.name]) fail(`too long: ${a.name} (max ${FIELD_LIMITS[a.name]})`);
+      task[a.name] = text;
+    },
     consults: () => {
       if (!Number.isInteger(a.n) || a.n < 0 || a.n > stateLimit()) fail(`consults: 0-${stateLimit()}`);
       board.consults = a.n;
@@ -57,7 +66,7 @@ export function apply({ op, ...a }) {
     rm: () => { need(); board.tasks = board.tasks.filter((t) => t !== task); },
     prune: () => { board.tasks = board.tasks.filter((t) => t.status !== 'done'); },
   };
-  (Object.hasOwn(ops, op) ? ops[op] : () => fail('usage: add|set|tag|detail|consults|ask|rm|prune|touch'))();
+  (Object.hasOwn(ops, op) ? ops[op] : () => fail('usage: add|set|tag|detail|field|consults|ask|rm|prune|touch'))();
 
   const now = Date.now();
   const card = a.id && board.tasks.find((t) => t.id === a.id);

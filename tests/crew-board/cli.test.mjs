@@ -55,3 +55,28 @@ describe('board CLI', () => {
     expect(r.stderr).toContain('usage');
   });
 });
+
+describe('board CLI card fields', () => {
+  const runIn = (input, ...args) => spawnSync('node', [cli, ...args], { cwd: dir, encoding: 'utf8', input });
+  const board = () => JSON.parse(fs.readFileSync(path.join(dir, '.crew/board.json'), 'utf8'));
+
+  it('sets a field from an argument', () => {
+    expect(run('add', 'I1', 'Leak').status).toBe(0);
+    expect(run('field', 'I1', 'where', 'session.ts:213').status).toBe(0);
+    expect(board().tasks[0].where).toBe('session.ts:213');
+  });
+
+  it('reads multi-line text from stdin when the text is "-"', () => {
+    run('add', 'I1', 'Leak');
+    const svg = ['<svg viewBox="0 0 10 10">', '  <rect width="5" height="5"/>', '</svg>'].join('\n');
+    expect(runIn(svg + '\n', 'field', 'I1', 'diagram', '-').status).toBe(0);
+    expect(board().tasks[0].diagram).toBe(svg);
+  });
+
+  it('prints the allowed names on a bad field', () => {
+    run('add', 'I1', 'Leak');
+    const r = run('field', 'I1', 'mood', 'x');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('what|where|why|effect|diagram');
+  });
+});

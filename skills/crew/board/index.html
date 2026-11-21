@@ -73,6 +73,10 @@ body.offline main{opacity:.5;pointer-events:none}
 .win-body pre{white-space:pre-wrap;font:inherit;margin:0;overflow-wrap:anywhere}
 .detail{display:grid;gap:12px}
 .win-body pre.diagram{font:12px/1.4 ui-monospace,monospace;white-space:pre;overflow-x:auto;padding:12px;border:1px solid var(--border);border-radius:var(--r);background:var(--muted)}
+.fld{display:grid;gap:4px}
+.win-body .fld h3{margin:0}
+.diagram-img{max-width:100%;height:auto;padding:8px;border:1px solid var(--border);border-radius:var(--r);background:#fafaf9}
+.card .sum{margin-top:4px;font-size:12px;line-height:1.4;color:var(--mfg);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-items:center}
 .win-body h3{margin:16px 0 8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mfg)}
@@ -199,6 +203,7 @@ function card(t) {
   if (t.asks) meta.append(askBadge(t, 14));
   if (isRunning(t)) meta.append(el('span', '', 'agent running' + (t.since || t.updated ? ' since ' + new Date(t.since || t.updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '')));
   c.append(el('div', 't', t.title));
+  if (t.what) c.append(el('div', 'sum', t.what));
   if (meta.children.length) c.append(meta);
   c.onclick = () => { opener = c; openTask(t.id); };
   return c;
@@ -377,6 +382,27 @@ function detailView(text) {
   });
   return box;
 }
+// what, where, why and effect answer the questions of a reader; an SVG diagram shows as an image, which cannot run scripts
+const FIELD_LABELS = [['what', 'What'], ['where', 'Where'], ['why', 'Why'], ['effect', 'What happens']];
+function diagramView(t) {
+  const d = t.diagram.trim();
+  if (!d.startsWith('<svg')) return el('pre', 'diagram', d);
+  const img = el('img', 'diagram-img');
+  img.alt = 'Diagram: ' + t.title;
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d);
+  return img;
+}
+function cardView(t) {
+  const box = el('div', 'detail');
+  const section = (label, node) => { const f = el('div', 'fld'); f.append(el('h3', '', label), node); box.append(f); };
+  FIELD_LABELS.filter(([key]) => t[key]).forEach(([key, label]) => section(label, el('pre', '', t[key])));
+  if (t.diagram) section('Diagram', diagramView(t));
+  if (t.detail || !box.children.length) {
+    const rest = detailView(t.detail);
+    if (box.children.length) section('Details', rest); else box.append(...rest.children);
+  }
+  return box;
+}
 function fillWin(w) {
   if (w.key === 'help') {
     w.title.textContent = 'Help';
@@ -398,7 +424,7 @@ function fillWin(w) {
   if (t.asks) meta.append(askBadge(t, 14));
   meta.firstChild.style.font = '12px ui-monospace,monospace';
   const f = document.activeElement, keep = w.box.contains(f) ? f.getAttribute('aria-label') : null;
-  w.body.replaceChildren(bar, meta, detailView(t.detail));
+  w.body.replaceChildren(bar, meta, cardView(t));
   tipify();
   if (keep) w.body.querySelector(`[aria-label="${CSS.escape(keep)}"]`)?.focus();
 }

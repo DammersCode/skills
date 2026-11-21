@@ -178,3 +178,44 @@ describe('store', () => {
     expect(fs.readFileSync('.crew/board.json', 'utf8')).toBe('{broken');
   });
 });
+
+describe('store card fields', () => {
+  it('stores what, where, why, effect and a diagram on a card', () => {
+    apply({ op: 'add', id: 'I1', title: 'Leak' });
+    apply({ op: 'field', id: 'I1', name: 'what', text: 'Bug: a connection stays open' });
+    apply({ op: 'field', id: 'I1', name: 'where', text: 'packages/core/src/session.ts:213' });
+    apply({ op: 'field', id: 'I1', name: 'why', text: 'keep is decided per hub' });
+    apply({ op: 'field', id: 'I1', name: 'effect', text: 'The socket leaks until the page closes' });
+    apply({ op: 'field', id: 'I1', name: 'diagram', text: '<svg viewBox="0 0 10 10"></svg>' });
+    expect(read().tasks[0]).toMatchObject({
+      what: 'Bug: a connection stays open',
+      where: 'packages/core/src/session.ts:213',
+      why: 'keep is decided per hub',
+      effect: 'The socket leaks until the page closes',
+      diagram: '<svg viewBox="0 0 10 10"></svg>',
+    });
+  });
+
+  it('clears a field with empty text', () => {
+    apply({ op: 'add', id: 'I1', title: 'x' });
+    apply({ op: 'field', id: 'I1', name: 'why', text: 'because' });
+    apply({ op: 'field', id: 'I1', name: 'why', text: '' });
+    expect(read().tasks[0].why).toBe('');
+  });
+
+  it('refuses an unknown field name, an unknown id, and text that is too long', () => {
+    apply({ op: 'add', id: 'I1', title: 'x' });
+    expect(() => apply({ op: 'field', id: 'I1', name: 'mood', text: 'x' })).toThrow('field:');
+    expect(() => apply({ op: 'field', id: 'ghost', name: 'what', text: 'x' })).toThrow('unknown id');
+    expect(() => apply({ op: 'field', id: 'I1', name: 'what', text: 'x'.repeat(601) })).toThrow('too long');
+    expect(() => apply({ op: 'field', id: 'I1', name: 'diagram', text: 'x'.repeat(8001) })).toThrow('too long');
+  });
+
+  it('moves the update time of the card', async () => {
+    apply({ op: 'add', id: 'I1', title: 'x' });
+    const before = read().tasks[0].updated;
+    await new Promise((r) => setTimeout(r, 5));
+    apply({ op: 'field', id: 'I1', name: 'what', text: 'y' });
+    expect(read().tasks[0].updated).toBeGreaterThan(before);
+  });
+});
