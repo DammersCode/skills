@@ -9,6 +9,27 @@ const DENY = [
   /(^|\/)\.env(\.|$)/i, /\.(pem|key|p12|pfx|crt|cer)$/i, /(^|\/)id_(rsa|dsa|ecdsa|ed25519)/i, /credential/i, /secret/i, /\.token$/i,
   /(^|\/)\.(npmrc|netrc|pypirc|git-credentials)$/i, /(^|\/)\.git(\/|$)/i, /(^|\/)\.ssh(\/|$)/i, /(^|\/)\.aws(\/|$)/i, /(^|\/)\.config\/gh(\/|$)/i,
 ];
+const SKIP_DIRS = new Set(['.git', 'node_modules', '.crew']);
+const MAX_SCAN = 20000;
+
+// a reference without a folder (session.test.ts:44) names a file somewhere in the repo: look for it, symlinked folders are not followed
+function findByName(rootReal, name) {
+  const found = [], todo = [''];
+  let seen = 0;
+  while (todo.length && seen < MAX_SCAN && found.length < 6) {
+    const rel = todo.shift();
+    let entries;
+    try { entries = fs.readdirSync(path.join(rootReal, rel), { withFileTypes: true }); } catch { continue; }
+    for (const e of entries) {
+      seen++;
+      const child = rel ? rel + '/' + e.name : e.name;
+      if (e.isDirectory() && !SKIP_DIRS.has(e.name)) todo.push(child);
+      else if (e.isFile() && e.name === name) found.push(child);
+    }
+  }
+  return found;
+}
+
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const denied = (p) => DENY.some((re) => re.test(p.replace(/\\/g, '/')));
 
@@ -22,7 +43,13 @@ export function readLines(root, rel, from = 1, to = from) {
   // the native form is the canonical one: real case, long names instead of 8.3 short names
   const rootReal = fs.realpathSync.native(root);
   let real;
-  try { real = fs.realpathSync.native(path.join(rootReal, norm)); } catch { throw fail(404, 'no such file'); }
+  try { real = fs.realpathSync.native(path.join(rootReal, norm)); } catch {
+    if (norm.includes('/')) throw fail(404, 'no such file');
+    const found = findByName(rootReal, norm);
+    if (found.length === 1) return readLines(root, found[0], from, to);
+    if (found.length > 1) throw fail(409, `several files named ${norm}: ${found.slice(0, 5).join(', ')}`);
+    throw fail(404, 'no such file');
+  }
   const inside = path.relative(rootReal, real);
   if (inside.startsWith('..') || path.isAbsolute(inside)) throw fail(403, 'outside the repo');
   if (denied(inside)) throw fail(403, 'not allowed');

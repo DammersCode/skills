@@ -12,6 +12,10 @@ beforeAll(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'crew-files-'));
   outside = fs.mkdtempSync(path.join(os.tmpdir(), 'crew-outside-'));
   write('src/a.ts', Array.from({ length: 50 }, (_, i) => `line ${i + 1}`).join('\n') + '\n');
+  write('lib/deep/unique-name.ts', 'one\ntwo\nthree\n');
+  write('a/dup.ts', 'a\n');
+  write('b/dup.ts', 'b\n');
+  write('node_modules/pkg/hidden.js', 'x\n');
   write('big.txt', Array.from({ length: 600 }, (_, i) => `row ${i + 1}`).join('\n'));
   write('.env', 'KEY=1\n');
   write('.env.local', 'KEY=1\n');
@@ -61,6 +65,22 @@ describe('file preview', () => {
 
   it.each(['.GIT/config', '.SSH/id', '.Aws/credentials', 'src/a.ts:stream', 'src/a.ts::$DATA', 'src/a.ts.', 'src/a.ts '])('refuses %s', (rel) => {
     expect([400, 403]).toContain(status(() => readLines(root, rel, 1, 1)));
+  });
+
+  it('finds a file given by its name alone, when there is exactly one', () => {
+    const r = readLines(root, 'unique-name.ts', 2, 2);
+    expect(r).toMatchObject({ path: 'lib/deep/unique-name.ts', from: 2, lines: ['one', 'two', 'three'] });
+  });
+
+  it('says which files match when the name is not unique, and skips node_modules', () => {
+    try { readLines(root, 'dup.ts', 1, 1); } catch (e) { expect(e.status).toBe(409); expect(e.message).toContain('a/dup.ts'); expect(e.message).toContain('b/dup.ts'); return; }
+    throw new Error('no error');
+  });
+
+  it('does not look into node_modules, and still refuses a secret file found by its name', () => {
+    expect(status(() => readLines(root, 'hidden.js', 1, 1))).toBe(404);
+    expect(status(() => readLines(root, 'server.pem', 1, 1))).toBe(403);
+    expect(status(() => readLines(root, 'nothing-like-this.ts', 1, 1))).toBe(404);
   });
 
   it('refuses a secret file in upper case', () => {

@@ -73,6 +73,15 @@ body.offline main{opacity:.5;pointer-events:none}
 .sub:first-of-type{border-top:0}
 .sub .t{font-weight:600}
 .sub .note{color:var(--mfg)}
+.line{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.line .grow{flex:1;min-width:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}
+.line .btn{flex:none}
+.cfile{border-top:1px solid var(--border)}
+.cfile:first-child{border-top:0}
+.cfile-head{display:flex;gap:8px;align-items:center;width:100%;padding:8px 0;background:none;border:0;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.cfile-head .mono{font:12px ui-monospace,monospace}
+.cfile-head .arrow{width:12px;color:var(--mfg)}
+.cfile-title{color:var(--mfg);overflow-wrap:anywhere}
 .chip.ref{height:24px;padding:0 8px;font:12px ui-monospace,monospace;cursor:pointer}
 .code{font:12px/1.5 ui-monospace,monospace;overflow:auto;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--muted)}
 .code .row-l{display:flex;white-space:pre}
@@ -122,7 +131,7 @@ body.offline main{opacity:.5;pointer-events:none}
 <script type="module">
 import { fuzzy } from '/fuzzy.mjs';
 import { STALE_MS, boardState, isRunning } from '/state.mjs';
-import { findRefs, parseRef, refLabel } from '/refs.mjs';
+import { findRefs, parseRef, refLabel, splitRefs } from '/refs.mjs';
 import { createWave, gradientCss, loadXmb, presetKey } from '/wave.mjs';
 
 const P = {
@@ -209,6 +218,19 @@ function askBadge(t, size) {
   b.title = `The advisor was asked ${t.asks} time${t.asks === 1 ? '' : 's'} about this task.`;
   return b;
 }
+// a reference in the issue line of a card: opens the card window on the Code tab with only that entry open
+function cardRefChip(ref, t) {
+  const b = el('button', 'chip ref', refLabel(ref)); b.type = 'button';
+  b.onpointerdown = (e) => e.stopPropagation();
+  b.onclick = (e) => {
+    e.stopPropagation();
+    opener = b.closest('.card');
+    openTask(t.id);
+    const w = wins.get('task:' + t.id);
+    if (w && !narrow()) { w.open = new Set([refLabel(ref)]); w.tab = 'code'; w.scrollTo = refLabel(ref); fillWin(w); }
+  };
+  return b;
+}
 function card(t) {
   const c = el('div', 'card' + (t.status === 'issues' ? ' issues' : ''));
   c.tabIndex = 0; c.dataset.id = t.id; c.setAttribute('role', 'button');
@@ -220,7 +242,12 @@ function card(t) {
   if (isRunning(t)) meta.append(el('span', '', 'agent running' + (t.since || t.updated ? ' since ' + new Date(t.since || t.updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '')));
   c.append(el('div', 't', t.title));
   if (t.what) c.append(el('div', 'sum', t.what));
-  if (t.status === 'issues') c.append(el('div', 'sum bad', t.issue || 'No reason written'));
+  if (t.status === 'issues') {
+    const line = el('div', 'sum bad');
+    if (!t.issue) line.textContent = 'No reason written';
+    for (const part of splitRefs(t.issue)) line.append(part.ref ? cardRefChip(part.ref, t) : document.createTextNode(part.text));
+    c.append(line);
+  }
   if (meta.children.length) c.append(meta);
   c.onclick = () => { opener = c; openTask(t.id); };
   return c;
@@ -324,7 +351,7 @@ function helpBody() {
   ]);
   section('Columns', COLS.map(([, label, icon]) => [ic(icon), label]));
   section('Card badges', [
-    [ic('alert-triangle'), 'The task has issues. The card shows the reason, the details show it in full.'],
+    [ic('alert-triangle'), 'The task has issues. The card shows the reason, the details show it in full. A file:lines reference in it is a button that opens the Code tab.'],
     [ic('bot'), 'A sidecar (helper agent) works on it.'],
     [ic('git-branch'), 'A lane (separate long-running session) works on it.'],
     [ic('tag'), 'Any other tag.'],
@@ -334,7 +361,7 @@ function helpBody() {
     [ic('circle-half'), 'The status of the task. The board is read only: only the pilot changes it.'],
     [ic('copy'), 'Copy a question prompt about this task (with its id) to paste into the chat. A small task has its own button.'],
     ['file:lines', 'A reference such as src/a.ts:10-12 is a button. It shows those lines read only, with a few lines around them. Secret files are never shown.'],
-    ['Tabs', 'A task opens in a window that you can move and resize, and you can open several. It has the tabs Overview, Code and Ask. On a narrow screen it is one page and the lines open under the reference.'],
+    ['Tabs', 'A task opens in a window that you can move and resize, and you can open several. It has the tabs Overview, Code and Ask. The Code tab lists every reference of the card; each entry opens and closes. A click on a reference in the Overview goes to the Code tab and opens only that entry. On a narrow screen it is one page and the lines open under the reference.'],
   ]);
   section('Keyboard', KEYS);
   return wrap;
@@ -411,10 +438,10 @@ function diagramView(t) {
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d);
   return img;
 }
-function cardView(t) {
+function cardView(t, w, inline) {
   const box = el('div', 'detail');
   const section = (label, node) => { const f = el('div', 'fld'); f.append(el('h3', '', label), node); box.append(f); };
-  FIELD_LABELS.filter(([key]) => t[key]).forEach(([key, label]) => section(label, el('pre', '', t[key])));
+  FIELD_LABELS.filter(([key]) => t[key]).forEach(([key, label]) => { const host = el('div'); section(label, withRefs(t[key], w, inline && host, 'pre')); box.lastChild.append(host); });
   if (t.diagram) section('Diagram', diagramView(t));
   if (t.detail || !box.children.length) {
     const rest = detailView(t.detail);
@@ -467,24 +494,28 @@ function refChip(ref, w, host) {
   const b = el('button', 'chip ref', refLabel(ref)); b.type = 'button';
   b.onclick = () => {
     if (host) return host.firstChild ? host.replaceChildren() : loadCode(ref, host);
-    w.ref = ref; w.tab = 'code'; fillWin(w);
+    w.open = new Set([refLabel(ref)]); w.tab = 'code'; w.scrollTo = refLabel(ref); fillWin(w);
   };
   return b;
 }
+// a text with its file:lines references as buttons
+function withRefs(text, w, host, tag, cls) {
+  const box = el(tag, cls);
+  for (const part of splitRefs(text)) box.append(part.ref ? refChip(part.ref, w, host) : document.createTextNode(part.text));
+  return box;
+}
 function overviewView(t, w, inline) {
-  const box = cardView(t);
-  const refs = findRefs(t.where);
-  if (refs.length) { const row = el('div', 'row'); refs.forEach((r) => row.append(refChip(r, w, inline && box))); box.append(row); }
+  const box = cardView(t, w, inline);
   if (t.subtasks?.length) {
     const list = el('div', 'fld'); list.append(el('h3', '', 'Small tasks'));
     t.subtasks.forEach((s, i) => {
-      const item = el('div', 'sub'), line = el('div', 'row'), host = el('div');
-      line.append(el('span', 't', s.title));
+      const item = el('div', 'sub'), line = el('div', 'line'), left = el('div', 'grow'), host = el('div');
+      left.append(el('span', 't', s.title));
       const ref = s.ref && parseRef(s.ref);
-      if (ref) line.append(refChip(ref, w, inline && host));
-      line.append(copyBtn('Copy question', subPrompt(t, s, i)));
+      if (ref) left.append(refChip(ref, w, inline && host));
+      line.append(left, copyBtn('Copy question', subPrompt(t, s, i)));
       item.append(line);
-      if (s.note) item.append(el('div', 'note', s.note));
+      if (s.note) item.append(withRefs(s.note, w, inline && host, 'div', 'note'));
       item.append(host);
       list.append(item);
     });
@@ -495,9 +526,38 @@ function overviewView(t, w, inline) {
 function askView(t) {
   const box = el('div', 'detail');
   box.append(el('p', '', 'Copy a question with its context and paste it into the chat. The board never sends anything.'));
-  const row = el('div', 'row'); row.append(copyBtn('Copy question about the card', cardPrompt(t)), el('span', '', 'The whole card'));
+  const row = el('div', 'line'); row.append(el('span', 'grow', 'The whole card'), copyBtn('Copy question about the card', cardPrompt(t)));
   box.append(row);
-  (t.subtasks || []).forEach((s, i) => { const r = el('div', 'row'); r.append(copyBtn('Copy question', subPrompt(t, s, i)), el('span', '', s.title)); box.append(r); });
+  (t.subtasks || []).forEach((s, i) => { const r = el('div', 'line'); r.append(el('span', 'grow', s.title), copyBtn('Copy question', subPrompt(t, s, i))); box.append(r); });
+  return box;
+}
+// the Code tab: every reference of the card as a collapsible entry; the lines load when an entry opens
+function codeList(w, t) {
+  const items = [];
+  const add = (ref, title) => {
+    const key = refLabel(ref), known = items.find((i) => i.key === key);
+    if (known) known.title ||= title; else items.push({ ref, key, title });
+  };
+  [t.issue, t.what, t.where, t.why, t.effect, ...(t.subtasks || []).map((s) => s.note)].forEach((text) => findRefs(text).forEach((r) => add(r, '')));
+  (t.subtasks || []).forEach((s) => { const r = s.ref && parseRef(s.ref); if (r) add(r, s.title); });
+  const box = el('div', 'detail');
+  if (!items.length) { box.append(el('div', 'hint', 'This card has no code references.')); return box; }
+  w.open ||= new Set(); w.nodes ||= new Map();
+  for (const it of items) {
+    const open = w.open.has(it.key);
+    const row = el('div', 'cfile'); row.dataset.key = it.key;
+    const head = el('button', 'cfile-head'); head.type = 'button'; head.setAttribute('aria-expanded', String(open));
+    head.append(el('span', 'arrow', open ? '\u25be' : '\u25b8'), el('span', 'mono', it.key));
+    if (it.title) head.append(el('span', 'cfile-title', it.title));
+    head.onclick = () => { if (open) w.open.delete(it.key); else w.open.add(it.key); fillWin(w); };
+    row.append(head);
+    if (open) {
+      let node = w.nodes.get(it.key);
+      if (!node) { node = el('div'); w.nodes.set(it.key, node); loadCode(it.ref, node); }
+      row.append(node);
+    }
+    box.append(row);
+  }
   return box;
 }
 function tabsView(w, t) {
@@ -510,14 +570,8 @@ function tabsView(w, t) {
     bar.append(b);
   }
   box.append(bar);
-  if (w.tab === 'code') {
-    if (!w.ref) box.append(el('div', 'hint', 'Click a reference in the Overview to see its lines.'));
-    else {
-      const key = refLabel(w.ref);
-      if (w.codeKey !== key) { w.codeKey = key; w.codeNode = el('div'); loadCode(w.ref, w.codeNode); }
-      box.append(w.codeNode);
-    }
-  } else box.append(w.tab === 'ask' ? askView(t) : overviewView(t, w, false));
+  if (w.tab === 'code') box.append(codeList(w, t));
+  else box.append(w.tab === 'ask' ? askView(t) : overviewView(t, w, false));
   return box;
 }
 function fillWin(w) {
@@ -542,6 +596,7 @@ function fillWin(w) {
   const scroll = w.box.scrollTop;
   w.body.replaceChildren(bar, meta, narrow() ? overviewView(t, w, true) : tabsView(w, t), ...(narrow() ? [askView(t)] : []));
   w.box.scrollTop = scroll;
+  if (w.scrollTo) { w.body.querySelector(`[data-key="${CSS.escape(w.scrollTo)}"]`)?.scrollIntoView({ block: 'nearest' }); w.scrollTo = null; }
   tipify();
   if (keep) w.body.querySelector(`[aria-label="${CSS.escape(keep)}"]`)?.focus();
 }
