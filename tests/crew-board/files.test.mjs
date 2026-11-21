@@ -59,6 +59,10 @@ describe('file preview', () => {
     expect(status(() => readLines(root, rel, 1, 1))).toBe(403);
   });
 
+  it.each(['.GIT/config', '.SSH/id', '.Aws/credentials', 'src/a.ts:stream', 'src/a.ts::$DATA', 'src/a.ts.', 'src/a.ts '])('refuses %s', (rel) => {
+    expect([400, 403]).toContain(status(() => readLines(root, rel, 1, 1)));
+  });
+
   it('refuses a secret file in upper case', () => {
     expect(status(() => readLines(root, '.ENV', 1, 1))).toBe(403);
   });
