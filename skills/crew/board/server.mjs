@@ -1,8 +1,13 @@
 import http from 'node:http';
+import net from 'node:net';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const PORT = Number(process.env.CREW_BOARD_PORT) || 6787;
+// one server per project folder: a fixed port, or the first free port from 6787 (CREW_BOARD_PORT_START moves the start)
+const FIXED = Number(process.env.CREW_BOARD_PORT) || 0;
+const START = FIXED || Number(process.env.CREW_BOARD_PORT_START) || 6787;
+const SPAN = FIXED ? 0 : 20;
+const URL_FILE = '.crew/board.url';
 const page = fileURLToPath(new URL('./index.html', import.meta.url));
 const SCRIPTS = ['fuzzy.mjs', 'wave.mjs', 'state.mjs', ...['background-gradients-night', 'background-gradients-day', 'spline-settings', 'particles-settings', 'spline-reverse', 'spline', 'particles'].map((f) => `xmb/${f}.js`)];
 const MODULES = Object.fromEntries(SCRIPTS.map((f) => ['/' + f, fileURLToPath(new URL('./' + f, import.meta.url))]));
@@ -15,7 +20,7 @@ const read = () => {
 };
 
 
-http.createServer((req, res) => {
+const server = http.createServer((req, res) => {
   const host = req.headers.host || '';
   if (!/^(127\.0\.0\.1|localhost):/.test(host)) return res.writeHead(403).end();
   if (req.method !== 'GET') return res.writeHead(405, { allow: 'GET' }).end();
@@ -32,6 +37,45 @@ http.createServer((req, res) => {
     return res.end(read());
   }
   res.writeHead(404).end();
-})
-  .on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? `port ${PORT} busy` : e.message); process.exit(1); })
-  .listen(PORT, '127.0.0.1', () => console.log(`board http://127.0.0.1:${PORT}`));
+});
+
+// a board that already runs for this folder is reused, so a second start prints its address and stops
+function alreadyRunning() {
+  return new Promise((resolve) => {
+    let url;
+    try { url = fs.readFileSync(URL_FILE, 'utf8').trim(); } catch { return resolve(null); }
+    const req = http.get(url + '/board.json', { timeout: 500 }, (res) => { res.resume(); resolve(res.statusCode === 200 ? url : null); });
+    req.on('error', () => resolve(null));
+    req.on('timeout', () => { req.destroy(); resolve(null); });
+  });
+}
+
+// Windows lets two servers bind the same port, so a port counts as busy when something answers on it
+const busy = (port) => new Promise((resolve) => {
+  const s = net.connect({ port, host: '127.0.0.1' });
+  s.setTimeout(300, () => { s.destroy(); resolve(false); });
+  s.once('connect', () => { s.destroy(); resolve(true); });
+  s.once('error', () => resolve(false));
+});
+
+async function listen(port) {
+  if (!FIXED && port < START + SPAN && await busy(port)) return listen(port + 1);
+  server.once('error', (e) => {
+    if (e.code === 'EADDRINUSE' && port < START + SPAN) return listen(port + 1);
+    console.error(e.code === 'EADDRINUSE' ? `ports ${START}-${port} busy` : e.message);
+    process.exit(1);
+  });
+  server.listen(port, '127.0.0.1', () => {
+    const url = `http://127.0.0.1:${port}`;
+    fs.mkdirSync('.crew', { recursive: true });
+    fs.writeFileSync(URL_FILE, url + '\n');
+    const cleanup = () => { try { if (fs.readFileSync(URL_FILE, 'utf8').trim() === url) fs.rmSync(URL_FILE); } catch { /* already gone */ } };
+    process.on('exit', cleanup);
+    for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));
+    console.log(`board ${url}`);
+  });
+}
+
+const running = await alreadyRunning();
+if (running) console.log(`board already running ${running}`);
+else listen(START);
