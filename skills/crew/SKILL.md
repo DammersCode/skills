@@ -1,6 +1,6 @@
 ---
 name: crew
-version: 0.0.66
+version: 0.0.67
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern. One pilot session (opusplan - Opus plans, Sonnet executes) is the only conversation partner. A Fable advisor can answer one question at each of 4 gates (G1-G4), and the user or the pilot decides. Cheap scouts do lookups, sidecars and lanes fix on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. 3 modes (1 GRILL / 2 FOCUSED / 3 AFK), checks in hooks and CI (exit-2 hooks, CI backstop), guarded environment (deny rules, top-level guard hook, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or use a CREW command (CHECK).
 ---
 
@@ -12,7 +12,7 @@ GLOSSARY.md defines every term, including the two that are easy to mix up: gate 
 
 ## Files
 
-- `pattern.md` - the binding core rules. Activation copies them into the project CLAUDE.md, so they are active in every session in the repo. Do not reword them.
+- `pattern.md` - the binding core rules. Activation copies it to `.crew/pattern.md` and adds one pointer line to the project CLAUDE.md, so it is active in every session in the repo. Do not reword them.
 - `pattern-plan.md` - the plan-track rules (gates, planning, sidecars, done checklist). Activation copies it to `.crew/pattern-plan.md`; the pilot reads it only on the plan track.
 - `tools/` - `guard.mjs` (top-level guard hook), `session-check.mjs` (AFK readiness) and `state.mjs` (updates `.crew/state.md` with one short command). Installed by setup.md A8 and A12.
 - `setup.md` - Part A once per machine (tier map, advisor, agent files, bootstrap line, safety, guard hook, routing test), Part B once per repo (pattern in CLAUDE.md, check hooks, git exclude), Part C every session (session check).

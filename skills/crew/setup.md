@@ -265,8 +265,7 @@ Commands, run in the repo root: `set NEXT "step 4"` replaces a section, `add OPE
 
 ### B1. Pattern in the project CLAUDE.md
 
-- Do (Agent): append the full text of `pattern.md` from the installed skill folder to the project `CLAUDE.md`. Do not reword it. Also copy `pattern-plan.md` and `templates.md` from the same folder to `.crew/` in the repo; the plan track reads them. The folder is `~/.claude/skills/crew/` after `npx skills add ... -g`, or `.claude/skills/crew/` in the repo after an install without `-g`. Pointer variant: commit `pattern.md` as `.crew/pattern.md` (next to `.crew/pattern-plan.md`) and add one line to `CLAUDE.md`: "You are running the CREW pattern: read .crew/pattern.md in full at session start - it is binding."
-  Use the full text by default. Use the pointer variant if you want `CLAUDE.md` to stay short.
+- Do (Agent): copy `pattern.md`, `pattern-plan.md` and `templates.md` from the installed skill folder to `.crew/` in the repo, and add exactly one line to the project `CLAUDE.md`, without reword: "You are running the CREW pattern: read .crew/pattern.md in full at session start - it is binding." `CLAUDE.md` always holds this pointer line, never the full text. The folder is `~/.claude/skills/crew/` after `npx skills add ... -g`, or `.claude/skills/crew/` in the repo after an install without `-g`. Do not reword `pattern.md`.
 - Expect: `CLAUDE.md` contains the words "You are running the CREW pattern" (full text or pointer line), and `.crew/pattern-plan.md` and `.crew/templates.md` exist.
 - If not: the bootstrap line (A6) reports "CREW pattern not active in this repo" in the next session.
 
