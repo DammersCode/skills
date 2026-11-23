@@ -1,6 +1,7 @@
 import http from 'node:http';
 import net from 'node:net';
 import { readLines } from './files.mjs';
+import { apply } from './store.mjs';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -24,6 +25,22 @@ const read = () => {
 const server = http.createServer((req, res) => {
   const host = req.headers.host || '';
   if (!/^(127\.0\.0\.1|localhost):/.test(host)) return res.writeHead(403).end();
+  // the only write of the page: delete a finished task, or all finished tasks
+  if (req.method === 'POST' && req.url === '/api') {
+    if (req.headers.origin !== 'http://' + host) return res.writeHead(403).end();
+    if (req.headers['x-crew-board'] !== '1') return res.writeHead(403).end(); // a foreign page cannot send a custom header without a preflight, and nothing answers it
+    let body = '';
+    req.on('data', (d) => { body += d; if (body.length > 4096) req.destroy(); });
+    return req.on('end', () => {
+      try {
+        const op = JSON.parse(body);
+        if (op.op === 'rm') apply({ op: 'rm', id: op.id, onlyDone: true });
+        else if (op.op === 'prune') apply({ op: 'prune' });
+        else throw new Error('the page may only delete finished tasks');
+        res.writeHead(204).end();
+      } catch (e) { res.writeHead(400).end(e.message); }
+    });
+  }
   if (req.method !== 'GET') return res.writeHead(405, { allow: 'GET' }).end();
   if (req.url === '/') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });

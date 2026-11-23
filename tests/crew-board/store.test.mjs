@@ -16,6 +16,20 @@ afterEach(() => {
 });
 const read = () => JSON.parse(fs.readFileSync('.crew/board.json', 'utf8'));
 
+describe('store delete of a finished task', () => {
+  it('deletes only a done card when asked to, and any card otherwise', () => {
+    apply({ op: 'add', id: 'A', title: 'a' });
+    apply({ op: 'add', id: 'B', title: 'b' });
+    apply({ op: 'set', id: 'B', status: 'done' });
+    expect(() => apply({ op: 'rm', id: 'A', onlyDone: true })).toThrow('only a finished task can be deleted');
+    expect(() => apply({ op: 'rm', id: 'ghost', onlyDone: true })).toThrow('only a finished task can be deleted');
+    apply({ op: 'rm', id: 'B', onlyDone: true });
+    expect(read().tasks.map((t) => t.id)).toEqual(['A']);
+    apply({ op: 'rm', id: 'A' });
+    expect(read().tasks).toEqual([]);
+  });
+});
+
 describe('store issues', () => {
   it('needs the reason before a card goes to issues, and says so', () => {
     apply({ op: 'add', id: 'T1', title: 'x' });

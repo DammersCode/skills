@@ -75,7 +75,8 @@ export function apply({ op, ...a }) {
       t.subtasks.splice(n - 1, 1);
       if (!t.subtasks.length) delete t.subtasks;
     },
-    rm: () => { need(); board.tasks = board.tasks.filter((t) => t !== task); },
+    rm: () => {
+      if (a.onlyDone && task?.status !== 'done') fail('only a finished task can be deleted'); need(); board.tasks = board.tasks.filter((t) => t !== task); },
     prune: () => { board.tasks = board.tasks.filter((t) => t.status !== 'done'); },
   };
   (Object.hasOwn(ops, op) ? ops[op] : () => fail('usage: add|set|tag|detail|field|sub|rmsub|consults|ask|rm|prune|touch'))();

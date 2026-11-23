@@ -79,13 +79,54 @@ describe('board server', () => {
     expect((await request('GET', '/board.json', { headers: { host: 'evil.example' } })).status).toBe(403);
   });
 
-  it('has no write route at all', async () => {
-    for (const body of [{ op: 'set', id: 'T1', status: 'progress' }, { op: 'rm', id: 'T1' }, { op: 'prune' }, { op: 'add', id: 'X', title: 'x' }]) {
-      const r = await request('POST', '/api', { headers: { origin }, body: JSON.stringify(body) });
-      expect(r.status).toBe(405);
-    }
-    for (const method of ['PUT', 'PATCH', 'DELETE']) expect((await request(method, '/api', { headers: { origin } })).status).toBe(405);
-    expect(board().tasks[0].status).toBe('backlog');
+  describe('the one write of the page: delete finished tasks', () => {
+    const post = (op, headers = { origin, 'x-crew-board': '1' }) => request('POST', '/api', { headers, body: JSON.stringify(op) });
+    const put = (tasks) => fs.writeFileSync(path.join(dir, '.crew/board.json'), JSON.stringify({ tasks, consults: 0 }));
+    const card = (id, status) => ({ id, title: id, detail: '', status, tag: '' });
+    const ids = () => board().tasks.map((t) => t.id);
+
+    it('deletes a finished task and refuses every other task', async () => {
+      put([card('A', 'done'), card('B', 'progress'), card('C', 'backlog'), card('D', 'review'), card('E', 'issues')]);
+      for (const id of ['B', 'C', 'D', 'E']) {
+        const r = await post({ op: 'rm', id });
+        expect(r.status).toBe(400);
+        expect(r.body).toBe('only a finished task can be deleted');
+      }
+      expect(ids()).toEqual(['A', 'B', 'C', 'D', 'E']);
+      expect((await post({ op: 'rm', id: 'A' })).status).toBe(204);
+      expect(ids()).toEqual(['B', 'C', 'D', 'E']);
+    });
+
+    it('removes all finished tasks and keeps the others', async () => {
+      put([card('A', 'done'), card('B', 'progress'), card('C', 'done')]);
+      expect((await post({ op: 'prune' })).status).toBe(204);
+      expect(ids()).toEqual(['B']);
+    });
+
+    it('refuses every other operation', async () => {
+      put([card('A', 'done'), card('B', 'backlog')]);
+      for (const op of [{ op: 'set', id: 'B', status: 'progress' }, { op: 'add', id: 'X', title: 'x' }, { op: 'detail', id: 'B', detail: 'x' }, { op: 'field', id: 'B', name: 'what', text: 'x' }, { op: 'touch' }, { op: 'consults', n: 3 }, { op: 'ask', id: 'B' }, { op: 'sub', id: 'B', title: 'x' }, { op: 'tag', id: 'B', tag: 'x' }]) {
+        expect((await post(op)).status).toBe(400);
+      }
+      expect((await post('not json')).status).toBe(400);
+      expect((await post(null)).status).toBe(400);
+      expect(board().tasks).toHaveLength(2);
+      expect(board().tasks[1].status).toBe('backlog');
+    });
+
+    it('refuses a foreign origin, a missing origin, a missing header and a foreign host', async () => {
+      put([card('A', 'done')]);
+      expect((await post({ op: 'prune' }, { origin: 'http://evil.example', 'x-crew-board': '1' })).status).toBe(403);
+      expect((await post({ op: 'prune' }, { 'x-crew-board': '1' })).status).toBe(403);
+      expect((await post({ op: 'prune' }, { origin })).status).toBe(403);
+      expect((await post({ op: 'prune' }, { origin, 'x-crew-board': '1', host: 'evil.example' })).status).toBe(403);
+      expect(ids()).toEqual(['A']);
+    });
+
+    it('still refuses PUT, PATCH and DELETE, and a POST to another path', async () => {
+      for (const method of ['PUT', 'PATCH', 'DELETE']) expect((await request(method, '/api', { headers: { origin, 'x-crew-board': '1' } })).status).toBe(405);
+      expect((await request('POST', '/board.json', { headers: { origin, 'x-crew-board': '1' } })).status).toBe(405);
+    });
   });
 
   it('keeps serving the last good data when the file breaks', async () => {
