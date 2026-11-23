@@ -19,7 +19,7 @@ Each agent runs on a model tier: strong (Opus), advisor (Fable), mid (Sonnet) or
 
 ## Quick start
 
-You need Claude Code v2.1.321 or later, Node.js for the guard hook and the session check, the GitHub tool `gh` for PR commands, and on Windows Git for Windows. The advisor needs access to Fable (its row in `/model` is not grayed out). Without it, CREW still runs, and each gate that needs a consult stops and asks you.
+You need Claude Code v2.1.321 or later, Node.js for the session check, the GitHub tool `gh` for PR commands, and on Windows Git for Windows. The advisor needs access to Fable (its row in `/model` is not grayed out). Without it, CREW still runs, and each gate that needs a consult stops and asks you.
 
 1. Install once per machine: run `npx skills add DammersCode/skills -g` and select crew. `-g` installs it in `~/.claude/skills/crew/`. Make sure that `~/.claude/skills/crew/SKILL.md` exists.
 2. Set up the machine once: in any Claude Code session, say "set up CREW". The agent follows [setup.md Part A](setup.md#part-a-once-per-machine) and shows each change as a diff first. Part A changes your user settings for every project: the default model becomes opusplan (Opus plans, Sonnet works), and the built-in Explore agent runs on Haiku.
@@ -37,7 +37,7 @@ During a task, `CHECK` reviews the last finished step, `COMMANDS` lists the comm
 5. You type `CHECK`. The inspector reviews the last finished step and returns PASS.
 6. The inspector passes the full diff. Nothing changed after G1, so G3 needs no consult. The pilot pushes the work branch without asking and waits for green CI.
 7. The done report quotes the real output: `pnpm test: 52 passed, 0 failed`, commit `a1b2c3d`, consults 0.
-8. The pilot prints `gh pr create --base main --fill`. You run it yourself, because no agent publishes to the top level.
+8. The pilot opens the PR when you ask for it, or prints `gh pr create --base main --fill` for you to run.
 
 ## Who does what
 
@@ -79,11 +79,11 @@ The picker recommends a mode. Your reply decides. To change the mode during a ta
 
 - 1 GRILL: the pilot asks you about every decision, every gate result and every replan. Before the plan locks, it asks 1 or 2 questions about the riskiest assumptions.
 - 2 FOCUSED (default): the pilot asks only about plan approval, G4, irreversible actions and failed consults. It runs and logs the rest.
-- 3 AFK (away from keyboard): the pilot runs only the plan you confirmed. You can set limits with your reply, for example `3, 8 steps, 3 rounds`. Steps and rounds have no limit unless you name one, and advisor questions have no limit at all. The pilot stops and asks before an irreversible or security-relevant action, or when a limit is reached. The safety rules still apply: no irreversible actions and no push to the top level.
+- 3 AFK (away from keyboard): the pilot runs only the plan you confirmed. You can set limits with your reply, for example `3, 8 steps, 3 rounds`. Steps and rounds have no limit unless you name one, and advisor questions have no limit at all. The pilot stops and asks before an irreversible or security-relevant action, or when a limit is reached. The safety rules still apply: no irreversible actions.
 
 In every mode except the routine track, the pilot prints the full path of the plan file and starts work only after you confirm the plan.
 
-Mode 3 expects setup.md A7 and A8. Without them, the picker shows "environment ready for AFK: no" and never suggests mode 3. If you pick 3 anyway, the pilot runs the check again. Your explicit go starts mode 3 without Bash sidecars only when the sandbox is missing; missing deny rules or guard hook (A7, A8) block mode 3 even then.
+Mode 3 expects setup.md A7. Without it, the picker shows "environment ready for AFK: no" and never suggests mode 3. If you pick 3 anyway, the pilot runs the check again. Your explicit go starts mode 3 without Bash sidecars only when the sandbox is missing; missing deny rules (A7) block mode 3 even then.
 
 In every mode, the pilot stops and asks you when a consult fails, the plan model is unavailable, a sidecar changed files outside its list, or an earlier session left open work. It stops and reports in 1 line when a usage limit hits (it goes on after the reset) or the [permission classifier](GLOSSARY.md) blocks 3 calls in a row or 20 in total. Full rules: [pattern.md](pattern.md) (MODES) and [pattern-plan.md](pattern-plan.md) (GATES, REPO-TRUTH and CONTEXT BUDGET).
 
@@ -115,7 +115,7 @@ flowchart TD
   I -->|"PASS"| G3{{"G3 done gate<br/>advisor if changed"}}
   G3 -.->|"not met"| E
   G3 --> D["Pilot: done checklist,<br/>green CI, done report"]
-  D --> U2(["You run the<br/>top-level command"])
+  D --> U2(["Publish when<br/>you ask for it"])
 ```
 
 ## The fix loop
@@ -133,10 +133,6 @@ flowchart TD
   D --> N["Pilot: back to the plan,<br/>then G3 and done"]
 ```
 
-## The top-level rule
-
-No agent tags, builds or publishes a release, or pushes, merges or opens a PR (pull request) that lands on `main`, `master` or a branch that you name as top level. The pilot prepares the exact command and you run it, and a guard hook blocks the usual commands of agents, not of your own terminal ([setup.md A8](setup.md#a8-top-level-guard-hook) lists them and its limits).
-
 ## Files
 
 | File | For | Content |
@@ -146,7 +142,7 @@ No agent tags, builds or publishes a release, or pushes, merges or opens a PR (p
 | [`SKILL.md`](SKILL.md) | the agent | Entry point: setup, activation, the mode picker. |
 | [`pattern.md`](pattern.md) | the agent | The binding core rules, loaded in every session. |
 | [`pattern-plan.md`](pattern-plan.md) | the agent | The plan-track rules, read only when planning. |
-| [`tools/`](tools/) | the pilot | `state.mjs` (short commands that update `.crew/state.md`), `guard.mjs` (the git and secret hook) and `session-check.mjs`. |
+| [`tools/`](tools/) | the pilot | `state.mjs` (short commands that update `.crew/state.md`) and `session-check.mjs`. |
 | [`setup.md`](setup.md) | you and the agent | Setup and removal. |
 | [`templates.md`](templates.md) | the agent | Briefs, file layouts, log lines. |
 | [`board/`](board/) | you and the pilot | Kanban board, one per repo (address in `.crew/board.url`, from port 6787 up): the pilot mirrors its tasks, you watch them (the page is read only), search with typo tolerance and open a card for details. The PlayStation 3 XMB wave with particles over a month-colored gradient moves only while work is in progress (code from [PlayStation-3-XMB](https://github.com/linkev/PlayStation-3-XMB), MIT, kept in `board/xmb/`). Setup: A11. |

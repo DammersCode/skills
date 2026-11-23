@@ -65,7 +65,7 @@ The pilot writes this after the plan locks, after each finished step, and after 
 
 ```
 TASK: <goal> - success: <criteria>
-STATE: <files, branch, commit, tests> - mode <1|2|3>, max steps <n>, max rounds <n> - top level <target, prepared command>
+STATE: <files, branch, commit, tests> - mode <1|2|3>, max steps <n>, max rounds <n> - publish <target, command>
 SIDE: <sidecar and lane entries>
 SKILLS: <task -> skill>; preferences <...>; dropped <skill - reason>
 PLAN: locked plan in .crew/plan.md, at step <x>/<y> (LOOP step: round <n>/<max>)
@@ -144,8 +144,8 @@ Done: <task>. Checks: <command: summary line>, commit <sha>. Consults <n>. Revie
 
 ## Publish command (after DONE-CHECKLIST)
 
-The pilot hands this to the user when the work is ready for the top level.
+The pilot hands this to the user when the work is ready to publish and the user has not asked it to run the command.
 
 ```
-Ready for top level: <target>. Run: <exact command>. Checks: <check output lines, commit>.
+Ready to publish: <target>. Run: <exact command>. Checks: <check output lines, commit>.
 ```

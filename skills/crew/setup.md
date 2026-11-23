@@ -12,7 +12,7 @@ Settings changes, hooks and agent files apply to a running session. Only the fir
 
 ## Part A: once per machine
 
-Skip Part A only if the session check (C1) prints `part A complete: yes`. The model setting alone does not count: a user who set opusplan by hand has no deny rules, no guard hook and no agent files. If the check says no, run the steps it names.
+Skip Part A only if the session check (C1) prints `part A complete: yes`. The model setting alone does not count: a user who set opusplan by hand has no deny rules and no agent files. If the check says no, run the steps it names.
 
 Part A changes your user settings for every project: the default model becomes opusplan, and the built-in Explore agent runs on Haiku.
 
@@ -112,7 +112,7 @@ Notes:
 
 ### A7. Environment and safety
 
-Mode 3 (AFK) needs the deny rules (step 1) and the guard hook (A8). In mode 3, sidecars with Bash also need the sandbox (step 3) or a disposable machine (see the notes after step 3). Step 2 hardens every mode.
+Mode 3 (AFK) needs the deny rules (step 1). In mode 3, sidecars with Bash also need the sandbox (step 3) or a disposable machine (see the notes after step 3). Step 2 hardens every mode.
 
 1. Deny rules. Do (Agent): add to `~/.claude/settings.json`:
 
@@ -159,63 +159,10 @@ Mode 3 (AFK) needs the deny rules (step 1) and the guard hook (A8). In mode 3, s
 Notes for mode 3 (no action unless they apply to you):
 
 - Native Windows has no OS sandbox. Do not add the `sandbox` block there, because `failIfUnavailable: true` makes Claude Code exit at startup. Run long mode-3 work in WSL2, a VM (virtual machine) or a cloud session. Without one, mode 3 runs without Bash sidecars, and the session check (C1) prints `(no Bash sidecars)`. The pilot keeps its own Bash, because tests need it.
-- Long mode-3 work (over 1 hour, or risky commands) runs in a [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web.md) (only if its VM has the deny rules and the guard, which are user-level files by default) or in a devcontainer (a development container) whose firewall blocks all traffic that you do not allow. A cloud session runs in an isolated VM with its own clone and limited network access, and keeps secrets as network secrets, never in environment variables. Use `--dangerously-skip-permissions` only inside a container or VM, never on your own machine.
+- Long mode-3 work (over 1 hour, or risky commands) runs in a [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web.md) (only if its VM has the deny rules, which are user-level files by default) or in a devcontainer (a development container) whose firewall blocks all traffic that you do not allow. A cloud session runs in an isolated VM with its own clone and limited network access, and keeps secrets as network secrets, never in environment variables. Use `--dangerously-skip-permissions` only inside a container or VM, never on your own machine.
 - A cloud session from native Windows uploads the repo folder as it is, including `.env`. Push to the remote first, or use the GitHub app clone, so that the upload carries no secrets. Deny rules block reads by the model, not the upload.
 
-Push and PR (pull request) need no ask rules, because the guard hook (A8) is the hard boundary in every mode. An ask rule on a work-branch push stalls mode 3.
-
-### A8. Top-level guard hook
-
-The guard enforces the top-level rule and blocks secret reads in Bash (pattern.md SAFETY). It is the file `tools/guard.mjs`. Any error makes it block the call (fail closed).
-
-- Do (Agent): copy the folder `tools/` from the installed skill folder to `~/.claude/crew-tools/`. Register the hook in `~/.claude/settings.json`. Replace `<home>` with your home folder as an absolute path with forward slashes (for example `C:/Users/ana` or `/home/ana`), because the docs do not promise that `~` expands in a hook command:
-
-  ```json
-  "hooks": { "PreToolUse": [ { "matcher": "Bash|PowerShell|mcp__.*", "hooks": [ { "type": "command", "command": "node \"<home>/.claude/crew-tools/guard.mjs\" || exit 2" } ] } ] }
-  ```
-
-  The `|| exit 2` makes a missing `node` block too, because Claude Code blocks a call only on exit code 2. If you installed the earlier guard (`~/.claude/hooks/crew-git-guard.js`), replace its hook entry with this one and delete the old file.
-- Do (You): test it in a repo. The test only feeds text to the hook and runs no push:
-
-  ```sh
-  echo '{"tool_input":{"command":"git push origin HEAD:main"},"cwd":"."}' | node "$HOME/.claude/crew-tools/guard.mjs"; echo "exit $?"
-  echo '{"tool_input":{"command":"git push origin my-branch"},"cwd":"."}' | node "$HOME/.claude/crew-tools/guard.mjs"; echo "exit $?"
-  echo 'not json' | node "$HOME/.claude/crew-tools/guard.mjs"; echo "exit $?"
-  ```
-
-- Expect: the first prints `CREW guard: BLOCKED: a push to the default branch or a tag is top level ...` and `exit 2`. The second prints `exit 0`. The third prints `CREW guard error, call blocked (fail closed) ...` and `exit 2`.
-- If not: check the file path and that `node --version` works in your shell.
-
-The hook blocks these calls with exit code 2. Each block prints the reason, a "Why" line and an "Instead" line; a block on a top-level action says that a person must do it.
-
-- Tag creation, a push of a name such as `v1.2.3`, and `npm version` without `--no-git-tag-version`.
-- `gh release create/upload/edit`, npm, pnpm or yarn publish, and `release` scripts.
-- Force pushes, `--tags`, `--all`, `--mirror` and `+ref` pushes.
-- A push to a top-level branch: `HEAD:main`, `refs/heads/master`, or a bare push or `push origin HEAD` while main is checked out.
-- A merge or pull while main is checked out, also after `git switch main &&` in the same command.
-- `gh pr create` without a non-default `--base`, and `gh pr merge` when the PR base is top level. No answer from `gh pr view` means blocked.
-- The same git and gh commands behind an environment prefix (`FOO=1 git ...`, `env`, `sudo`), git global options (`git --git-dir=x push`, `-C`, `-c`), a single `&`, a subshell, `$(...)`, backticks, `bash -c`, `sh -c`, `eval`, a full path such as `/usr/bin/git`, and wrappers or keywords in front of the command (`timeout`, `xargs`, `doas`, `watch`, `then`, `do`). Quotes and backslashes inside a word are joined first, so `ma'in` counts as `main`, and `$'ma\x69n'` is decoded too. A command word that holds a variable or wildcard (`$CMD push`) is blocked. Every git or gh word in a segment is checked, not only the first, and a nested `sh -c` never hides the rest of the segment.
-- `gh api` calls that write, except new issues, issue labels and assignees, issue and PR comments (and edits of a comment), reviews, requested reviewers, review replies and reactions, and a graphql query whose mutations are all on the safe list in `guard.mjs` (resolve a review thread, add a comment or review, add a reaction, labels, create an issue). Reads always pass.
-- MCP tools that merge a pull request, create a release or a tag, delete a branch, open a pull request without a non-default `base`, or write files to the default branch (or without a `branch`).
-- A ref, base or branch that holds a variable or wildcard (`$B`, `ma*`, `{main,work}`), because the hook cannot know its value. Any git command that is not on the allowed list in `guard.mjs` (this covers aliases, plumbing such as `send-pack`, and unknown names), `-c alias.x=...`, `--config-env` with an alias, and git environment overrides such as `GIT_CONFIG_COUNT=1` or `GIT_DIR=...` anywhere in the command (also `export`, `$env:` and `Set-Item env:`), and so are `GIT_PAGER`, `PAGER`, `EDITOR`, `VISUAL` and the git editor, askpass and external-diff variables. `PAGER=cat` passes. `gh api` passes when it reads, or writes only what the `gh api` bullet above allows; unknown options are blocked.
-- A shell that reads its commands from input (`bash <<< "..."`, `| bash`, a bare `bash`, `sh -s`, `bash < file`, `/dev/stdin`, `/dev/fd/*`; ksh, fish, csh and tcsh count like bash), `eval` of text computed at run time, and a process substitution given to a shell. A backslash before the line end is joined first, so a command cannot be split across lines.
-- `git config` writes, and `--config-env`, and `-c` for any setting that is not on the safe list in `guard.mjs` (`user.name`, `user.email`, `color.*`, `advice.*`, and a few display settings of `core`, `diff`, `log` and `status`). A bare `git push` is checked against `remote.*.push`, `push.default` and the upstream branch.
-- Git options and commands that run a program: `--upload-pack`, `--receive-pack`, `--exec`, `--extcmd`, `rebase -x`, `submodule foreach`, `bisect run`, `grep -O`, `-u` for clone, fetch, pull and ls-remote, and `clone --template`. Git accepts an unambiguous abbreviation of a long option (`--upload-p`), so every prefix of these options is blocked too. `difftool` and `mergetool` are not on the allowed list.
-- A variable or wildcard in front of `push`, `merge`, `tag` or `publish` (`sudo $G push`), and a `$'...'` word with an escape that is not decoded exactly.
-- Reading a secret file in Bash: `.env` files, `*.pem`, `*.key`, `*.token`, `secrets/`, `credentials` files, `.git-credentials`, `.netrc`, `~/.ssh`, `~/.aws` and `~/.config/gh`, with readers such as `cat`, `less`, `grep`, `cp`, `curl`, `source` or a `<` redirect, also through quotes inside the name and a wildcard that can match such a file (`.e*`, `*.pem`). A plain `*` passes.
-- A branch that cannot be read (`git rev-parse` fails) when a push, merge or pull needs it.
-
-Everything else passes: commits, work-branch pushes, and merges and PRs between non-default branches.
-
-The hook does not see these:
-
-- A script that runs git inside (the hook cannot read the script), and a command stored in a variable. The code given to `python -c`, `node -e` and the like (python, node, ruby, perl, psql and php) is not read either.
-- A release build under a script name that `RELEASE` does not match, for example `npm run build:release`. pattern.md SAFETY forbids release builds, so add such script names to `RELEASE`.
-- A secret read through a tool that is not in the reader list, or a path that the secret patterns do not name. `.npmrc` and `.pypirc` are not on the secret list either. Treat the secret check as a filter. The sandbox and the deny rules of A7 are the real enforcement, and the hook is not a sandbox.
-
-The hook checks each command segment (split at `&&`, `||`, `;`, `|`, `&` and newline) from its start. The text of a heredoc and a quoted line are data, not commands, so a git push inside them is not checked as one (secret names in them still are). A `cd` to a literal folder moves the folder the branch is read from; a `cd` it cannot resolve blocks a later push, merge or pull.
-
-Branch protection on main stays the backstop. If the user names another top-level branch in STATE (a section of `.crew/state.md`), add it to `TOP` in `~/.claude/crew-tools/guard.mjs`. `TOP` applies to every repo on the machine, and a skill update overwrites the file, so repeat the edit.
+Push and PR (pull request) need no ask rules. An ask rule on a push stalls mode 3.
 
 ### A9. Routing test
 
@@ -227,9 +174,9 @@ Run this test again after every Claude Code update or model change. Also run `/d
 
 ### A10. Session check once
 
-- Do (Agent): run `node "$HOME/.claude/crew-tools/session-check.mjs"` once in any git repo (A8 installed it). Outside a repo it reads only the user settings.
+- Do (Agent): run `node "$HOME/.claude/crew-tools/session-check.mjs"` once in any git repo (A12 installed it). Outside a repo it reads only the user settings.
 - Expect: `environment ready for AFK: yes` if you want mode 3.
-- If not: the line names what is missing. Repeat A7 or A8.
+- If not: the line names what is missing. Repeat A7.
 
 ### A11. Board (optional)
 
@@ -255,7 +202,7 @@ Small tasks and code references (the board stays read only):
 
 ### A12. State helper
 
-- Do (Agent): copy the folder `tools/` from the installed skill folder to `~/.claude/crew-tools/` (A8 did this already; do it again after a skill update, and then also redo A11 and compare the pattern text from B1 with `pattern.md` and `pattern-plan.md`). Then run `node "$HOME/.claude/crew-tools/state.mjs" lines` in any repo.
+- Do (Agent): copy the folder `tools/` from the installed skill folder to `~/.claude/crew-tools/` (do it again after a skill update, and then also redo A11 and compare the pattern text from B1 with `pattern.md` and `pattern-plan.md`). Then run `node "$HOME/.claude/crew-tools/state.mjs" lines` in any repo.
 - Expect: it prints `0/40`, or the line count of the current `.crew/state.md`.
 - If not: Node 18 or later is required. Check `node --version`.
 
@@ -320,7 +267,7 @@ The whole `.crew/` folder is local work state, not project history, so it is nev
 
 ### B4. Commit
 
-- Do (Agent or you): commit `CLAUDE.md` and `.claude/settings.json` on a work branch. The files in `.crew/` are not committed: the plan track needs `.crew/pattern-plan.md` and `.crew/templates.md` (B1) in every clone, and so does the pointer variant with `.crew/pattern.md`. You merge it into the default branch, because that is top level.
+- Do (Agent or you): commit `CLAUDE.md` and `.claude/settings.json` on a work branch. The files in `.crew/` are not committed: the plan track needs `.crew/pattern-plan.md` and `.crew/templates.md` (B1) in every clone, and so does the pointer variant with `.crew/pattern.md`. Merge it into the default branch.
 - Expect: `git status` lists no file under `.crew/`.
 - If not: run B3 again.
 
@@ -328,12 +275,12 @@ The whole `.crew/` folder is local work state, not project history, so it is nev
 
 ### C1. Session check
 
-The pilot runs this at every session start. Its result fills the picker line "environment ready for AFK: yes/no". It is read-only, and it runs only the installed file `~/.claude/crew-tools/guard.mjs`: never a path named by a repo's settings, and only user-level settings can register the guard. It reads the deny rules, the ask rules, the guard hook and the sandbox from the user and project settings. It does not read managed settings.
+The pilot runs this at every session start. Its result fills the picker line "environment ready for AFK: yes/no". It is read-only. It reads the deny rules, the ask rules and the sandbox from the user and project settings. It does not read managed settings.
 
-- Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-tools/session-check.mjs"` (A8 installed it). The command works in Git Bash and in PowerShell.
+- Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-tools/session-check.mjs"` (A12 installed it). The command works in Git Bash and in PowerShell.
 - Do (Agent, at every session start, after the check): start the board in the background from the repo root with `node "$HOME/.claude/crew-board/server.mjs"`. It prints `board http://127.0.0.1:<port>` (the first free port from 6787) or, when this repo's board already runs, `board already running <address>`. The address is also in `.crew/board.url`. If it prints `ports ... busy`, say that in 1 line and ask the user. Skip this line unless the project `CLAUDE.md` has the line `CREW board is on`.
-- Expect: three lines, for example `deny 12, ask 0, secrets rule true, git guard true, sandbox true`, `environment ready for AFK: yes` and `part A complete: yes (agent files 7/7)`.
-- If not: `secrets rule false` means no `Read(**/.env...)` deny rule exists (A7 step 1). `git guard false` means A8 is missing, or the guard did not block the sample push (the script runs it once with a sample push and a harmless command). `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars.
+- Expect: three lines, for example `deny 12, ask 0, secrets rule true, sandbox true`, `environment ready for AFK: yes` and `part A complete: yes (agent files 7/7)`.
+- If not: `secrets rule false` means no `Read(**/.env...)` deny rule exists (A7 step 1).  `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars.
 - Repos with browser tests: run the smallest browser test file once. A missing-browser error turns the line into "no (browser missing)". A browser download (for example `npx playwright install chromium`) runs only after the user's yes.
 
 ### C2. Clean up after done

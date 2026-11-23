@@ -14,7 +14,6 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | State helper | A small command line program that updates one section or line of `.crew/state.md`, so the pilot does not rewrite the whole file. | [setup.md A12](setup.md#a12-state-helper) |
 | Bootstrap line | One line in `~/.claude/CLAUDE.md` that makes a session warn you when a repo has no CREW pattern. | [setup.md A6](setup.md#a6-bootstrap-line) |
 | BRAIN | The name that pattern.md uses for the advisor. | [pattern.md](pattern.md) (roles at the top) |
-| Branch protection | A setting on the git server that blocks direct pushes to a branch such as `main`, as a backstop for the guard hook. | [setup.md A8](setup.md#a8-top-level-guard-hook) |
 | Limits | What you can set for mode 3 with your reply: optionally the most steps and the most rounds. Advisor questions have no limit. | [README: modes](README.md#the-three-modes) |
 | Check | A command that tests the work and passes or fails, such as lint, typecheck, tests or CI. | [setup.md B2](setup.md#b2-check-hooks) |
 | CHECK | The command that you type to make the inspector review the last finished chunk. | [README: quick start](README.md#quick-start) |
@@ -44,7 +43,6 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Gate | One of the four fixed points G1 to G4 where the pilot can consult the advisor. | [README: gates](README.md#the-four-gates) |
 | Gate fallback | A gate whose consult failed, so that you decide how to go on. | [pattern.md](pattern.md) (MODES) |
 | GRILL | Mode 1, in which the pilot asks you about every decision. | [README: modes](README.md#the-three-modes) |
-| Guard hook | The hook `guard.mjs` that blocks top-level commands and secret reads for every agent, and blocks the call on any error. | [setup.md A8](setup.md#a8-top-level-guard-hook) |
 | Hook | A command that Claude Code runs on an event, which blocks the agent and returns the error text when it exits with code 2. | [setup.md B2](setup.md#b2-check-hooks) |
 | Inspector | A read-only helper on the strong tier that reviews a diff, returns PASS or ISSUES, and never changes files, runs tests or merges. | [README: who does what](README.md#who-does-what) |
 | ISSUES | The inspector's answer when it found problems, each with file:line. | [README: life of a task](README.md#the-life-of-one-task) |
@@ -73,7 +71,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Plan track | The path for every change that is not routine: a plan, gates and reviews. | [README: life of a task](README.md#the-life-of-one-task) |
 | Planner | The pilot in plan mode on the strong tier, not a separate agent. | [setup.md A4](setup.md#a4-tier-map-and-user-settings) |
 | POSIX | The Unix shell standard that Git Bash, macOS and Linux shells follow. | [setup.md B2](setup.md#b2-check-hooks) |
-| PR | Pull request. | [README: top-level rule](README.md#the-top-level-rule) |
+| PR | Pull request. | [README](README.md) |
 | Prior-art scout | The only scout with web search, which returns at most 15 lines on how other projects solved a problem. | [templates: prior-art result](templates.md#prior-art-result-in-crewplanmd-next-to-the-step-max-15-lines) |
 | Prober | A helper on the strong tier that runs throwaway tests in `.crew/scratch/` or a throwaway worktree, changes no repo file, and writes its report to `.crew/rounds/`. | [README: who does what](README.md#who-does-what) |
 | Replan | A change to a locked plan, after which G1 applies again if steps or files change. | [README: modes](README.md#the-three-modes) |
@@ -93,13 +91,12 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | SKILLS | The section of the state file with the active skills, your standing preferences and the dropped skills. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | Smoke test | A short test that only shows that the main function still runs. | [setup.md B2](setup.md#b2-check-hooks) |
 | SPEC | The file, issue or note that says what the work must do. The plan names it, and each criterion quotes it. | [templates: plan](templates.md#plan-crewplanmd) |
-| STATE | The section of the state file with what is done, the mode, the limits and the top-level target. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
+| STATE | The section of the state file with what is done, the mode, the limits and the publish target. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | State file | The file `.crew/state.md` (at most 40 lines, plain text, out of git) where the pilot keeps the plan position, the status and the open decisions. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | Subagent | A helper agent that the pilot starts inside its session, with its own model and tools. | [setup.md A5](setup.md#a5-agent-files) |
 | TASK | The section of the state file with the goal and the success criteria. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | /tasks | The Claude Code command that lists the background work of the session, including subagents. | [setup.md A9](setup.md#a9-routing-test) |
 | Tier | A model class (strong, advisor, mid or cheap), which the tier map assigns to one model. | [setup.md A4](setup.md#a4-tier-map-and-user-settings) |
-| TOP LEVEL | Tags, releases, and every push, merge or PR that lands on `main`, `master` or a branch that you name as top level. | [README: top-level rule](README.md#the-top-level-rule) |
 | /usage | The Claude Code command that shows the session cost, the plan usage limits and activity stats. | [setup.md A9](setup.md#a9-routing-test) |
 | VERIFY | The section of the state file that says how to make sure that the task is done. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | VM | Virtual machine. | [setup.md A7](setup.md#a7-environment-and-safety) |
