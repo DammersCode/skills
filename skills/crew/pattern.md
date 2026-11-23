@@ -40,6 +40,12 @@ LESSONS (self-improvement loop):
 - Read .crew/lessons.md exactly once at session start (after the command card); step zero uses that copy (no double read); after compaction it joins the reconciliation. Lessons are binding pilot rules. The file stays local, so no .crew/state.md section.
 - Budget: max 20 active lines; beyond that, propose a consolidation (user decides). A lesson that failed to prevent a recurrence is "failed": note it in OPEN, replace it with a sharper rule (mandatory on the second identical correction).
 
+BOARD (only when `.crew/board.on` exists; setup.md A11):
+- At session start run `node "$HOME/.claude/crew-board/server.mjs"` in the background. After each state.md update mirror the tasks with `node "$HOME/.claude/crew-board/board.mjs"` (add, set, tag; CLI in setup.md A11). A new task or follow-up gets its card in `backlog` when you name it, not later.
+- Log each advisor consult with `ask <id>`. When the plan track starts (before G1) run `consults 0` and add the card PLAN. While background agents run, call `touch` at least every 8 minutes and tag their card `agent`; remove the tag when the agent is done.
+- Before a card goes to `issues`, write the reason with `field <id> issue <text>`. Fill the card fields what, where, why and effect with `field <id> <name> <text>`; add a diagram when it helps.
+- When a plan is finished or replaced, move its cards to `done` or remove them. Nothing about the board goes into `CLAUDE.md`.
+
 REPORTING:
 - A standing style preference in SKILLS (language, detail, an update after each finished agent) overrides these defaults. Default: no proactive status updates; report only when asked.
 - Any report: max 5 lines unless SKILLS sets a style, sourced from .crew/state.md and the repo (files, commits, tests), never conversation memory. Cite actual verification output - command + summary lines (e.g., "52 passed, 0 failed"), not just "tests passing" (no citation = unverified), from the current commit (stale or re-run citations do not count); a fix's added test is cited failing before and passing after. Each status request adds one spend line: advisor consults this task (count), from the OPEN consult log.
