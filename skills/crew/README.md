@@ -142,7 +142,7 @@ flowchart TD
 | [`SKILL.md`](SKILL.md) | the agent | Entry point: setup, activation, the mode picker. |
 | [`pattern.md`](pattern.md) | the agent | The binding core rules, loaded in every session. |
 | [`pattern-plan.md`](pattern-plan.md) | the agent | The plan-track rules, read only when planning. |
-| [`tools/`](tools/) | the pilot | `state.mjs` (short commands that update `.crew/state.md`) and `session-check.mjs`. |
+| [`tools/`](tools/) | the pilot | `state.mjs` (short commands that update `.crew/state.md` and `.crew/track.md`), `session-check.mjs`, and `improve-select.mjs` with `improve/` (the trigger table and one rubric per scoring group). |
 | [`setup.md`](setup.md) | you and the agent | Setup and removal. |
 | [`templates.md`](templates.md) | the agent | Briefs, file layouts, log lines. |
 | [`board/`](board/) | you and the pilot | Kanban board, one per repo (address in `.crew/board.url`, from port 6787 up): the pilot mirrors its tasks, you watch them (the page only monitors, and deletes finished tasks), search with typo tolerance and open a card for details. The PlayStation 3 XMB wave with particles over a month-colored gradient moves only while work is in progress (code from [PlayStation-3-XMB](https://github.com/linkev/PlayStation-3-XMB), MIT, kept in `board/xmb/`). Setup: A11. |

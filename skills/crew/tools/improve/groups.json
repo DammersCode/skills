@@ -1,0 +1,24 @@
+{
+  "bigDiff": 400,
+  "fullAt": 3,
+  "ignore": ["(^|/)(package-lock\\.json|pnpm-lock\\.yaml|yarn\\.lock)$", "(^|/)(dist|build|node_modules|\\.crew|\\.next)/", "__snapshots__/", "\\.min\\.", "\\.map$"],
+  "test": "\\.(test|spec)\\.|(^|/)(tests?|__tests__)/",
+  "code": "\\.(m?[jt]sx?|py|go|rs|java|kt|rb|php|cs)$",
+  "groups": [
+    { "id": "performance", "title": "Performance", "paths": ["virtuali[sz]|perf|bench|window(ing)?|geometry|scroll"], "added": ["performance\\.now\\(|requestAnimationFrame|ResizeObserver|IntersectionObserver|useDeferredValue|startTransition|new (Map|Set)\\(|\\.sort\\("], "tracks": [] },
+    { "id": "prior-art", "title": "Prior art", "minCode": 300, "tracks": ["feature"] },
+    { "id": "type-safety", "title": "Type safety", "paths": ["\\.d\\.ts$|(^|/)types?\\.ts$"], "added": ["export (type|interface|declare)|:\\s*any\\b|\\bas unknown as\\b|@ts-(ignore|expect-error|nocheck)"] },
+    { "id": "api-docs", "title": "API, docs, demos", "paths": ["(^|/)(docs?|content)/.*\\.mdx?$|(^|/)examples?/"], "added": ["export (default )?(async )?(function|const|class)\\s+[A-Za-z]"], "tracks": ["feature"] },
+    { "id": "code-quality", "title": "Code quality", "minCode": 200 },
+    { "id": "accessibility", "title": "Accessibility", "paths": ["a11y|keyboard|focus|aria"], "added": ["aria-[a-z]+|role=|tabIndex|onKeyDown|\\.focus\\(|prefers-reduced-motion|forced-colors"], "unverified": ["screen ?reader|nvda|voiceover|jaws|aria|axe"] },
+    { "id": "platform-matrix", "title": "Browser and platform matrix", "added": ["navigator\\.|userAgent|ctrlKey|metaKey|\\bdir=|\\brtl\\b|pointerType|touchstart|safari|firefox"], "unverified": ["firefox|webkit|safari|mac|touch|rtl|windows|linux|mobile"] },
+    { "id": "robustness", "title": "Robustness and edge cases", "added": ["JSON\\.parse|new RegExp\\(|new Worker\\(|while \\(|setInterval\\("], "tracks": ["edge-case"] },
+    { "id": "compat", "title": "Backward compatibility", "paths": ["(^|/)(CHANGELOG|MIGRATION)[^/]*$"], "added": ["\\bBreaking\\b|@deprecated|BREAKING CHANGE"] },
+    { "id": "bundle-install", "title": "Bundle size and install", "paths": ["(^|/)(package\\.json|registry\\.json|components\\.json|tsup\\.config|vite\\.config)"] },
+    { "id": "security", "title": "Security", "paths": ["(^|/)(server|api|routes?|queries|query|auth|db|sql)(/|[-.])"], "added": ["\\bfetch\\(|\\breq\\.|\\brequest\\.|innerHTML|dangerouslySetInnerHTML|\\beval\\(|child_process|\\bexec\\(|\\bSELECT\\b|\\bINSERT\\b|process\\.env"] },
+    { "id": "test-reliability", "title": "Test reliability", "tests": true, "added": ["setTimeout\\(|waitForTimeout|\\bsleep\\(|performance\\.now\\(|toBeLessThan\\(|\\.skip\\(|retry:|retries"], "tracks": ["flake"] },
+    { "id": "i18n", "title": "i18n and texts", "paths": ["label|locale|i18n|messages|translations?"], "added": ["\\blabels?\\.[a-zA-Z]|\\bi18n\\b|\\blocale\\b|Intl\\.|aria-label="] },
+    { "id": "docs-drift", "title": "Docs drift", "paths": ["(^|/)(docs?|content)/.*\\.mdx?$"], "added": ["export (type|interface)\\s|\\bdefault[A-Z]\\w*\\s*[?:=]|\\?:\\s"] },
+    { "id": "observability", "title": "Warnings and error messages", "added": ["console\\.(warn|error)\\(|throw new \\w*Error\\(|\\bwarnOnce\\(|\\blogger\\.(warn|error)\\("] }
+  ]
+}

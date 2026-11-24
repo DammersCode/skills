@@ -44,3 +44,12 @@ Final run for 0.0.54 (same method, strict grader, rules as of the read-only boar
 | 6 security scenarios, max 15 | 14, 15, 15 | 14.7 |
 
 Up from 41.0 and 14.0 in the run for 0.0.43. S16 (limits) now passes in two of three runs. The facts that still fail are single details: "same turn" for a lesson (S14), whole-task scope of the limit (S16), the log line in OPEN (S13), `/tasks` for S8, and "only a prompt rule" for the reviewer (security S4). The grader marked four close calls as passed; read strictly, security drops to 14.0 to 14.7 and the ranking of the runs can shift by one point.
+
+Run for 0.0.71 (IMPROVE rule, 8 scenarios in `scenarios-improve.md`, 14 facts in `expected-improve.md`; 2 Haiku runs per variant, blind strict grader):
+
+| Variant | Words | Runs |
+| --- | --- | --- |
+| Long (adopted) | 152 | 13, 13 |
+| Short | 127 | 12, 11 |
+
+The short variant lost "fix lane with a test that fails before the fix" and the `ignore` key of `.crew/improve.json`, so the long text stays. A functional run on a scratch repo (a small change to a server file, a new warning, a new label) selected 7 of 15 groups, logged two track lines, and wrote one scoring brief and one report; no source file changed.

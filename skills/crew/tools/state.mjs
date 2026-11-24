@@ -3,10 +3,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TRACK_KINDS } from './improve-select.mjs';
 
 export const KEYS = ['TASK', 'STATE', 'SIDE', 'SKILLS', 'PLAN', 'OPEN', 'DECISIONS', 'NEXT', 'ASK', 'VERIFY'];
 const FILE = '.crew/state.md';
 const MAX_LINES = 40;
+const TRACK_FILE = '.crew/track.md';
+const TRACK_MAX = 60;
 const CONSULT_LINE = /^OPEN: G[1-4] \d+(?:\/(?:\d+|none))?:/;
 const LIMIT_PARTS = [/(?:^|[-:,;] )mode [123]\b/, /\bmax steps \d+\b/, /\bmax rounds \d+\b/];
 const fail = (m) => { throw new Error(m); };
@@ -34,7 +37,28 @@ function checkText(text) {
   if (/[\r\n]/.test(text)) fail('one line per entry: put detail in a file in .crew/ and name it here');
 }
 
+function track(sub, rest) {
+  let lines = [];
+  try { lines = fs.readFileSync(TRACK_FILE, 'utf8').split('\n').filter((l) => l.trim()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  if (sub === 'show') return lines.join('\n');
+  const [kind, ...words] = rest;
+  const text = words.join(' ');
+  if (sub === 'add') {
+    if (!TRACK_KINDS.includes(kind)) fail('track kind must be one of ' + TRACK_KINDS.join(' '));
+    checkText(text);
+    if (lines.length >= TRACK_MAX) fail(`track.md has ${TRACK_MAX} lines: settle or remove old entries`);
+    lines.push(`${kind}: ${text}`);
+  } else if (sub === 'rm') {
+    checkText(kind);
+    lines = lines.filter((l) => !l.includes([kind, ...words].join(' ')));
+  } else fail('track: use add <kind> <text>, rm <text> or show');
+  fs.mkdirSync('.crew', { recursive: true });
+  fs.writeFileSync(TRACK_FILE, lines.join('\n') + (lines.length ? '\n' : ''));
+  return `track ${lines.length} lines`;
+}
+
 export function run([cmd, a, ...rest]) {
+  if (cmd === 'track') return track(a, rest);
   const b = rest.length ? rest.join(' ') : undefined;
   const lines = read();
   if (cmd === 'show') return (a ? (checkKey(a), lines.filter((l) => keyOf(l) === a)) : lines).join('\n');
@@ -76,11 +100,12 @@ export function run([cmd, a, ...rest]) {
     const target = `.crew/rounds/state-${stamp}.md`;
     if (fs.existsSync(target)) fail(`archive exists: ${target}`);
     fs.renameSync(FILE, target);
+    if (fs.existsSync(TRACK_FILE)) fs.renameSync(TRACK_FILE, target.replace('state-', 'track-'));
     const skills = lines.filter((l) => keyOf(l) === 'SKILLS');
     if (skills.length) write(skills);
     return `archived to ${target}`;
   }
-  return fail('usage: set|add|rm <KEY> <text>, consult <G1-G4> <answer>, show [KEY], lines, done');
+  return fail('usage: set|add|rm <KEY> <text>, consult <G1-G4> <answer>, show [KEY], lines, done, track add <kind> <text>|rm <text>|show');
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

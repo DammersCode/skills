@@ -202,7 +202,7 @@ Small tasks and code references (the page still cannot change a task):
 
 ### A12. State helper
 
-- Do (Agent): copy the folder `tools/` from the installed skill folder to `~/.claude/crew-tools/` (do it again after a skill update, and then also redo A11 and compare the pattern text from B1 with `pattern.md` and `pattern-plan.md`). Then run `node "$HOME/.claude/crew-tools/state.mjs" lines` in any repo.
+- Do (Agent): copy the folder `tools/` from the installed skill folder, with its subfolder `improve/` (trigger table and one rubric per group), to `~/.claude/crew-tools/` (do it again after a skill update, and then also redo A11 and compare the pattern text from B1 with `pattern.md` and `pattern-plan.md`). Then run `node "$HOME/.claude/crew-tools/state.mjs" lines` in any repo.
 - Expect: it prints `0/40`, or the line count of the current `.crew/state.md`.
 - If not: Node 18 or later is required. Check `node --version`.
 
