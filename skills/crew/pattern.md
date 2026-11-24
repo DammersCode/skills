@@ -55,7 +55,7 @@ REPORTING:
 - Unasked, always: the plan (for approval), compaction-reconcile mismatches, G4 material events (max 3 lines: decision, BRAIN's answer, cost/impact), skill drop flags (financial interest).
 - Review depth by risk: docs/copy-only changes after green checks need no human reviewer; product code needs 1 (the user); a G1 risk marker needs 2. State the recommended depth in the done-report.
 
-IMPROVE: after the last step, pattern-plan.md IMPROVE picks scoring groups from the diff; log runtime facts with the state helper's `track add`.
+IMPROVE: after the last step of a plan, and before any push, merge, tag or PR on any track (also after "I am done"), run `node "$HOME/.claude/crew-tools/improve-select.mjs"`; pattern-plan.md IMPROVE has the rest. Log runtime facts with the state helper's `track add`.
 
 STATE FILE - .crew/state.md, max 40 lines (detail moves to .crew/ with a pointer). Update it with the state helper, never by rewriting the file: `set|add|rm KEY text`, `consult G1-G4 answer`, `show KEY`, `done`. Keys, in order: TASK (goal + success criteria), STATE (done, branch + commit, tests, mode + AFK budget, publish target), SIDE (sidecar queue and lane entries with status), SKILLS, PLAN (pointer to .crew/plan.md, step X/Y), OPEN (failed approaches, blockers, skipped gates, consult log), DECISIONS, NEXT, ASK (pending questions for the user), VERIFY. Entry format in templates.md.
 Rule: every claim references a file, commit, or test.
