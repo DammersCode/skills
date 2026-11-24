@@ -29,7 +29,6 @@ header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:16px 24px}
 .btn:active{background:color-mix(in srgb,var(--fg) 14%,var(--card));transform:translateY(1px)}
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;background:var(--card)}
 .btn.on{background:var(--primary);color:var(--pfg);border-color:var(--primary)}
-.btn.armed{background:var(--bad);color:var(--badfg);border-color:var(--bad)}
 .badge{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .search{position:relative;flex:0 1 380px;min-width:160px}
 .search>.ic{position:absolute;left:12px;top:8px;color:var(--mfg);pointer-events:none}
@@ -48,12 +47,11 @@ header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:16px 24px}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:8px 24px 32px;align-items:start}
 .col{padding:8px;border-radius:var(--r);background:color-mix(in srgb,var(--card) 85%,transparent);border:2px dashed transparent;transition:background .15s,border-color .15s}
 .col[data-col=progress]{background:color-mix(in srgb,color-mix(in srgb,var(--accent) 12%,var(--card)) 85%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
-.col.over{background:color-mix(in srgb,var(--fg) 10%,color-mix(in srgb,var(--card) 85%,transparent));border-color:var(--mfg)}
 .colhead{display:flex;align-items:center;gap:8px;height:32px;padding:0 4px;margin-bottom:8px;font-weight:600}
 .colhead .badge{margin-left:auto}
 .colbody{display:grid;gap:8px;align-content:start}
 .hint{display:grid;place-items:center;min-height:96px;color:var(--mfg);opacity:.6}
-.card{position:relative;background:var(--card);color:var(--fg);border:1px solid var(--border);border-radius:var(--r);padding:12px;cursor:grab;user-select:none;transition:transform .15s,box-shadow .15s,opacity .15s,border-color .15s}
+.card{position:relative;background:var(--card);color:var(--fg);border:1px solid var(--border);border-radius:var(--r);padding:12px;cursor:pointer;user-select:none;transition:transform .15s,box-shadow .15s,opacity .15s,border-color .15s}
 .card:hover{box-shadow:0 4px 16px #0006;border-color:var(--mfg);transform:translateY(-1px)}
 .card:active{transform:scale(.99)}
 .card .t{font-weight:500;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -62,18 +60,43 @@ main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1
 .card .bad{color:var(--bad)}
 .ask{display:inline-flex;align-items:center;gap:4px}
 .card.dim{opacity:.3}
-.card.ghost{opacity:.35}
-.card.lifted{transform:scale(1.03) rotate(1deg);box-shadow:0 12px 28px #0005;border-color:var(--fg)}
-.card.armed{outline:2px solid var(--bad)}
-.card.preview{position:fixed;left:0;top:0;z-index:9999;margin:0;pointer-events:none;cursor:grabbing;box-shadow:0 18px 40px #0006;transition:none}
-.slot{height:52px;border:2px dashed var(--mfg);border-radius:var(--r)}
-body.dragging,body.dragging *{cursor:grabbing!important}
 .empty{grid-column:1/-1;justify-self:center;display:grid;justify-items:center;gap:8px;padding:32px 48px;color:var(--mfg);background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
 .empty .ic svg{width:40px;height:40px}
 .banner{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin:0 24px 8px;padding:8px 12px;background:var(--card);color:var(--bad);border:1px solid var(--bad);border-radius:var(--r)}
 .banner[hidden]{display:none}
 body.offline main{opacity:.5;pointer-events:none}
 .win{position:fixed;color:var(--fg);width:min(520px,92vw);max-height:calc(100dvh - 16px);min-width:260px;resize:both;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 12px 36px #0005}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border)}
+.tab{height:32px;padding:0 12px;background:none;border:0;border-bottom:2px solid transparent;color:var(--mfg);font:inherit;cursor:pointer}
+.tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+.sub{display:grid;gap:6px;padding:8px 0;border-top:1px solid var(--border)}
+.sub:first-of-type{border-top:0}
+.sub .t{font-weight:600}
+.sub .note{color:var(--mfg)}
+.line{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.line .grow{flex:1;min-width:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}
+.line .btn{flex:none}
+.win-body>*,.detail,.fld,.cfile,.sub{min-width:0}
+.code{min-width:0;max-width:100%;max-height:min(60vh,420px)}
+.code .row-l{min-width:max-content}
+.code .codehead{position:sticky;top:0;left:0;z-index:1;width:100%;box-sizing:border-box;background:var(--muted)}
+.cfile{border-top:1px solid var(--border)}
+.cfile:first-child{border-top:0}
+.cfile-head{display:flex;gap:8px;align-items:center;width:100%;padding:8px 0;background:none;border:0;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.cfile-head .mono{font:12px ui-monospace,monospace}
+.cfile-head .arrow{width:12px;color:var(--mfg)}
+.cfile-title{color:var(--mfg);overflow-wrap:anywhere}
+.atbtn{height:22px;padding:0 8px;border:1px solid var(--border);background:var(--card);color:var(--fg);font:12px inherit;font-family:inherit;cursor:pointer}
+.atbtn:first-of-type{border-radius:var(--r-sm) 0 0 var(--r-sm)}
+.atbtn:last-of-type{border-radius:0 var(--r-sm) var(--r-sm) 0;border-left:0}
+.atbtn[aria-pressed=true]{background:var(--primary);color:var(--pfg)}
+.chip.ref{height:24px;padding:0 8px;font:12px ui-monospace,monospace;cursor:pointer}
+.code{font:12px/1.5 ui-monospace,monospace;overflow:auto;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--muted)}
+.code .row-l{display:flex;white-space:pre}
+.code .n{flex:none;width:48px;text-align:right;padding-right:8px;color:var(--mfg);user-select:none}
+.code .hl{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.codehead{padding:6px 8px;border-bottom:1px solid var(--border);color:var(--mfg);overflow-wrap:anywhere}
+.manual{width:100%;min-height:72px;font:inherit}
 .win:focus-within{box-shadow:0 16px 48px #0008}
 .win-head{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;background:var(--card);border-bottom:1px solid var(--border);cursor:move;touch-action:none;user-select:none}
 .win-title{flex:1;margin:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
@@ -81,8 +104,14 @@ body.offline main{opacity:.5;pointer-events:none}
 .win-body pre{white-space:pre-wrap;font:inherit;margin:0;overflow-wrap:anywhere}
 .detail{display:grid;gap:12px}
 .win-body pre.diagram{font:12px/1.4 ui-monospace,monospace;white-space:pre;overflow-x:auto;padding:12px;border:1px solid var(--border);border-radius:var(--r);background:var(--muted)}
+.fld{display:grid;gap:4px}
+.win-body .fld h3{margin:0}
+.diagram-img{max-width:100%;height:auto;padding:8px;border:1px solid var(--border);border-radius:var(--r);background:#fafaf9}
+.btn.armed{background:var(--bad);color:var(--badfg);border-color:var(--bad)}
+.card.armed{outline:2px solid var(--bad)}
+.card .sum.bad{color:var(--bad)}
+.card .sum{margin-top:4px;font-size:12px;line-height:1.4;color:var(--mfg);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.seg{display:flex;gap:4px;margin-right:auto}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-items:center}
 .win-body h3{margin:16px 0 8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mfg)}
 .win-body h3:first-child{margin-top:0}
@@ -112,17 +141,17 @@ body.offline main{opacity:.5;pointer-events:none}
 <div id="tip" role="tooltip" hidden></div>
 <script type="module">
 import { fuzzy } from '/fuzzy.mjs';
+import { STALE_MS, boardState, isRunning } from '/state.mjs';
+import { findRefs, parseRef, refLabel, splitRefs } from '/refs.mjs';
 import { createWave, gradientCss, loadXmb, presetKey } from '/wave.mjs';
 
 const P = {
-  waves: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
   copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
-  keyboard: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>',
-  archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   lightbulb: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/>',
   'circle-dashed': '<circle cx="12" cy="12" r="9" stroke-dasharray="3 3.2"/>',
   'circle-half': '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
@@ -141,13 +170,11 @@ const P = {
   'search-x': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="m8.5 8.5 5 5M13.5 8.5l-5 5"/>',
 };
 const COLS = [['backlog', 'Backlog', 'circle-dashed'], ['progress', 'In progress', 'circle-half'], ['review', 'Review', 'eye'], ['done', 'Done', 'circle-check']];
-const TAG_ICON = { sidecar: 'bot', lane: 'git-branch' };
+const TAG_ICON = { sidecar: 'bot', agent: 'bot', lane: 'git-branch' };
 const KEYS = [
   ['/', 'Search tasks'], ['?', 'Show this dialog'], ['← ↑ ↓ →  or  h j k l', 'Move focus between cards'],
-  ['Space', 'Lift or drop the focused card'], ['← →', 'While lifted: move to another column'], ['1 2 3 4', 'Move the focused card to a column'],
-  ['Enter', 'Open details'], ['Del  Del', 'Remove the focused card, or the task in an open window (press twice)'], ['Shift+Del  Shift+Del', 'Clear all done cards (press twice)'], ['Esc', 'Cancel, close, clear search'],
+  ['Enter', 'Open details'], ['Del  Del', 'Delete the focused card, or the task in an open window, if it is finished (press twice)'], ['Shift+Del  Shift+Del', 'Remove all finished cards (press twice)'], ['Esc', 'Cancel, close, clear search'],
 ];
-const STALE_MS = 10 * 60 * 1000;
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -193,25 +220,19 @@ document.querySelectorAll('[data-ic]').forEach((e) => e.prepend(ic(e.dataset.ic)
 tipify();
 
 let raw = '', board = { tasks: [], consults: 0 }, offline = false;
-let opener = null, drag = null, lift = null, matches = null, sel = 0;
+let opener = null, matches = null, sel = 0;
 const task = (id) => board.tasks.find((t) => t.id === id);
 const baseCol = (t) => (t.status === 'issues' ? 'progress' : t.status);
-const colOf = (t) => (lift && lift.id === t.id ? lift.col : baseCol(t));
+const colOf = (t) => baseCol(t);
 const colLabel = (key) => COLS.find((c) => c[0] === key)[1];
 
+// the page may only delete finished tasks; the server refuses anything else
 const post = async (body) => {
-  try { await fetch('/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); offline = false; } catch { offline = true; }
+  try { await fetch('/api', { method: 'POST', headers: { 'content-type': 'application/json', 'x-crew-board': '1' }, body: JSON.stringify(body) }); offline = false; } catch { offline = true; }
   raw = '';
   return poll();
 };
-function moveTo(id, key) {
-  const t = task(id);
-  if (!t || offline || baseCol(t) === key) return;
-  t.status = key;
-  render();
-  say(`Moved to ${colLabel(key)}`);
-  post({ op: 'set', id, status: key });
-}
+// a button that asks for a second click within 2.5 seconds
 function armable(b, run) {
   let timer = 0, label = '', tip = '';
   const reset = () => {
@@ -233,17 +254,38 @@ function askBadge(t, size) {
   b.title = `The advisor was asked ${t.asks} time${t.asks === 1 ? '' : 's'} about this task.`;
   return b;
 }
+// a reference in the issue line of a card: opens the card window on the Code tab with only that entry open
+function cardRefChip(ref, t) {
+  const b = el('button', 'chip ref', refLabel(ref)); b.type = 'button';
+  b.onpointerdown = (e) => e.stopPropagation();
+  b.onclick = (e) => {
+    e.stopPropagation();
+    opener = b.closest('.card');
+    openTask(t.id);
+    const w = wins.get('task:' + t.id);
+    if (w && !narrow()) { w.open = new Set([refLabel(ref)]); w.tab = 'code'; w.scrollTo = refLabel(ref); fillWin(w); }
+  };
+  return b;
+}
 function card(t) {
-  const c = el('div', 'card' + (lift && lift.id === t.id ? ' lifted' : '') + (t.status === 'issues' ? ' issues' : ''));
+  const c = el('div', 'card' + (t.status === 'issues' ? ' issues' : ''));
   c.tabIndex = 0; c.dataset.id = t.id; c.setAttribute('role', 'button');
   c.setAttribute('aria-label', `${t.title}, ${colLabel(colOf(t))}${t.status === 'issues' ? ', has issues' : ''}`);
   const meta = el('div', 'meta');
   if (t.status === 'issues') { const i = ic('alert-triangle', 14); i.classList.add('bad'); i.title = 'Issues'; meta.append(i); }
   if (t.tag) { const i = ic(TAG_ICON[t.tag] || 'tag', 14); i.title = t.tag; meta.append(i); }
   if (t.asks) meta.append(askBadge(t, 14));
+  if (isRunning(t)) meta.append(el('span', '', 'agent running' + (t.since || t.updated ? ' since ' + new Date(t.since || t.updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '')));
   c.append(el('div', 't', t.title));
+  if (t.what) c.append(el('div', 'sum', t.what));
+  if (t.status === 'issues') {
+    const line = el('div', 'sum bad');
+    if (!t.issue) line.textContent = 'No reason written';
+    for (const part of splitRefs(t.issue)) line.append(part.ref ? cardRefChip(part.ref, t) : document.createTextNode(part.text));
+    c.append(line);
+  }
   if (meta.children.length) c.append(meta);
-  c.onpointerdown = (e) => cardDown(e, t, c);
+  c.onclick = () => { opener = c; openTask(t.id); };
   return c;
 }
 
@@ -267,7 +309,7 @@ function render() {
     }));
   }
   const done = board.tasks.filter((t) => t.status === 'done').length;
-  $('prune').disabled = !done; $('doneCount').textContent = done;
+  $('prune').disabled = !done || offline; $('doneCount').textContent = done || '';
   applySearch();
   [...wins.values()].forEach(fillWin);
   tipify();
@@ -276,12 +318,11 @@ function render() {
 
 function head() {
   const n = board.consults || 0;
-  $('dots').textContent = `${n}/5`;
-  $('advisor').title = `Advisor questions used in total: ${n} of 5 allowed. The advisor is a stronger model the pilot asks at key decisions.`;
+  $('dots').textContent = String(n);
+  $('advisor').title = `Advisor questions asked in total: ${n}. There is no limit; about 5 per task is a good number. The advisor is a stronger model the pilot asks at key decisions.`;
   const age = board.updated ? Date.now() - board.updated : 0;
-  const stale = age > STALE_MS && board.tasks.some((t) => t.status !== 'done');
   const working = !offline && board.tasks.some((t) => t.status === 'progress' || t.status === 'issues');
-  const state = offline ? 'offline' : stale ? 'stale' : working ? 'working' : 'idle';
+  const state = boardState({ tasks: board.tasks, updated: board.updated, offline, staleMs: board.staleMs || STALE_MS });
   const icon = { offline: 'alert-triangle', stale: 'clock', working: 'activity', idle: 'pause' }[state];
   const when = !board.updated ? 'no data yet' : age > 90000 ? Math.round(age / 60000) + ' min ago' : Math.round(age / 1000) + ' s ago';
   const s = $('status');
@@ -318,57 +359,6 @@ loadXmb().then((p) => {
 }).catch(() => { $('wave').hidden = true; });
 applyPalette();
 
-// pointer drag: mouse and pen; touch moves cards with the status buttons in the dialog
-let press = null;
-function endPress() {
-  if (!press) return;
-  removeEventListener('pointermove', press.move); removeEventListener('pointerup', press.up); removeEventListener('pointercancel', press.cancel);
-  press = null;
-}
-function cardDown(e, t, c) {
-  if (e.button !== 0) return;
-  if (e.pointerType === 'touch') { c.addEventListener('pointerup', () => { opener = c; openTask(t.id); }, { once: true }); return; }
-  const sx = e.clientX, sy = e.clientY;
-  const move = (m) => {
-    if (!drag) { if (Math.hypot(m.clientX - sx, m.clientY - sy) < 6) return; startDrag(t, c, e); }
-    dragMove(m);
-  };
-  const up = () => {
-    endPress();
-    if (!drag) { opener = c; openTask(t.id); return; }
-    const { id, col } = drag; endDrag();
-    if (col) moveTo(id, col);
-  };
-  const cancel = () => { endPress(); endDrag(); };
-  endPress();
-  press = { move, up, cancel };
-  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
-}
-function startDrag(t, c, e) {
-  const r = c.getBoundingClientRect();
-  const pv = c.cloneNode(true); pv.className = 'card preview'; pv.style.width = r.width + 'px';
-  document.body.append(pv); c.classList.add('ghost'); document.body.classList.add('dragging');
-  drag = { id: t.id, from: baseCol(t), col: null, pv, c, dx: e.clientX - r.left, dy: e.clientY - r.top, slot: null };
-}
-function dragMove(m) {
-  const d = drag; if (!d) return;
-  d.pv.style.transform = `translate(${m.clientX - d.dx}px,${m.clientY - d.dy}px) rotate(2.5deg) scale(1.03)`;
-  const col = document.elementFromPoint(m.clientX, m.clientY)?.closest('.col');
-  const key = col && col.dataset.col !== d.from ? col.dataset.col : null;
-  if (key === d.col) return;
-  d.col = key; d.slot?.remove(); d.slot = null;
-  document.querySelectorAll('.col.over').forEach((x) => x.classList.remove('over'));
-  if (key) { col.classList.add('over'); d.slot = el('div', 'slot'); col.querySelector('.colbody').append(d.slot); }
-}
-function endDrag() {
-  endPress();
-  if (!drag) return;
-  drag.pv.remove(); drag.slot?.remove(); drag.c.classList.remove('ghost');
-  document.body.classList.remove('dragging');
-  document.querySelectorAll('.col.over').forEach((x) => x.classList.remove('over'));
-  drag = null; raw = '';
-}
-
 // windows: any number of draggable, resizable windows (one per task, one for help), always inside the viewport
 const wins = new Map(), stack = [];
 let zTop = 20;
@@ -388,27 +378,30 @@ function helpBody() {
   };
   section('Header', [
     [ic('search'), 'Search all tasks. Small typos still match.'],
-    [ic('lightbulb'), 'Advisor questions used in total, out of 5 allowed (shown as 2/5). The number on a card is how often it asked. The advisor is a stronger model that the pilot, the main working session, asks at key decisions.'],
+    [ic('lightbulb'), 'Advisor questions asked in total. There is no limit, about 5 per task is a good number. The number on a card is how often it asked. The advisor is a stronger model that the pilot, the main working session, asks at key decisions.'],
     [ic('activity'), 'Working: a task is in progress, the background wave moves.'],
     [ic('pause'), 'Idle: nothing is in progress, the wave stands still.'],
-    [ic('clock'), 'Stale: no update for 10 minutes while work is open.'],
+    [ic('clock'), 'Stale: no board write for 10 minutes while work is open and no agent task is running.'],
+    [ic('bot'), 'Agent running: a background agent works on the task, since the time shown. The pilot sends a heartbeat, so the board stays out of Stale.'],
     [ic('alert-triangle'), 'Server not reachable: the board shows the last data and is locked.'],
-    [ic('archive'), 'Remove all done tasks from the board (Shift+Delete, twice).'],
+    [ic('archive'), 'Remove all finished tasks from the board (Shift+Delete, twice).'],
     [ic('palette'), 'Change the background color. It starts with the current month; click for the next color set.'],
     [ic('circle-help'), 'This help.'],
   ]);
   section('Columns', COLS.map(([, label, icon]) => [ic(icon), label]));
   section('Card badges', [
-    [ic('alert-triangle'), 'The task has issues.'],
+    [ic('alert-triangle'), 'The task has issues. The card shows the reason, the details show it in full. A file:lines reference in it is a button that opens the Code tab.'],
     [ic('bot'), 'A sidecar (helper agent) works on it.'],
     [ic('git-branch'), 'A lane (separate long-running session) works on it.'],
     [ic('tag'), 'Any other tag.'],
     [ic('lightbulb'), 'How often the advisor was asked about this task (the number).'],
   ]);
   section('Task window', [
-    [ic('circle-half'), 'The four column icons at the top set the status.'],
-    [ic('copy'), 'Copy a question prompt about this task (with its id) to paste into the chat.'],
-    [ic('trash'), 'Delete the task (click twice).'],
+    [ic('circle-half'), 'The status of the task. Only the pilot changes it.'],
+    [ic('trash'), 'Delete the task (click twice). Only a finished task can be deleted.'],
+    [ic('copy'), 'Copy a question prompt about this task (with its id) to paste into the chat. A small task has its own button.'],
+    ['file:lines', 'A reference such as src/a.ts:10-12 is a button. It shows those lines read only, with a few lines around them. Secret files are never shown.'],
+    ['Tabs', 'A task opens in a window that you can move and resize, and you can open several. It has the tabs Overview, Code and Ask. The Code tab lists every reference of the card; each entry opens and closes, and shows the file as it was before the work that is not committed yet (Before) or as it is (Now); new code has no Before. A click on a reference in the Overview goes to the Code tab and opens only that entry. On a narrow screen it is one page and the lines open under the reference.'],
   ]);
   section('Keyboard', KEYS);
   return wrap;
@@ -475,6 +468,169 @@ function detailView(text) {
   });
   return box;
 }
+// what, where, why and effect answer the questions of a reader; an SVG diagram shows as an image, which cannot run scripts
+const FIELD_LABELS = [['issue', 'Issue'], ['what', 'What'], ['where', 'Where'], ['why', 'Why'], ['effect', 'What happens']];
+function diagramView(t) {
+  const d = t.diagram.trim();
+  if (!d.startsWith('<svg')) return el('pre', 'diagram', d);
+  const img = el('img', 'diagram-img');
+  img.alt = 'Diagram: ' + t.title;
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d);
+  return img;
+}
+function cardView(t, w, inline) {
+  const box = el('div', 'detail');
+  const section = (label, node) => { const f = el('div', 'fld'); f.append(el('h3', '', label), node); box.append(f); };
+  FIELD_LABELS.filter(([key]) => t[key]).forEach(([key, label]) => { const host = el('div'); section(label, withRefs(t[key], w, inline && host, 'pre')); box.lastChild.append(host); });
+  if (t.diagram) section('Diagram', diagramView(t));
+  if (t.detail || !box.children.length) {
+    const rest = detailView(t.detail);
+    if (box.children.length) section('Details', rest); else box.append(...rest.children);
+  }
+  return box;
+}
+const narrow = () => innerWidth < 720;
+
+// the clipboard can be refused: fall back to a hidden textarea, and at last to a box the user copies from
+function copyText(text, button) {
+  const done = () => { const old = [...button.childNodes]; button.replaceChildren(ic('check')); setTimeout(() => button.replaceChildren(...old), 1200); };
+  const fallback = () => {
+    const ta = el('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px';
+    document.body.append(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { /* blocked */ }
+    ta.remove();
+    if (ok) return done();
+    const box = el('textarea', 'manual'); box.value = text; box.readOnly = true;
+    button.after(box); box.select();
+  };
+  try { navigator.clipboard.writeText(text).then(done, fallback); } catch { fallback(); }
+}
+const copyBtn = (label, text) => { const b = btn('copy', label, () => copyText(text, b)); return b; };
+const cardPrompt = (t) => `Task ${t.id}: ${t.title} (status ${t.status}). Plan: .crew/plan.md. My question: `;
+const subPrompt = (t, s, i) => `Board card ${t.id}, small task ${i + 1}: "${s.title}"${s.ref ? ` (${s.ref})` : ''}. Context: .crew/plan.md, card "${t.title}". My question: `;
+
+// Before: the committed state, the one before the work that is not committed yet; Now: the file as it is. Line numbers can differ between the two.
+function atToggle(current, onAt) {
+  const box = el('span');
+  for (const [key, label] of [['before', 'Before'], ['now', 'Now']]) {
+    const b = el('button', 'atbtn', label); b.type = 'button'; b.setAttribute('aria-pressed', String(current === key));
+    b.onclick = () => { if (current !== key) onAt(key); };
+    box.append(b);
+  }
+  return box;
+}
+function codeView(d, onAt) {
+  const box = el('div', 'code');
+  const head = el('div', 'codehead line'), label = el('span', 'grow', `${d.path}, lines ${d.from}-${d.to} of ${d.total}, ${d.source === 'before' ? 'before (' + d.ref + ')' : 'now'}`);
+  head.append(label, atToggle(d.source, onAt));
+  box.append(head);
+  d.lines.forEach((text, i) => {
+    const n = d.start + i, row = el('div', 'row-l' + (n >= d.from && n <= d.to ? ' hl' : ''));
+    row.append(el('span', 'n', String(n)), el('span', '', text));
+    box.append(row);
+  });
+  return box;
+}
+async function loadCode(ref, into, w) {
+  const at = w.at ||= 'before';
+  const switchTo = (to) => { w.at = to; w.nodes?.clear(); if (narrow()) loadCode(ref, into, w); else fillWin(w); };
+  into.replaceChildren(el('div', 'hint', 'Loading ' + refLabel(ref)));
+  try {
+    const r = await fetch(`/file?path=${encodeURIComponent(ref.path)}&from=${ref.from}&to=${ref.to}&at=${at}`, { cache: 'no-store' });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    into.replaceChildren(codeView(d, switchTo));
+  } catch (e) {
+    const msg = el('div', 'hint', `Cannot show ${refLabel(ref)} (${at}): ${e.message}`);
+    into.replaceChildren(msg, ...(at === 'before' ? [atToggle(at, switchTo)] : []));
+  }
+}
+// wide screen: the chip opens the Code tab; narrow screen: the lines open under the chip
+function refChip(ref, w, host) {
+  const b = el('button', 'chip ref', refLabel(ref)); b.type = 'button';
+  b.onclick = () => {
+    if (host) return host.firstChild ? host.replaceChildren() : loadCode(ref, host, w);
+    w.open = new Set([refLabel(ref)]); w.tab = 'code'; w.scrollTo = refLabel(ref); fillWin(w);
+  };
+  return b;
+}
+// a text with its file:lines references as buttons
+function withRefs(text, w, host, tag, cls) {
+  const box = el(tag, cls);
+  for (const part of splitRefs(text)) box.append(part.ref ? refChip(part.ref, w, host) : document.createTextNode(part.text));
+  return box;
+}
+function overviewView(t, w, inline) {
+  const box = cardView(t, w, inline);
+  if (t.subtasks?.length) {
+    const list = el('div', 'fld'); list.append(el('h3', '', 'Small tasks'));
+    t.subtasks.forEach((s, i) => {
+      const item = el('div', 'sub'), line = el('div', 'line'), left = el('div', 'grow'), host = el('div');
+      left.append(el('span', 't', s.title));
+      const ref = s.ref && parseRef(s.ref);
+      if (ref) left.append(refChip(ref, w, inline && host));
+      line.append(left, copyBtn('Copy question', subPrompt(t, s, i)));
+      item.append(line);
+      if (s.note) item.append(withRefs(s.note, w, inline && host, 'div', 'note'));
+      item.append(host);
+      list.append(item);
+    });
+    box.append(list);
+  }
+  return box;
+}
+function askView(t) {
+  const box = el('div', 'detail');
+  box.append(el('p', '', 'Copy a question with its context and paste it into the chat. The board never sends anything.'));
+  const row = el('div', 'line'); row.append(el('span', 'grow', 'The whole card'), copyBtn('Copy question about the card', cardPrompt(t)));
+  box.append(row);
+  (t.subtasks || []).forEach((s, i) => { const r = el('div', 'line'); r.append(el('span', 'grow', s.title), copyBtn('Copy question', subPrompt(t, s, i))); box.append(r); });
+  return box;
+}
+// the Code tab: every reference of the card as a collapsible entry; the lines load when an entry opens
+function codeList(w, t) {
+  const items = [];
+  const add = (ref, title) => {
+    const key = refLabel(ref), known = items.find((i) => i.key === key);
+    if (known) known.title ||= title; else items.push({ ref, key, title });
+  };
+  [t.issue, t.what, t.where, t.why, t.effect, ...(t.subtasks || []).map((s) => s.note)].forEach((text) => findRefs(text).forEach((r) => add(r, '')));
+  (t.subtasks || []).forEach((s) => { const r = s.ref && parseRef(s.ref); if (r) add(r, s.title); });
+  const box = el('div', 'detail');
+  if (!items.length) { box.append(el('div', 'hint', 'This card has no code references.')); return box; }
+  w.open ||= new Set(); w.nodes ||= new Map();
+  for (const it of items) {
+    const open = w.open.has(it.key);
+    const row = el('div', 'cfile'); row.dataset.key = it.key;
+    const head = el('button', 'cfile-head'); head.type = 'button'; head.setAttribute('aria-expanded', String(open));
+    head.append(el('span', 'arrow', open ? '\u25be' : '\u25b8'), el('span', 'mono', it.key));
+    if (it.title) head.append(el('span', 'cfile-title', it.title));
+    head.onclick = () => { if (open) w.open.delete(it.key); else w.open.add(it.key); fillWin(w); };
+    row.append(head);
+    if (open) {
+      let node = w.nodes.get(it.key);
+      if (!node) { node = el('div'); w.nodes.set(it.key, node); loadCode(it.ref, node, w); }
+      row.append(node);
+    }
+    box.append(row);
+  }
+  return box;
+}
+function tabsView(w, t) {
+  const box = el('div', 'detail');
+  w.tab ||= 'overview';
+  const bar = el('div', 'tabs'); bar.setAttribute('role', 'tablist');
+  for (const [key, label] of [['overview', 'Overview'], ['code', 'Code'], ['ask', 'Ask']]) {
+    const b = el('button', 'tab', label); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(w.tab === key));
+    b.onclick = () => { w.tab = key; fillWin(w); };
+    bar.append(b);
+  }
+  box.append(bar);
+  if (w.tab === 'code') box.append(codeList(w, t));
+  else box.append(w.tab === 'ask' ? askView(t) : overviewView(t, w, false));
+  return box;
+}
 function fillWin(w) {
   if (w.key === 'help') {
     w.title.textContent = 'Help';
@@ -484,17 +640,11 @@ function fillWin(w) {
   const t = task(w.id);
   if (!t) return closeWin(w);
   w.title.textContent = t.title;
-  const seg = el('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Status');
-  for (const [key, label, icon] of COLS) {
-    const b = btn(icon, label, () => moveTo(t.id, key), baseCol(t) === key ? 'on' : '');
-    b.setAttribute('aria-pressed', String(baseCol(t) === key));
-    seg.append(b);
-  }
-  const prompt = `Task ${t.id}: ${t.title} (status ${t.status}). Plan: .crew/plan.md. My question: `;
-  const copy = btn('copy', 'Copy question prompt', () => navigator.clipboard.writeText(prompt).then(() => { copy.replaceChildren(ic('check')); setTimeout(() => copy.replaceChildren(ic('copy')), 1200); }));
+  const col = COLS.find((c) => c[0] === baseCol(t));
+  const seg = el('div', 'row'); seg.style.marginRight = 'auto'; seg.title = `Status: ${col[1]}`; seg.append(ic(col[2]), el('span', '', col[1]));
   const del = btn('trash', 'Delete task', () => {}, 'del');
   armable(del, () => { closeWin(w); post({ op: 'rm', id: t.id }); });
-  const bar = el('div', 'row'); bar.append(seg, copy, del);
+  const bar = el('div', 'row'); bar.append(seg, copyBtn('Copy question prompt', cardPrompt(t)), ...(t.status === 'done' ? [del] : []));
   const meta = el('div', 'row'); meta.style.color = 'var(--mfg)';
   meta.append(el('span', 'id', t.id));
   if (t.status === 'issues') { const i = ic('alert-triangle', 14); i.classList.add('bad'); i.style.color = 'var(--bad)'; i.title = 'Issues'; meta.append(i); }
@@ -502,7 +652,10 @@ function fillWin(w) {
   if (t.asks) meta.append(askBadge(t, 14));
   meta.firstChild.style.font = '12px ui-monospace,monospace';
   const f = document.activeElement, keep = w.box.contains(f) ? f.getAttribute('aria-label') : null;
-  w.body.replaceChildren(bar, meta, detailView(t.detail));
+  const scroll = w.box.scrollTop;
+  w.body.replaceChildren(bar, meta, narrow() ? overviewView(t, w, true) : tabsView(w, t), ...(narrow() ? [askView(t)] : []));
+  w.box.scrollTop = scroll;
+  if (w.scrollTo) { w.body.querySelector(`[data-key="${CSS.escape(w.scrollTo)}"]`)?.scrollIntoView({ block: 'nearest' }); w.scrollTo = null; }
   tipify();
   if (keep) w.body.querySelector(`[aria-label="${CSS.escape(keep)}"]`)?.focus();
 }
@@ -539,14 +692,10 @@ $('q').addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, Math.min(n - 1, sel + (e.key === 'ArrowDown' ? 1 : -1))); applySearch(); }
 });
 
-// keyboard: moves share moveTo with the pointer path
+// keyboard: move focus between cards, open details, search, delete finished tasks
 let armedCard = null, armedTimer = 0;
-const cancelLift = () => { lift = null; render(); say('Cancelled'); };
-const cancelDrag = () => { endDrag(); };
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (drag) return cancelDrag();
-    if (lift) return cancelLift();
     if (stack.length) return closeWin(stack[stack.length - 1]);
     if (document.activeElement === $('q') || $('q').value) return clearSearch();
     return;
@@ -566,35 +715,21 @@ addEventListener('keydown', (e) => {
   if (!c) { if (nav) { const f = document.querySelector('.card'); if (f) { e.preventDefault(); f.focus(); } } return; }
   const id = c.dataset.id, t = task(id);
   const cols = [...document.querySelectorAll('.col')], ci = cols.indexOf(c.closest('.col'));
-  if (lift) {
-    if (nav === 'left' || nav === 'right') {
-      e.preventDefault();
-      const i = Math.max(0, Math.min(COLS.length - 1, COLS.findIndex((x) => x[0] === lift.col) + (nav === 'right' ? 1 : -1)));
-      lift.col = COLS[i][0]; render(); say(colLabel(lift.col));
-    } else if (k === ' ' || k === 'Enter') {
-      e.preventDefault();
-      const { id: lid, from, col } = lift; lift = null; render();
-      if (col !== from) moveTo(lid, col); else say('Dropped');
-    }
-    return;
-  }
   const focusAt = (col, idx) => { const cs = col?.querySelectorAll('.card'); if (cs?.length) { const f = cs[Math.min(idx, cs.length - 1)]; f.focus(); f.scrollIntoView({ block: 'nearest' }); return true; } return false; };
   const siblings = [...c.parentElement.children].filter((x) => x.classList.contains('card')), idx = siblings.indexOf(c);
   if (nav === 'down' || nav === 'up') { e.preventDefault(); const n = siblings[idx + (nav === 'down' ? 1 : -1)]; if (n) n.focus(); }
   else if (nav === 'left' || nav === 'right') { e.preventDefault(); const step = nav === 'right' ? 1 : -1; for (let i = ci + step; i >= 0 && i < cols.length; i += step) if (focusAt(cols[i], idx)) break; }
-  else if (k === ' ') { e.preventDefault(); lift = { id, from: baseCol(t), col: baseCol(t) }; render(); say('Picked up. Left and right arrows move it, Space drops, Escape cancels.'); }
   else if (k === 'Enter') { e.preventDefault(); opener = c; openTask(id); }
-  else if (/^[1-4]$/.test(k)) { e.preventDefault(); moveTo(id, COLS[+k - 1][0]); }
   else if (k === 'Delete' || k === 'Backspace') {
     e.preventDefault();
     if (offline) return;
+    if (t.status !== 'done') return say('Only a finished task can be deleted');
     if (armedCard === id) { clearTimeout(armedTimer); armedCard = null; say('Removed'); post({ op: 'rm', id }); }
     else { clearTimeout(armedTimer); document.querySelector('.card.armed')?.classList.remove('armed'); armedCard = id; c.classList.add('armed'); say('Press Delete again to remove'); armedTimer = setTimeout(() => { armedCard = null; c.classList.remove('armed'); }, 2500); }
   }
 });
 
 async function poll() {
-  if (drag) return;
   try {
     const s = await (await fetch('/board.json', { cache: 'no-store' })).text();
     offline = false;
