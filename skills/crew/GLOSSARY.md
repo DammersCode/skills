@@ -10,7 +10,8 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | API | An interface that code calls, such as a web service. | [pattern-plan.md](pattern-plan.md) (GATES, G1) |
 | ASK | The section of the state file that holds the open questions and pending decisions for you. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | Auto mode | An optional Claude Code mode that approves tool calls without a prompt, with a permission classifier as its check. | [setup.md A7](setup.md#a7-environment-and-safety) |
-| Board | A local kanban page, one per repo (from port 6787 up), that shows the tasks of the repo from `.crew/board.json`; it is for monitoring: the page can only delete finished tasks, everything else is written by the pilot's CLI, and it never replaces the state file. | [setup.md A11](setup.md#a11-board-optional) |
+| Board | A local kanban page, one per repo (from port 6787 up), that shows the tasks of the repo from `.crew/board.json`; it is for monitoring: the page can only delete finished tasks, everything else is written by the pilot's CLI, and it never replaces the state file. It is its own skill, crew-board. | [crew-board](../crew-board/SKILL.md) |
+| UI review | One page, `.crew/screenshots/index.html`, with a before and an after picture of each visible change that waits for the user; an approved change loses its pictures at once, and `.crew/screenshots/REVIEW.md` keeps the history. It is its own skill, crew-ui-compare. | [crew-ui-compare](../crew-ui-compare/SKILL.md) |
 | State helper | A small command line program that updates one section or line of `.crew/state.md`, so the pilot does not rewrite the whole file. | [setup.md A12](setup.md#a12-state-helper) |
 | Bootstrap line | One line in `~/.claude/CLAUDE.md` that makes a session warn you when a repo has no CREW pattern. | [setup.md A6](setup.md#a6-bootstrap-line) |
 | BRAIN | The name that pattern.md uses for the advisor. | [pattern.md](pattern.md) (roles at the top) |
@@ -30,7 +31,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Deny rule | A Claude Code setting that blocks a tool call, for example a read of `.env`. | [setup.md A7](setup.md#a7-environment-and-safety) |
 | Diff | The line changes of a step or a branch, as git shows them. | [README: life of a task](README.md#the-life-of-one-task) |
 | Done report | The last report of a task: the checks with their quoted output, the commit, the consults used and the recommended review depth. | [templates: done report](templates.md#done-report) |
-| DONE-CHECKLIST | The checks before "done": every sidecar verified, an inspector PASS for every diff, no uncommitted task file, a state file within 40 lines, a consistent SKILLS section, a final review without must-fix, and green CI. | [templates: publish command](templates.md#publish-command-after-done-checklist) |
+| DONE-CHECKLIST | The checks before "done": every sidecar verified, an inspector PASS for every diff, no uncommitted task file, a state file within 40 lines, a consistent SKILLS section, a final review without must-fix, the open UI reviews named to the user, and green CI. | [templates: publish command](templates.md#publish-command-after-done-checklist) |
 | Effort | The agent-file field that sets how hard a model thinks: low, medium, high, xhigh or max. | [setup.md A5](setup.md#a5-agent-files) |
 | Evidence rule | A report quotes the real command output from the current commit, because "tests pass" without the output counts as not verified. | [pattern.md](pattern.md) (REPORTING) |
 | Explore | The Claude Code agent for lookups, which CREW sets to the cheap tier and uses as the scout. | [setup.md A5](setup.md#a5-agent-files) |

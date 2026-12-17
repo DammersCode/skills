@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STALE_MS, boardState } from '../../skills/crew/board/state.mjs';
+import { STALE_MS, boardState } from '../../skills/crew-board/board/state.mjs';
 
 const MIN = 60 * 1000;
 const now = 1_000_000_000_000;

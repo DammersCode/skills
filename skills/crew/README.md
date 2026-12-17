@@ -145,7 +145,8 @@ flowchart TD
 | [`tools/`](tools/) | the pilot | `state.mjs` (short commands that update `.crew/state.md` and `.crew/track.md`), `session-check.mjs`, and `improve-select.mjs` with `improve/` (the trigger table and one rubric per scoring group). |
 | [`setup.md`](setup.md) | you and the agent | Setup and removal. |
 | [`templates.md`](templates.md) | the agent | Briefs, file layouts, log lines. |
-| [`board/`](board/) | you and the pilot | Kanban board, one per repo (address in `.crew/board.url`, from port 6787 up): the pilot mirrors its tasks, you watch them (the page only monitors, and deletes finished tasks), search with typo tolerance and open a card for details. The PlayStation 3 XMB wave with particles over a month-colored gradient moves only while work is in progress (code from [PlayStation-3-XMB](https://github.com/linkev/PlayStation-3-XMB), MIT, kept in `board/xmb/`). Setup: A11. |
+| [`crew-board`](../crew-board/README.md) | you and the pilot | A separate skill: the optional kanban board, one per repo. The pilot mirrors its tasks, you watch them. |
+| [`crew-ui-compare`](../crew-ui-compare/README.md) | you and the pilot | A separate skill: a before and an after picture of each visible change on one review page, deleted when you approve the change. |
 | `.crew/` in your repo | you and the pilot | State file, plan, reports and [lessons](GLOSSARY.md) from your corrections. The whole folder stays out of git. |
 
 The repo overview is in the [repo README](../../README.md).

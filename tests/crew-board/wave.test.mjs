@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { createWave, gradientCss, presetKey } from '../../skills/crew/board/wave.mjs';
+import { createWave, gradientCss, presetKey } from '../../skills/crew-board/board/wave.mjs';
 
 const lum = (c) => {
   const [r, g, b] = c.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
@@ -10,8 +10,8 @@ const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x
 let presets;
 beforeAll(async () => {
   globalThis.window = globalThis;
-  await import('../../skills/crew/board/xmb/background-gradients-night.js');
-  await import('../../skills/crew/board/xmb/background-gradients-day.js');
+  await import('../../skills/crew-board/board/xmb/background-gradients-night.js');
+  await import('../../skills/crew-board/board/xmb/background-gradients-day.js');
   presets = window.BG_GRADIENT_PRESETS;
 });
 

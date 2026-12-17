@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fuzzy } from '../../skills/crew/board/fuzzy.mjs';
+import { fuzzy } from '../../skills/crew-board/board/fuzzy.mjs';
 
 const task = { title: 'Fix token refresh loop', id: 'T2', tag: 'sidecar' };
 

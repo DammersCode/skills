@@ -140,6 +140,7 @@ The pilot sends this when the DONE-CHECKLIST holds. Review depth: 0 for docs-onl
 
 ```
 Done: <task>. Checks: <command: summary line>, commit <sha>. Consults <n>. Review depth <0|1|2>: <reason>.
+<the line from ui-review.mjs list, if it prints one>
 ```
 
 ## Publish command (after DONE-CHECKLIST)
