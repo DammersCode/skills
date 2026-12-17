@@ -40,11 +40,12 @@ LESSONS (self-improvement loop):
 - Read .crew/lessons.md exactly once at session start (after the command card); step zero uses that copy (no double read); after compaction it joins the reconciliation. Lessons are binding pilot rules. The file stays local, so no .crew/state.md section.
 - Budget: max 20 active lines; beyond that, propose a consolidation (user decides). A lesson that failed to prevent a recurrence is "failed": note it in OPEN, replace it with a sharper rule (mandatory on the second identical correction).
 
-BOARD (only when `.crew/board.on` exists; setup.md A11):
-- At session start run `node "$HOME/.claude/crew-board/server.mjs"` in the background. After each state.md update mirror the tasks with `node "$HOME/.claude/crew-board/board.mjs"` (add, set, tag; CLI in setup.md A11). A new task or follow-up gets its card in `backlog` when you name it, not later.
-- Log each advisor consult with `ask <id>`. When the plan track starts (before G1) run `consults 0` and add the card PLAN. While background agents run, call `touch` at least every 8 minutes and tag their card `agent`; remove the tag when the agent is done.
-- Before a card goes to `issues`, write the reason with `field <id> issue <text>`. Fill the card fields what, where, why and effect with `field <id> <name> <text>`; add a diagram when it helps.
-- When a plan is finished or replaced, move its cards to `done` or remove them. Nothing about the board goes into `CLAUDE.md`.
+BOARD (only when `.crew/board.on` exists): at session start load the crew-board skill; it binds.
+
+UI REVIEW (any change a user can see): load the crew-ui-compare skill; it binds.
+- Before "done", add its before/after entry to .crew/screenshots/index.html.
+- User approves: `approve <id>` at once, unasked (not G4 (c), also mode 3), then go on.
+- Open entries never block; every report, pause and handoff names them in 1 line from `node "$HOME/.claude/crew-ui-compare/ui-review.mjs" list`.
 
 REPORTING:
 - A standing style preference in SKILLS (language, detail, an update after each finished agent) overrides these defaults. Default: no proactive status updates; report only when asked.

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const serverFile = fileURLToPath(new URL('../../skills/crew/board/server.mjs', import.meta.url));
+const serverFile = fileURLToPath(new URL('../../skills/crew-board/board/server.mjs', import.meta.url));
 const start = 41000 + Math.floor(Math.random() * 8000);
 const dirs = [], children = [];
 const env = { ...process.env, CREW_BOARD_PORT_START: String(start) };

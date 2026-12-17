@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findRefs, parseRef, refLabel, splitRefs } from '../../skills/crew/board/refs.mjs';
+import { findRefs, parseRef, refLabel, splitRefs } from '../../skills/crew-board/board/refs.mjs';
 
 describe('references', () => {
   it('parses a line and a range', () => {

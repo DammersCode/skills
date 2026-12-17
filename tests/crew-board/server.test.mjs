@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const serverFile = fileURLToPath(new URL('../../skills/crew/board/server.mjs', import.meta.url));
+const serverFile = fileURLToPath(new URL('../../skills/crew-board/board/server.mjs', import.meta.url));
 const port = 40000 + Math.floor(Math.random() * 10000);
 const origin = `http://127.0.0.1:${port}`;
 let dir, child;

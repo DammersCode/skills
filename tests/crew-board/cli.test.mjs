@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-const cli = fileURLToPath(new URL('../../skills/crew/board/board.mjs', import.meta.url));
+const cli = fileURLToPath(new URL('../../skills/crew-board/board/board.mjs', import.meta.url));
 let dir;
 beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crew-cli-')); });
 afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
