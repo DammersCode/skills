@@ -182,7 +182,7 @@ CREW learns from your corrections. When you correct the pilot's behavior or a de
 - The pilot reads the file once at every session start. Lessons bind like the pattern.
 - Not every correction is a lesson: a change of the task is a replan, and a style or content preference (language, detail level) goes to SKILLS in `.crew/state.md`. The pilot names the class it chose.
 - You can delete any lesson at any time. Ask the pilot, or edit the file.
-- Lessons belong to one clone, unless you track them in git (B3). To carry them to another clone or machine, give the pilot the other `lessons.md`: it merges the lines with the same replace and 20-line rules.
+- Lessons belong to one clone, unless you track them in git (B3). To carry them to another clone or machine without tracking, copy `lessons.md` there, or ask the pilot to merge two files.
 
 ## Quality scoring (IMPROVE)
 

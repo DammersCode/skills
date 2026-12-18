@@ -249,7 +249,7 @@ Ask the user once per repo, before the first commit: "Track the shared CREW file
   f="$(git rev-parse --git-path info/exclude)"; for p in .crew/; do grep -qxF "$p" "$f" 2>/dev/null || echo "$p" >> "$f"; done
   ```
 
-- Do (Agent), answer "track": write `.crew/.gitignore` with this allowlist. Every file it does not name stays ignored, also new ones. If `.git/info/exclude` has the line `.crew/`, remove it, because it hides the allowlist.
+- Do (Agent), answer "track": write `.crew/.gitignore` with this allowlist. Every file it does not name stays ignored, also new ones. If `.git/info/exclude` or the root `.gitignore` has the line `.crew/`, remove it, because it hides the allowlist.
 
   ```
   *
