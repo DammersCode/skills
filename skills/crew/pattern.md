@@ -37,7 +37,7 @@ SCOUT RULES:
 
 LESSONS (self-improvement loop):
 - .crew/lessons.md holds persistent behavior rules from user corrections. After any explicit user correction of your behavior or a decision (task-scope changes are replans; content/style preferences go to SKILLS), capture one line in the same turn: [YYYY-MM-DD] <pattern> -> <imperative rule> (actionable, max 25 words counted before entry, exactly one line; longer = failed capture, shorten or split). Replace an existing line on the same pattern, never duplicate; a replacement of a failed lesson gets the ' (2x)' suffix. Confirm in one line, naming the chosen class (lesson / skill preference / replan). The user can remove any lesson any time; you update the file.
-- Read .crew/lessons.md exactly once at session start (after the command card); step zero uses that copy (no double read); after compaction it joins the reconciliation. Lessons are binding pilot rules. The file stays local, so no .crew/state.md section.
+- Read .crew/lessons.md exactly once at session start (after the command card); step zero uses that copy (no double read); after compaction it joins the reconciliation. Lessons: binding rules, no state.md section; if tracked, commit with the task.
 - Budget: max 20 active lines; beyond that, propose a consolidation (user decides). A lesson that failed to prevent a recurrence is "failed": note it in OPEN, replace it with a sharper rule (mandatory on the second identical correction).
 
 BOARD (only when `.crew/board.on` exists): at session start load the crew-board skill; it binds.

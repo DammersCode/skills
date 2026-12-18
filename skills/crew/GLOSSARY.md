@@ -11,11 +11,8 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | ASK | The section of the state file that holds the open questions and pending decisions for you. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | Auto mode | An optional Claude Code mode that approves tool calls without a prompt, with a permission classifier as its check. | [setup.md A7](setup.md#a7-environment-and-safety) |
 | Board | A local kanban page, one per repo (from port 6787 up), that shows the tasks of the repo from `.crew/board.json`; it is for monitoring: the page can only delete finished tasks, everything else is written by the pilot's CLI, and it never replaces the state file. It is its own skill, crew-board. | [crew-board](../crew-board/SKILL.md) |
-| UI review | One page, `.crew/screenshots/index.html`, with a before and an after picture of each visible change that waits for the user; an approved change loses its pictures at once, and `.crew/screenshots/REVIEW.md` keeps the history. It is its own skill, crew-ui-compare. | [crew-ui-compare](../crew-ui-compare/SKILL.md) |
-| State helper | A small command line program that updates one section or line of `.crew/state.md`, so the pilot does not rewrite the whole file. | [setup.md A12](setup.md#a12-state-helper) |
 | Bootstrap line | One line in `~/.claude/CLAUDE.md` that makes a session warn you when a repo has no CREW pattern. | [setup.md A6](setup.md#a6-bootstrap-line) |
 | BRAIN | The name that pattern.md uses for the advisor. | [pattern.md](pattern.md) (roles at the top) |
-| Limits | What you can set for mode 3 with your reply: optionally the most steps and the most rounds. Advisor questions have no limit. | [README: modes](README.md#the-three-modes) |
 | Check | A command that tests the work and passes or fails, such as lint, typecheck, tests or CI. | [setup.md B2](setup.md#b2-check-hooks) |
 | CHECK | The command that you type to make the inspector review the last finished chunk. | [README: quick start](README.md#quick-start) |
 | Chunk | The diff of one finished plan step. | [templates: inspector brief](templates.md#inspector-brief) |
@@ -45,13 +42,15 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Gate fallback | A gate whose consult failed, so that you decide how to go on. | [pattern.md](pattern.md) (MODES) |
 | GRILL | Mode 1, in which the pilot asks you about every decision. | [README: modes](README.md#the-three-modes) |
 | Hook | A command that Claude Code runs on an event, which blocks the agent and returns the error text when it exits with code 2. | [setup.md B2](setup.md#b2-check-hooks) |
+| IMPROVE | The quality scoring before any push, merge, tag or PR: a script picks the rubrics that the diff needs, and the pilot or read-only scoring agents score them. | [README: quality scoring](README.md#quality-scoring-improve) |
 | Inspector | A read-only helper on the strong tier that reviews a diff, returns PASS or ISSUES, and never changes files, runs tests or merges. | [README: who does what](README.md#who-does-what) |
 | ISSUES | The inspector's answer when it found problems, each with file:line. | [README: life of a task](README.md#the-life-of-one-task) |
 | JSON | The text format of the Claude Code settings files. | [setup.md A4](setup.md#a4-tier-map-and-user-settings) |
 | Lane | Long-running work in a separate Claude Code session on any machine, with its own worktree and branch, which the pilot briefs and tracks in SIDE. | [templates: lane entry](templates.md#side-lane-entry) |
-| Lesson | One line in `.crew/lessons.md` that the pilot writes when you correct its behavior, and follows in every later session. | [templates: lesson line](templates.md#lesson-line-crewlessonsmd) |
+| Lesson | One line in `.crew/lessons.md` that the pilot writes when you correct its behavior, and follows in every later session. | [README: lessons](README.md#lessons) |
 | Library trap | A library behavior that surprises its callers, which a repo documents with a warning instead of fixing the code. | [templates: inspector brief](templates.md#inspector-brief) |
-| Locked plan | The final plan in `.crew/plan.md`, from which the pilot works. | [README: life of a task](README.md#the-life-of-one-task) |
+| Limits | What you can set for mode 3 with your reply: optionally the most steps and the most rounds. Advisor questions have no limit. | [README: modes](README.md#the-three-modes) |
+| Locked plan | The final plan in `.crew/plan.md`, from which the pilot works. | [README: plans and specs](README.md#plans-and-specs) |
 | LOOP step | A plan step that repeats review rounds until the stop rule that you state holds. | [README: fix loop](README.md#the-fix-loop) |
 | Main line | The work of the current plan step, as opposed to the side fixes of sidecars. | [pattern-plan.md](pattern-plan.md) (PARALLEL WORK) |
 | Managed settings | Settings that an organization installs for all its users, which the session check does not read. | [setup.md C1](setup.md#c1-session-check) |
@@ -80,25 +79,27 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Reviewer | The `reviewer` agent file (opus, Write limited to `.crew/rounds/` by prompt), which runs in the review rounds and the final review, and writes its report to `.crew/rounds/`. | [README: fix loop](README.md#the-fix-loop) |
 | Risk marker | A property of a plan that makes G1 consult the advisor: a new dependency, more than 5 steps, changes across modules, a data migration, or an external or paid API. | [README: gates](README.md#the-four-gates) |
 | Routine track | The path for a change of at most 1 file whose fix fits in one sentence without a new API or dependency, with no plan and no gates. | [README: life of a task](README.md#the-life-of-one-task) |
-| Routing test | One test call per helper that shows that each helper runs on its tier. | [setup.md A9](setup.md#a9-routing-test) |
+| Routing test | One test call per helper that shows that each helper runs on its tier. | [setup.md A8](setup.md#a8-routing-test) |
 | Sandbox | An operating-system feature that limits the files and network that shell commands can reach. | [setup.md A7](setup.md#a7-environment-and-safety) |
 | Scout | A read-only helper on the cheap tier that does one narrow lookup and returns at most 25 lines with file:line. | [README: who does what](README.md#who-does-what) |
-| Self-check line | One line in the plan when G1 needs no consult: each step has one completion criterion, the order is sound, and the top 2 risks are named. | [README: example](README.md#one-task-in-60-seconds) |
-| Session check | A read-only script that the pilot runs at session start to report if the machine is ready for mode 3. | [setup.md C1](setup.md#c1-session-check) |
+| Self-check line | One line in the plan when G1 needs no consult: each step has one completion criterion, the order is sound, and the top 2 risks are named. | [README: plans and specs](README.md#plans-and-specs) |
+| Session check | A read-only script that the pilot runs at session start to report if the machine is ready for mode 3 and if the installed CREW files match the skill. | [setup.md C1](setup.md#c1-session-check) |
 | Sibling sweep | A search for every other place that states the same claim, so that one fix covers all of them. | [templates: fix-lane brief](templates.md#fix-lane-brief) |
 | SIDE | The section of the state file with the sidecar queue and the lane entries. | [templates: SIDE sidecar entry](templates.md#side-sidecar-entry) |
 | Sidecar | A background helper of the pilot's session that fixes one side finding on a tier that fits the fix: mid for simple, strong in its own worktree for complex, cheap for text-only. | [README: who does what](README.md#who-does-what) |
 | Skill | An instruction folder that an agent loads for one kind of task, at most 2 per plan step. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | SKILLS | The section of the state file with the active skills, your standing preferences and the dropped skills. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | Smoke test | A short test that only shows that the main function still runs. | [setup.md B2](setup.md#b2-check-hooks) |
-| SPEC | The file, issue or note that says what the work must do. The plan names it, and each criterion quotes it. | [templates: plan](templates.md#plan-crewplanmd) |
+| SPEC | The file, issue or note that says what the work must do. The plan names it, and each criterion quotes it. | [README: plans and specs](README.md#plans-and-specs) |
 | STATE | The section of the state file with what is done, the mode, the limits and the publish target. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | State file | The file `.crew/state.md` (at most 40 lines, plain text, out of git) where the pilot keeps the plan position, the status and the open decisions. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
+| State helper | A small command line program that updates one section or line of `.crew/state.md`, so the pilot does not rewrite the whole file. | [setup.md A11](setup.md#a11-state-helper) |
 | Subagent | A helper agent that the pilot starts inside its session, with its own model and tools. | [setup.md A5](setup.md#a5-agent-files) |
 | TASK | The section of the state file with the goal and the success criteria. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
-| /tasks | The Claude Code command that lists the background work of the session, including subagents. | [setup.md A9](setup.md#a9-routing-test) |
+| /tasks | The Claude Code command that lists the background work of the session, including subagents. | [setup.md A8](setup.md#a8-routing-test) |
 | Tier | A model class (strong, advisor, mid or cheap), which the tier map assigns to one model. | [setup.md A4](setup.md#a4-tier-map-and-user-settings) |
-| /usage | The Claude Code command that shows the session cost, the plan usage limits and activity stats. | [setup.md A9](setup.md#a9-routing-test) |
+| UI review | One page, `.crew/screenshots/index.html`, with a before and an after picture of each visible change that waits for the user; an approved change loses its pictures at once, and `.crew/screenshots/REVIEW.md` keeps the history. It is its own skill, crew-ui-compare. | [crew-ui-compare](../crew-ui-compare/SKILL.md) |
+| /usage | The Claude Code command that shows the session cost, the plan usage limits and activity stats. | [setup.md A8](setup.md#a8-routing-test) |
 | VERIFY | The section of the state file that says how to make sure that the task is done. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | VM | Virtual machine. | [setup.md A7](setup.md#a7-environment-and-safety) |
 | Work branch | A git branch for one task, so that no agent works on `main`. | [README: example](README.md#one-task-in-60-seconds) |
