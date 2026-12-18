@@ -57,7 +57,7 @@ pattern.md names model tiers only. This table maps each tier to a model. When mo
   }
   ```
 
-  `opusplan` plans on Opus and executes on Sonnet. `baseRef: head` makes a sidecar worktree start from your current commit, not from the default branch. Fable 5.2 needs Claude Code v2.1.321 or later. Some plans bill Fable to usage credits: then `/model` shows "Requires usage credits" on the Fable row, and you accept once with `/model fable`. Then switch the session back with `/model opusplan`. The `advisorModel` setting stays `fable`. No setting caps the advisor calls. The 5-consult cap is a pattern rule.
+  `opusplan` plans on Opus and executes on Sonnet. `baseRef: head` makes a sidecar worktree start from your current commit, not from the default branch. Fable 5.2 needs Claude Code v2.1.321 or later. Some plans bill Fable to usage credits: then `/model` shows "Requires usage credits" on the Fable row, and you accept once with `/model fable`. Then switch the session back with `/model opusplan`. The `advisorModel` setting stays `fable`. No setting caps the advisor calls, and the pattern sets no cap either: about 5 consults per task is a recommendation.
 - Expect: `/advisor` prints the Fable advisor, `/model` shows opusplan.
 - If not: update Claude Code (`claude update`). If the Fable row in `/model` is grayed out, or you use Bedrock, Vertex or Foundry, you have no Fable advisor. Setup goes on without it: CREW still runs, and each gate that needs a consult stops and asks you (pattern-plan.md GATES).
 - Optional: if a subagent without a `model` field must not inherit the pilot's model, set `CLAUDE_CODE_SUBAGENT_MODEL` (for example to `sonnet`) in the `env` block of the settings. The `model` field of an agent file wins over it.
@@ -164,7 +164,7 @@ Notes for mode 3 (no action unless they apply to you):
 
 Push and PR (pull request) need no ask rules. An ask rule on a push stalls mode 3.
 
-### A9. Routing test
+### A8. Routing test
 
 - Do (You): in a session, send `Use the Explore agent to find where the main entry file of this repo is`, then `Use the inspector agent to review the last commit`.
 - Expect: `/tasks` lists both subagents with their model (Explore on Haiku, inspector on Opus), and `/usage` shows tokens for both models.
@@ -172,25 +172,25 @@ Push and PR (pull request) need no ask rules. An ask rule on a push stalls mode 
 
 Run this test again after every Claude Code update or model change. Also run `/doctor` (Expect: no error lines), and make sure that CLAUDE.md, the agent files and the skills name no stale model, because sidecars inherit the project CLAUDE.md.
 
-### A10. Session check once
+### A9. Session check once
 
-- Do (Agent): run `node "$HOME/.claude/crew-tools/session-check.mjs"` once in any git repo (A12 installed it). Outside a repo it reads only the user settings.
+- Do (Agent): run `node "$HOME/.claude/crew-tools/session-check.mjs"` once in any git repo (A11 installed it). Outside a repo it reads only the user settings.
 - Expect: `environment ready for AFK: yes` if you want mode 3.
 - If not: the line names what is missing. Repeat A7.
 
-### A11. Board (optional)
+### A10. Board (optional)
 
 Optional: skip it to save tokens. The kanban board is its own skill, crew-board. Its SKILL.md has the setup, the rules and the CLI. Without `.crew/board.on` in a repo, CREW needs no board rules there.
 
-### A12. State helper
+### A11. State helper
 
-- Do (Agent): copy the folder `tools/` from the installed skill folder, with its subfolder `improve/` (trigger table and one rubric per group), to `~/.claude/crew-tools/` (do it again after a skill update, and then also redo A11 and A13 and compare the pattern text from B1 with `pattern.md` and `pattern-plan.md`). Then run `node "$HOME/.claude/crew-tools/state.mjs" lines` in any repo.
+- Do (Agent): copy the folder `tools/` from the installed skill folder, with its subfolder `improve/` (trigger table and one rubric per group), to `~/.claude/crew-tools/` (do it again after a skill update, and then also redo A10 and A12 and redo B1 in each CREW repo; the session check line `crew files` names what is outdated). Then run `node "$HOME/.claude/crew-tools/state.mjs" lines` in any repo.
 - Expect: it prints `0/40`, or the line count of the current `.crew/state.md`.
 - If not: Node 18 or later is required. Check `node --version`.
 
 Commands, run in the repo root: `set NEXT "step 4"` replaces a section, `add OPEN "line"` appends one, `rm OPEN "text"` removes lines that contain the text, `consult G1 "answer"` logs an advisor question as `G1 2`, `show [KEY]` prints a section or the file. One line per entry, and the file stays within 40 lines. A call costs about 40 tokens; rewriting the file costs about 700.
 
-### A13. UI compare
+### A12. UI compare
 
 - Do (Agent): run the setup in the crew-ui-compare skill (SKILL.md, Setup). It copies `ui-review.mjs` to `~/.claude/crew-ui-compare/`. pattern.md UI REVIEW uses it for every change a user can see, so do not skip it on a machine that works on a UI.
 - Expect: `node "$HOME/.claude/crew-ui-compare/ui-review.mjs" list` prints nothing and exits 0 in a temporary folder.
@@ -227,7 +227,7 @@ Commands, run in the repo root: `set NEXT "step 4"` replaces a section, `add OPE
 
 Rules for the hooks:
 
-- Repo without lint and tests: install the hooks anyway and let them run a smoke test or an assertion script that the pilot adds in the same task as a normal tracked file (not under `.crew/`, which is never committed). Hook command:
+- Repo without lint and tests: install the hooks anyway and let them run a smoke test or an assertion script that the pilot adds in the same task as a normal tracked file (not under `.crew/`, whose work files are never committed). Hook command:
 
   ```sh
   test -f scripts/check.sh || { echo 'scripts/check.sh missing - create it (smoke test/assertion script)' >&2; exit 2; }; scripts/check.sh || exit 2
@@ -241,20 +241,32 @@ Rules for the hooks:
 
 ### B3. Work files out of git
 
-The whole `.crew/` folder is local work state, not project history, so it is never committed (pattern-plan.md REPO-TRUTH).
+Ask the user once per repo, before the first commit: "Track the shared CREW files in git (pattern copies, lessons, scoring overrides), or keep all of .crew/ local?" Record the answer in DECISIONS. The work files of the pilot and the helpers (`state.md`, `plan.md`, `track.md`, `rounds/`, `scratch/`, `scoring/`, the board, the screenshots, and any file that a later version adds) stay out of git in both cases.
 
-- Do (Agent or you): run this once per clone. It also works in worktrees, and a second run adds no duplicate lines:
+- Do (Agent or you), answer "local" (the default): run this once per clone. It also works in worktrees, and a second run adds no duplicate lines:
 
   ```sh
   f="$(git rev-parse --git-path info/exclude)"; for p in .crew/; do grep -qxF "$p" "$f" 2>/dev/null || echo "$p" >> "$f"; done
   ```
 
-- Expect: `git status` does not list `.crew/state.md`, `.crew/plan.md`, `.crew/board.json`, `.crew/rounds/` or `.crew/scratch/`.
+- Do (Agent), answer "track": write `.crew/.gitignore` with this allowlist. Every file it does not name stays ignored, also new ones. If `.git/info/exclude` has the line `.crew/`, remove it, because it hides the allowlist.
+
+  ```
+  *
+  !.gitignore
+  !pattern.md
+  !pattern-plan.md
+  !templates.md
+  !lessons.md
+  !improve.json
+  ```
+
+- Expect: `git status` does not list `.crew/state.md`, `.crew/plan.md`, `.crew/board.json`, `.crew/rounds/` or `.crew/scratch/`. With "track", it lists only the allowlisted files.
 - If not: run the command in the repo root.
 
 ### B4. Commit
 
-- Do (Agent or you): commit `CLAUDE.md` and `.claude/settings.json` on a work branch. The files in `.crew/` are not committed: the plan track needs `.crew/pattern-plan.md` and `.crew/templates.md` (B1) in every clone, and so does the pointer variant with `.crew/pattern.md`. Merge it into the default branch.
+- Do (Agent or you): commit `CLAUDE.md` and `.claude/settings.json` on a work branch, with "track" also the allowlisted files in `.crew/`. Merge it into the default branch. With "local", every new clone needs B1 again, because the plan track and the pointer line need `.crew/pattern.md`, `.crew/pattern-plan.md` and `.crew/templates.md`. The session check (C1) reports missing copies.
 - Expect: `git status` lists no file under `.crew/`.
 - If not: run B3 again.
 
@@ -264,9 +276,9 @@ The whole `.crew/` folder is local work state, not project history, so it is nev
 
 The pilot runs this at every session start. Its result fills the picker line "environment ready for AFK: yes/no". It is read-only. It reads the deny rules, the ask rules and the sandbox from the user and project settings. It does not read managed settings.
 
-- Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-tools/session-check.mjs"` (A12 installed it). The command works in Git Bash and in PowerShell.
-- Expect: three lines, for example `deny 12, ask 0, secrets rule true, sandbox true`, `environment ready for AFK: yes` and `part A complete: yes (agent files 7/7)`.
-- If not: `secrets rule false` means no `Read(**/.env...)` deny rule exists (A7 step 1).  `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars.
+- Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-tools/session-check.mjs"` (A11 installed it). The command works in Git Bash and in PowerShell.
+- Expect: four lines, for example `deny 12, ask 0, secrets rule true, sandbox true`, `environment ready for AFK: yes`, `part A complete: yes (agent files 7/7)` and `crew files: current`.
+- If not: `secrets rule false` means no `Read(**/.env...)` deny rule exists (A7 step 1).  `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars. `crew files` names copies that are missing or differ from the installed skill, and the step that fixes them (B1 for `.crew/`, A11 for `~/.claude/crew-tools/`).
 - Repos with browser tests: run the smallest browser test file once. A missing-browser error turns the line into "no (browser missing)". A browser download (for example `npx playwright install chromium`) runs only after the user's yes.
 
 ### C2. Clean up after done
@@ -277,7 +289,7 @@ Run after the DONE-CHECKLIST passed. Goal: nothing of this task is left that nob
 - A worktree is deletable only when all hold: its entry is `verified` and merged (or its branch has no commit that is not in the target branch); `git -C <path> status --porcelain` prints nothing; no sidecar or lane is still using it.
 - Do (Agent or you): `git worktree remove <path>` without `--force`, then `git worktree prune`. A worktree that git refuses to remove stays, with the reason in ASK.
 - Local branches of removed worktrees: `git branch -d <name>`, which refuses an unmerged branch. A branch deletion is a G4 (c) action: in modes 1 and 2 list the names in one line and ask; in mode 3 skip it and put it in ASK.
-- Files: after the user has seen the final report (the logs are the evidence for G3), run `node "$HOME/.claude/crew-tools/state.mjs" done`, then delete `.crew/scratch/`, the files in `.crew/rounds/` except `state-*.md`, and `.crew/plan.md`. Keep `lessons.md`, the pattern files, `board.json` and `screenshots/` (open UI reviews and their history).
+- Files: after the user has seen the final report (the logs are the evidence for G3), run `node "$HOME/.claude/crew-tools/state.mjs" done`, then delete `.crew/scratch/`, the files in `.crew/rounds/` except the archives `state-*.md` and `track-*.md`, and `.crew/plan.md`. Keep `lessons.md`, the pattern files, `board.json` and `screenshots/` (open UI reviews and their history).
 - If the board is on, run `node "$HOME/.claude/crew-board/board.mjs" prune`: it removes the done cards (the page can do it too).
 - If `node "$HOME/.claude/crew-ui-compare/ui-review.mjs" list` prints a line, put it in the final report.
 - Finish with `git worktree list` and `git status --short`. Report one line: removed, kept and why.

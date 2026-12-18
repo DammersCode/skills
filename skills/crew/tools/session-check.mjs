@@ -28,9 +28,31 @@ export function report(s) {
   ].join('\n');
 }
 
+export const PATTERN_FILES = ['pattern.md', 'pattern-plan.md', 'templates.md'];
+const read = (f) => { try { return fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'); } catch { return null; } };
+const listFiles = (dir, rel = '') => fs.readdirSync(path.join(dir, rel), { withFileTypes: true })
+  .flatMap((e) => e.isDirectory() ? listFiles(dir, path.join(rel, e.name)) : [path.join(rel, e.name)]);
+
+// skillDir: the installed crew skill; toolsDir: ~/.claude/crew-tools; repo: the repo root
+export function freshness({ skillDir, toolsDir, repo = '.' }) {
+  if (!skillDir || !fs.existsSync(skillDir)) return 'crew files: skill folder not found';
+  const issues = [];
+  if (/You are running the CREW pattern/.test(read(path.join(repo, 'CLAUDE.md')) ?? '')) {
+    const missing = PATTERN_FILES.filter((f) => read(path.join(repo, '.crew', f)) === null);
+    const stale = PATTERN_FILES.filter((f) => !missing.includes(f) && read(path.join(repo, '.crew', f)) !== read(path.join(skillDir, f)));
+    if (missing.length) issues.push(`.crew/ misses ${missing.join(', ')} (redo B1)`);
+    if (stale.length) issues.push(`.crew/ ${stale.join(', ')} differ from the skill (redo B1)`);
+  }
+  const tools = path.join(skillDir, 'tools');
+  if (fs.existsSync(tools) && listFiles(tools).some((f) => read(path.join(tools, f)) !== read(path.join(toolsDir, f)))) issues.push('crew-tools differ from the skill (redo A11, A10, A12)');
+  return `crew files: ${issues.length ? issues.join('; ') : 'current'}`;
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const load = (files) => files.flatMap((f) => { try { return [JSON.parse(fs.readFileSync(f, 'utf8'))]; } catch { return []; } });
-  const user = load([path.join(os.homedir(), '.claude/settings.json')]);
+  const home = path.join(os.homedir(), '.claude');
+  const user = load([path.join(home, 'settings.json')]);
   const project = load(['.claude/settings.json', '.claude/settings.local.json']);
-  console.log(report(summarize({ user, project })));
+  const skillDir = [path.join('.claude', 'skills', 'crew'), path.join(home, 'skills', 'crew')].find((d) => fs.existsSync(d));
+  console.log(report(summarize({ user, project })) + '\n' + freshness({ skillDir, toolsDir: path.dirname(fileURLToPath(import.meta.url)) }));
 }

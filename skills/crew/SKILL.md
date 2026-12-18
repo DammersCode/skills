@@ -1,6 +1,6 @@
 ---
 name: crew
-version: 0.0.74
+version: 0.0.75
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern. One pilot session (opusplan - Opus plans, Sonnet executes) is the only conversation partner. A Fable advisor can answer one question at each of 4 gates (G1-G4), and the user or the pilot decides. Cheap scouts do lookups, sidecars and lanes fix on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. 3 modes (1 GRILL / 2 FOCUSED / 3 AFK), checks in hooks and CI (exit-2 hooks, CI backstop), guarded environment (deny rules, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or use a CREW command (CHECK).
 ---
 
@@ -14,20 +14,20 @@ GLOSSARY.md defines every term, including the two that are easy to mix up: gate 
 
 - `pattern.md` - the binding core rules. Activation copies it to `.crew/pattern.md` and adds one pointer line to the project CLAUDE.md, so it is active in every session in the repo. Do not reword them.
 - `pattern-plan.md` - the plan-track rules (gates, planning, sidecars, done checklist). Activation copies it to `.crew/pattern-plan.md`; the pilot reads it only on the plan track.
-- `tools/` - `session-check.mjs` (AFK readiness) `state.mjs` (updates `.crew/state.md` and `.crew/track.md` with one short command) and `improve-select.mjs` with `improve/` (the trigger table and one rubric per scoring group; it picks the groups from the diff after a plan). Installed by setup.md A12.
+- `tools/` - `session-check.mjs` (AFK readiness) `state.mjs` (updates `.crew/state.md` and `.crew/track.md` with one short command) and `improve-select.mjs` with `improve/` (the trigger table and one rubric per scoring group; it picks the groups from the diff after a plan). Installed by setup.md A11.
 - `setup.md` - Part A once per machine (tier map, advisor, agent files, bootstrap line, safety, routing test), Part B once per repo (pattern in CLAUDE.md, check hooks, git exclude), Part C every session (session check).
 - `templates.md` - briefs for the inspector, reviewers, the prober and fix lanes, the state file skeleton, the SIDE entries, the round, consult and lesson log lines, the DECISIONS line, the prior-art result and the publish command.
 - The optional kanban board is its own skill, `crew-board` (on when `.crew/board.on` exists). The before/after review of visible changes is the skill `crew-ui-compare`. pattern.md names both.
-- `README.md` - the overview for humans: example, diagrams, gates, modes, quick start.
+- `README.md` - the overview for humans: quick start, commands, example, diagrams, gates, modes table, plans and specs, lessons, IMPROVE, safety, what CREW changes and writes.
 - `GLOSSARY.md` - every term in one sentence.
 
 ## Setup (once per machine)
 
-Read setup.md Part A in full and follow it in order. Its first paragraph says when to skip it. Back up first, show every change as a diff, and apply it only after the user's yes. Step A9 is a routing test: one trivial scout and one inspector call, with evidence quoted from /tasks and /usage. No evidence means not verified.
+Read setup.md Part A in full and follow it in order. Its first paragraph says when to skip it. Back up first, show every change as a diff, and apply it only after the user's yes. Step A8 is a routing test: one trivial scout and one inspector call, with evidence quoted from /tasks and /usage. No evidence means not verified.
 
 ## Activation (once per repo)
 
-Run setup.md Part B: the pattern in the project CLAUDE.md (B1), the check hooks (B2), the git exclude for the whole `.crew/` folder (B3, once per clone), and the commit by the user (B4).
+Run setup.md Part B: the pattern in the project CLAUDE.md (B1), the check hooks (B2), the git choice for `.crew/` (B3: all local, or the shared files tracked by an allowlist), and the commit by the user (B4).
 
 Repos without the pattern: the bootstrap line (setup.md A6) makes the session state one line and ask the user, instead of working without the pattern.
 

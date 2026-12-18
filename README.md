@@ -6,7 +6,7 @@ A skills repo for Claude Code and other agents that support agent skills. A skil
 
 | Skill | Version | What it does |
 | --- | --- | --- |
-| [crew](skills/crew/README.md) | 0.0.74 | A working pattern that saves tokens, for Claude Code and Claude models only. One main session talks to you. An advisor model answers a question when a gate needs it. Cheap helpers look things up, and helpers sized to the fix make fixes. Three modes, and checks in hooks and CI (continuous integration). |
+| [crew](skills/crew/README.md) | 0.0.75 | A working pattern that saves tokens, for Claude Code and Claude models only. One main session talks to you. An advisor model answers a question when a gate needs it. Cheap helpers look things up, and helpers sized to the fix make fixes. Three modes, and checks in hooks and CI (continuous integration). |
 | [crew-board](skills/crew-board/README.md) | 0.0.1 | The optional kanban board for crew: a local page per repo that shows the pilot's tasks; requires crew. |
 | [crew-ui-compare](skills/crew-ui-compare/README.md) | 0.0.1 | A before and an after screenshot of each visible change on one review page, deleted when you approve it, with a history table; requires crew. |
 | [quill](skills/quill/README.md) | 0.0.2 | Writes a finished email in your voice from raw notes and the previous email; delivers an Outlook-ready HTML file. |
