@@ -3,7 +3,7 @@
 "Set up CREW" runs Part A on this machine. "Activate CREW" runs Part B in the current repo. Part C runs at the start of every CREW session. Each step says what to do, what you see when it worked, and what to do if not. Each "Do" names who acts: "You" for a command that you type, "Agent" for work that the agent does after your yes.
 
 - Part A runs once per machine. It changes user-level files in `~/.claude/` (on Windows `%USERPROFILE%\.claude\`), which apply to every repo.
-- Part B runs once per repo. It changes committed repo files. Step B3 changes a local git file, so it runs once per clone.
+- Part B runs once per repo. It changes committed repo files. Step B3 with the default answer changes a local git file, so it runs once per clone.
 - Part C runs at every session start.
 
 Run the shell commands in this file in Git Bash, macOS Terminal or a Linux shell. The terms are in [GLOSSARY.md](GLOSSARY.md).
@@ -278,7 +278,7 @@ The pilot runs this at every session start. Its result fills the picker line "en
 
 - Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-tools/session-check.mjs"` (A11 installed it). The command works in Git Bash and in PowerShell.
 - Expect: four lines, for example `deny 12, ask 0, secrets rule true, sandbox true`, `environment ready for AFK: yes`, `part A complete: yes (agent files 7/7)` and `crew files: current`.
-- If not: `secrets rule false` means no `Read(**/.env...)` deny rule exists (A7 step 1).  `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars. `crew files` names copies that are missing or differ from the installed skill, and the step that fixes them (B1 for `.crew/`, A11 for `~/.claude/crew-tools/`).
+- If not: `secrets rule false` means no `Read(**/.env...)` deny rule exists (A7 step 1).  `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars. `crew files` names copies that are missing or differ from the installed skill, and the step that fixes them (B1 for `.crew/`, A11 for `~/.claude/crew-tools/`). With tracked copies, a difference can mean that your installed skill is older than the repo: update the skill first, then redo B1.
 - Repos with browser tests: run the smallest browser test file once. A missing-browser error turns the line into "no (browser missing)". A browser download (for example `npx playwright install chromium`) runs only after the user's yes.
 
 ### C2. Clean up after done
@@ -296,5 +296,5 @@ Run after the DONE-CHECKLIST passed. Goal: nothing of this task is left that nob
 
 ## Remove CREW
 
-- From a repo: delete the pattern (or the pointer line and `.crew/pattern.md`) from `CLAUDE.md` and the three hooks from `.claude/settings.json`, and commit. In each later session in that repo, the bootstrap line asks: reply that you accept a session without CREW.
+- From a repo: delete the pattern (or the pointer line and `.crew/pattern.md`) from `CLAUDE.md` and the three hooks from `.claude/settings.json`, with "track" also the tracked files in `.crew/` and `.crew/.gitignore`, and commit. In each later session in that repo, the bootstrap line asks: reply that you accept a session without CREW.
 - From the machine: restore the backups from A2. The restore also removes settings that you changed after A2, so compare the files first. Then delete the A5 agent files in `~/.claude/agents/` (`inspector.md`, `prober.md`, `sidecar.md`, `sidecar-complex.md`, `sidecar-lite.md`, `reviewer.md`, `Explore.md`) unless the backup has a file of the same name, and delete the folders `~/.claude/crew-board/`, `~/.claude/crew-ui-compare/` and `~/.claude/crew-tools/` and the bootstrap line in `~/.claude/CLAUDE.md`. Last, delete the skill folders `~/.claude/skills/crew/`, `~/.claude/skills/crew-board/` and `~/.claude/skills/crew-ui-compare/`.

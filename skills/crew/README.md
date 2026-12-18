@@ -221,7 +221,7 @@ Setup shows every change as a diff first and applies it only after your yes. Det
 | Once per repo (Part B) | `CLAUDE.md` | One pointer line to `.crew/pattern.md` (B1). |
 | | `.claude/settings.json` | 3 check hooks with the repo's own lint, typecheck and test commands; a failed check blocks with exit 2 (B2). They run for every Claude Code user of the repo. |
 | | `.git/info/exclude` or `.crew/.gitignore` | Your choice (B3): keep all of `.crew/` local (default, once per clone), or track the shared files with an allowlist in `.crew/.gitignore`. Work files stay out of git either way. |
-| Every session (Part C) | nothing | The session check reads the settings and fills "environment ready for AFK" in the picker. It also reports `.crew/` copies and `~/.claude/crew-tools/` files that are missing or older than the installed skill, with the step that fixes them. |
+| Every session (Part C) | nothing | The session check reads the settings and fills "environment ready for AFK" in the picker. It also reports `.crew/` copies and `~/.claude/crew-tools/` files that are missing or differ from the installed skill, with the step that fixes them. |
 
 ## What CREW writes in your repo
 
