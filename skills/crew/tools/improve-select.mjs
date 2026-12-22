@@ -59,15 +59,17 @@ const merge = (base, over) => {
   return out;
 };
 
+// Without cwd: the shipped config, with no repo overrides.
 export function loadConfig(cwd) {
   const cfg = JSON.parse(fs.readFileSync(path.join(HERE, 'improve/groups.json'), 'utf8'));
+  if (!cwd) return cfg;
   try { return merge(cfg, JSON.parse(fs.readFileSync(path.join(cwd, '.crew/improve.json'), 'utf8'))); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   return cfg;
 }
 
 // The diff of the working tree against ref, with the untracked files as added lines.
-export function changedFiles(cwd, ref, cfg) {
-  const files = parseDiff(git(['-c', 'core.quotepath=false', 'diff', '--unified=0', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', ref], cwd), cfg.ignore.map(re));
+export function changedFiles(cwd, ref, cfg, diffArgs = []) {
+  const files = parseDiff(git(['-c', 'core.quotepath=false', 'diff', '--unified=0', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', ...diffArgs, ref], cwd), cfg.ignore.map(re));
   const known = new Set(files.map((f) => f.name));
   for (const name of tryGit(['-c', 'core.quotepath=false', 'ls-files', '--others', '--exclude-standard'], cwd).split('\n').filter(Boolean)) {
     if (known.has(name) || cfg.ignore.some((x) => re(x).test(name))) continue;

@@ -194,7 +194,7 @@ The same folder holds `guard.mjs`, which finds checks that a diff makes weaker (
 
 - `node "$HOME/.claude/crew-tools/guard.mjs"` compares the working tree with the merge base of `main` or `master`; on that branch itself it checks only uncommitted work, so name the start with `--base <ref>`. It exits 0 when nothing is open and 1 on an `OPEN` line.
 - `guard.mjs allow <id> "<reason>"` accepts one finding after the user's word and stores it in `.crew/guard-allow.json`. The finding stays visible as `ALLOWED`.
-- To leave out files, for example fixtures, add a path pattern to `ignore` in `.crew/improve.json`. IMPROVE then leaves them out too.
+- To leave out files, for example fixtures, add a path pattern to `ignore` in `.crew/improve.json`. IMPROVE then leaves them out too, and the guard still names their findings as `IGNORED`.
 
 ### A12. UI compare
 

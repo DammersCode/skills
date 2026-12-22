@@ -4,6 +4,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { baseOf, changedFiles, loadConfig } from './improve-select.mjs';
 
@@ -79,6 +80,9 @@ const HINT = {
   'fewer-tests': 'restore the tests',
 };
 
+// In these languages the test runner finds a test by its file name, so a renamed file can drop out of the run.
+const NAMED_TESTS = [JS, PY, GO];
+
 const count = (list) => list.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map());
 
 // Text that a move took out in one place and put back in another does not count.
@@ -97,12 +101,15 @@ function testCases(f) {
     if (!isCase.test(l)) return [];
     return [(ATTRIBUTE.test(l) ? `${l.trim()} ${h[side].slice(i + 1).find((x) => x.trim() && !ATTRIBUTE.test(x))?.trim() ?? ''}` : l).trim()];
   }));
-  return { name: f.name, hunks: f.hunks, added: of('added'), removed: of('removed') };
+  const lost = NAMED_TESTS.some((l) => l.test(f.name)) && !TEST_FILE.test(f.name) ? '(not in a test file) ' : '';
+  return { name: f.name, hunks: f.hunks, added: of('added').map((t) => lost + t), removed: of('removed').map((t) => lost + t) };
 }
 
-export function findWeakened(files) {
+// baseText(file) is the old content: an approval must not cover a second, later copy of the same line.
+export function findWeakened(files, baseText = () => '') {
+  const flat = (t) => t.trim().replace(/\s+/g, ' ');
   const found = [];
-  const hit = (rule, file, text) => found.push({ rule, file, text: text.trim().replace(/\s+/g, ' ').slice(0, 160) });
+  const hit = (rule, file, text) => found.push({ rule, file, text: flat(text) });
   for (const f of withoutMoves(files)) {
     for (const [rule, where, what, except] of LINE_RULES) {
       if (where.test(f.name) && !except?.test(f.name)) for (const l of f.added) if (what.test(l)) hit(rule, f.name, l);
@@ -127,9 +134,9 @@ export function findWeakened(files) {
   const seen = new Map();
   return found.map((x) => {
     const key = `${x.rule}|${x.file}|${x.text}`;
-    const n = (seen.get(key) ?? 0) + 1;
+    const n = (seen.get(key) ?? flat(baseText(x.file)).split(x.text).length - 1) + 1;
     seen.set(key, n);
-    return { id: crypto.createHash('sha256').update(`${key}|${n}`).digest('hex').slice(0, 8), ...x };
+    return { id: crypto.createHash('sha256').update(`${key}|${n}`).digest('hex').slice(0, 8), ...x, text: x.text.slice(0, 160) };
   });
 }
 
@@ -140,9 +147,14 @@ const readAllowed = (cwd) => {
 export function guard({ cwd = process.cwd(), base } = {}) {
   const ref = baseOf(cwd, base);
   const allowed = readAllowed(cwd);
-  const all = findWeakened(changedFiles(cwd, ref, loadConfig(cwd)));
+  const baseText = (file) => { try { return execFileSync('git', ['show', `${ref}:${file}`], { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } };
+  const repoIgnore = loadConfig(cwd).ignore.map((p) => new RegExp(p, 'i'));
+  const found = findWeakened(changedFiles(cwd, ref, loadConfig(), ['--no-renames']), baseText);
+  const ignored = found.filter((x) => repoIgnore.some((p) => p.test(x.file)));
+  const all = found.filter((x) => !ignored.includes(x));
   return {
     base: ref,
+    ignored,
     open: all.filter((x) => !Object.hasOwn(allowed, x.id)),
     allowed: all.filter((x) => Object.hasOwn(allowed, x.id)).map((x) => ({ ...x, reason: allowed[x.id].reason })),
   };
@@ -160,9 +172,10 @@ export function allow({ cwd = process.cwd(), base, id, reason }) {
 
 export function format(r) {
   return [
-    `GUARD base ${r.base}: ${r.open.length} open, ${r.allowed.length} allowed`,
+    `GUARD base ${r.base}: ${r.open.length} open, ${r.allowed.length} allowed, ${r.ignored.length} ignored`,
     ...r.open.map((x) => `OPEN ${x.id} ${x.rule} ${x.file} | ${x.text} | ${HINT[x.rule]}`),
     ...r.allowed.map((x) => `ALLOWED ${x.id} ${x.rule} ${x.file} | ${x.reason}`),
+    ...r.ignored.map((x) => `IGNORED ${x.id} ${x.rule} ${x.file} | by ignore in .crew/improve.json`),
   ].join('\n');
 }
 

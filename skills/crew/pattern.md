@@ -56,7 +56,7 @@ REPORTING:
 - Unasked, always: the plan (for approval), compaction-reconcile mismatches, G4 material events (max 3 lines: decision, BRAIN's answer, cost/impact), skill drop flags.
 - State the review depth in the done-report (templates.md: by risk, 0-2).
 
-GUARD: before "done" and before any push, on every track, run `node "$HOME/.claude/crew-tools/guard.mjs"`: it lists checks the diff weakens (suppressions, skipped or removed tests, empty catch, looser config). Fix each OPEN line. Only the user accepts one (then `allow <id> "<reason>"`; mode 3: ASK). The done-report names ALLOWED lines.
+GUARD: before "done" and before any push, on every track, run `node "$HOME/.claude/crew-tools/guard.mjs"`: it lists checks the diff weakens (suppressions, skipped or removed tests, empty catch, looser config). Fix each OPEN line. Only the user accepts one (then `allow <id> "<reason>"`; mode 3: ASK). The done-report names ALLOWED and IGNORED lines.
 
 SKILL FIT: session check prints "skill fit: missing": read the named file and offer the user fitting skills once.
 

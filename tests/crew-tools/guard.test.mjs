@@ -111,6 +111,35 @@ describe('guard finds weakened checks', () => {
   });
 });
 
+describe('no quiet way around the guard', () => {
+  it('reports tests that leave the run through a rename', () => {
+    put('a.test.ts', "it('one', () => {});\nit('two', () => {});\n");
+    commit();
+    git('mv', 'a.test.ts', 'a.ts');
+    expect(open()).toEqual(['fewer-tests a.test.ts']);
+    git('mv', 'a.ts', 'a.test.ts.bak');
+    expect(open()).toEqual(['fewer-tests a.test.ts']);
+    git('mv', 'a.test.ts.bak', 'b.test.ts');
+    expect(open()).toEqual([]);
+  });
+
+  it('shows findings in files that the repo ignores', () => {
+    put('.crew/improve.json', '{ "ignore": ["^fixtures/"] }');
+    put('fixtures/a.ts', '// @ts-ignore\n');
+    expect(open()).toEqual([]);
+    expect(format(guard({ cwd: dir, base: 'base' }))).toMatch(/IGNORED \w+ suppress fixtures\/a\.ts/);
+  });
+
+  it('does not reuse an approval for a later copy of the same line', () => {
+    put('src/a.ts', '// @ts-ignore\na();\n');
+    allow({ cwd: dir, base: 'base', id: guard({ cwd: dir, base: 'base' }).open[0].id, reason: 'known' });
+    expect(open()).toEqual([]);
+    commit();
+    put('src/a.ts', '// @ts-ignore\na();\n// @ts-ignore\nb();\n');
+    expect(open()).toEqual(['suppress src/a.ts']);
+  });
+});
+
 describe('allow', () => {
   it('accepts one finding with a reason and still reports it', () => {
     put('src/a.ts', '// @ts-ignore\na();\n// @ts-ignore\nb();\n');
