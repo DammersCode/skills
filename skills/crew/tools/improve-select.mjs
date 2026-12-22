@@ -23,12 +23,17 @@ export function baseOf(cwd, given) {
 export function parseDiff(text, ignore) {
   const files = [];
   let file = null;
+  let hunk = null;
   for (const line of text.split('\n')) {
     if (line.startsWith('diff --git ')) {
       const name = line.slice(line.lastIndexOf(' b/') + 3);
-      file = ignore.some((re) => re.test(name)) ? null : { name, added: [] };
+      file = ignore.some((re) => re.test(name)) ? null : { name, added: [], removed: [], hunks: [] };
+      hunk = null;
       if (file) files.push(file);
-    } else if (file && line.startsWith('+') && !line.startsWith('+++')) file.added.push(line.slice(1));
+    } else if (!file) continue;
+    else if (line.startsWith('@@')) file.hunks.push((hunk = { added: [], removed: [] }));
+    else if (hunk && line.startsWith('+')) { file.added.push(line.slice(1)); hunk.added.push(line.slice(1)); }
+    else if (hunk && line.startsWith('-')) { file.removed.push(line.slice(1)); hunk.removed.push(line.slice(1)); }
   }
   return files;
 }
@@ -54,19 +59,33 @@ const merge = (base, over) => {
   return out;
 };
 
-export function select({ cwd = process.cwd(), base, force = [] } = {}) {
-  let cfg = JSON.parse(fs.readFileSync(path.join(HERE, 'improve/groups.json'), 'utf8'));
-  try { cfg = merge(cfg, JSON.parse(fs.readFileSync(path.join(cwd, '.crew/improve.json'), 'utf8'))); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  const ref = baseOf(cwd, base);
-  const files = parseDiff(git(['diff', '--unified=0', '--no-color', '--no-ext-diff', ref], cwd), cfg.ignore.map(re));
+export function loadConfig(cwd) {
+  const cfg = JSON.parse(fs.readFileSync(path.join(HERE, 'improve/groups.json'), 'utf8'));
+  try { return merge(cfg, JSON.parse(fs.readFileSync(path.join(cwd, '.crew/improve.json'), 'utf8'))); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  return cfg;
+}
+
+// The diff of the working tree against ref, with the untracked files as added lines.
+export function changedFiles(cwd, ref, cfg) {
+  const files = parseDiff(git(['-c', 'core.quotepath=false', 'diff', '--unified=0', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', ref], cwd), cfg.ignore.map(re));
   const known = new Set(files.map((f) => f.name));
-  for (const name of tryGit(['ls-files', '--others', '--exclude-standard'], cwd).split('\n').filter(Boolean)) {
+  for (const name of tryGit(['-c', 'core.quotepath=false', 'ls-files', '--others', '--exclude-standard'], cwd).split('\n').filter(Boolean)) {
     if (known.has(name) || cfg.ignore.some((x) => re(x).test(name))) continue;
     try {
       const full = path.join(cwd, name);
-      if (fs.statSync(full).size < 1 << 20) files.push({ name, added: fs.readFileSync(full, 'utf8').split('\n') });
+      if (fs.statSync(full).size < 1 << 20) {
+        const added = fs.readFileSync(full, 'utf8').split('\n');
+        files.push({ name, added, removed: [], hunks: [{ added, removed: [] }] });
+      }
     } catch { /* unreadable file: skip */ }
   }
+  return files;
+}
+
+export function select({ cwd = process.cwd(), base, force = [] } = {}) {
+  const cfg = loadConfig(cwd);
+  const ref = baseOf(cwd, base);
+  const files = changedFiles(cwd, ref, cfg);
   const isTest = (f) => re(cfg.test).test(f.name);
   const isCode = (f) => re(cfg.code).test(f.name) && !isTest(f);
   const codeLines = files.filter(isCode).reduce((n, f) => n + f.added.length, 0);

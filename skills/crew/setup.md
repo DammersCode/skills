@@ -190,6 +190,12 @@ Optional: skip it to save tokens. The kanban board is its own skill, crew-board.
 
 Commands, run in the repo root: `set NEXT "step 4"` replaces a section, `add OPEN "line"` appends one, `rm OPEN "text"` removes lines that contain the text, `consult G1 "answer"` logs an advisor question as `G1 2`, `show [KEY]` prints a section or the file. One line per entry, and the file stays within 40 lines. A call costs about 40 tokens; rewriting the file costs about 700.
 
+The same folder holds `guard.mjs`, which finds checks that a diff makes weaker (pattern.md GUARD). Run it in the repo root:
+
+- `node "$HOME/.claude/crew-tools/guard.mjs"` compares the working tree with the merge base of `main` or `master`; on that branch itself it checks only uncommitted work, so name the start with `--base <ref>`. It exits 0 when nothing is open and 1 on an `OPEN` line.
+- `guard.mjs allow <id> "<reason>"` accepts one finding after the user's word and stores it in `.crew/guard-allow.json`. The finding stays visible as `ALLOWED`.
+- To leave out files, for example fixtures, add a path pattern to `ignore` in `.crew/improve.json`. IMPROVE then leaves them out too.
+
 ### A12. UI compare
 
 - Do (Agent): run the setup in the crew-ui-compare skill (SKILL.md, Setup). It copies `ui-review.mjs` to `~/.claude/crew-ui-compare/`. pattern.md UI REVIEW uses it for every change a user can see, so do not skip it on a machine that works on a UI.
@@ -218,7 +224,7 @@ Commands, run in the repo root: `set NEXT "step 4"` replaces a section, `add OPE
   ```
 
   - PostToolUse runs after each Edit or Write. The hook reads the changed path from the JSON on its stdin (`tool_input.file_path`), for example `f=$(node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).tool_input?.file_path||''))"); [ -z "$f" ] || npx eslint "$f" || exit 2`.
-  - TaskCompleted runs when an agent marks an item of its task list as done. It needs Claude Code v2.1.290 or later. Use for example `npx jest --changedSince <base>` or `pytest --ff`.
+  - TaskCompleted runs when an agent marks an item of its task list as done. It needs Claude Code v2.1.290 or later. To make GUARD block here, put `{ g="$HOME/.claude/crew-tools/guard.mjs"; [ ! -f "$g" ] || node "$g" 1>&2 || exit 2; };` in front of the test command. People without crew-tools are not blocked. Use for example `npx jest --changedSince <base>` or `pytest --ff`.
   - Stop runs when the pilot finishes a reply. Claude Code stops this loop after 8 blocks in a row. The `git status` test skips the suite on a clean tree, so Stop checks uncommitted work only; committed work is checked by TaskCompleted and CI. If the full suite takes minutes, run a fast subset in Stop and leave the full suite to TaskCompleted and CI.
   - Example for a Node.js repo with TypeScript: PostToolUse `npx eslint "$f" && npx tsc --noEmit`, TaskCompleted `npm test`, Stop `npm test && npx tsc --noEmit`.
 - Do (You): run `/hooks` and make sure that the three hooks are listed. Then ask the agent to add a lint error to one source file, for example an unused variable.
@@ -259,6 +265,8 @@ Ask the user once per repo, before the first commit: "Track the shared CREW file
   !templates.md
   !lessons.md
   !improve.json
+  !guard-allow.json
+  !skills.md
   ```
 
 - Expect: `git status` does not list `.crew/state.md`, `.crew/plan.md`, `.crew/board.json`, `.crew/rounds/` or `.crew/scratch/`. With "track", it lists only the allowlisted files.
@@ -270,6 +278,12 @@ Ask the user once per repo, before the first commit: "Track the shared CREW file
 - Expect: `git status` lists no file under `.crew/`.
 - If not: run B3 again.
 
+### B5. Skills for the stack
+
+- Do (Agent): follow [skill-fit.md](skill-fit.md). It reads the stack from the manifests, takes known matches, searches the rest (also for stacks like C#) and shows a table: skill with link, for what, why here, what it brings, risk. Nothing is installed before your answer.
+- Expect: `.crew/skills.md` exists, and the session check prints `skill fit: done`.
+- If not: the session check prints `skill fit: missing`, and the pilot offers the table in the next session.
+
 ## Part C: every session
 
 ### C1. Session check
@@ -277,7 +291,7 @@ Ask the user once per repo, before the first commit: "Track the shared CREW file
 The pilot runs this at every session start. Its result fills the picker line "environment ready for AFK: yes/no". It is read-only. It reads the deny rules, the ask rules and the sandbox from the user and project settings. It does not read managed settings.
 
 - Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-tools/session-check.mjs"` (A11 installed it). The command works in Git Bash and in PowerShell.
-- Expect: four lines, for example `deny 12, ask 0, secrets rule true, sandbox true`, `environment ready for AFK: yes`, `part A complete: yes (agent files 7/7)` and `crew files: current`.
+- Expect: five lines in a CREW repo, for example `deny 12, ask 0, secrets rule true, sandbox true`, `environment ready for AFK: yes`, `part A complete: yes (agent files 7/7)` `crew files: current` and `skill fit: done`.
 - If not: `secrets rule false` means no `Read(**/.env...)` deny rule exists (A7 step 1).  `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars. `crew files` names copies that are missing or differ from the installed skill, and the step that fixes them (B1 for `.crew/`, A11 for `~/.claude/crew-tools/`). With tracked copies, a difference can mean that your installed skill is older than the repo: update the skill first, then redo B1.
 - Repos with browser tests: run the smallest browser test file once. A missing-browser error turns the line into "no (browser missing)". A browser download (for example `npx playwright install chromium`) runs only after the user's yes.
 
@@ -289,7 +303,7 @@ Run after the DONE-CHECKLIST passed. Goal: nothing of this task is left that nob
 - A worktree is deletable only when all hold: its entry is `verified` and merged (or its branch has no commit that is not in the target branch); `git -C <path> status --porcelain` prints nothing; no sidecar or lane is still using it.
 - Do (Agent or you): `git worktree remove <path>` without `--force`, then `git worktree prune`. A worktree that git refuses to remove stays, with the reason in ASK.
 - Local branches of removed worktrees: `git branch -d <name>`, which refuses an unmerged branch. A branch deletion is a G4 (c) action: in modes 1 and 2 list the names in one line and ask; in mode 3 skip it and put it in ASK.
-- Files: after the user has seen the final report (the logs are the evidence for G3), run `node "$HOME/.claude/crew-tools/state.mjs" done`, then delete `.crew/scratch/`, the files in `.crew/rounds/` except the archives `state-*.md` and `track-*.md`, and `.crew/plan.md`. Keep `lessons.md`, the pattern files, `board.json` and `screenshots/` (open UI reviews and their history).
+- Files: after the user has seen the final report (the logs are the evidence for G3), run `node "$HOME/.claude/crew-tools/state.mjs" done`, then delete `.crew/scratch/`, the files in `.crew/rounds/` except the archives `state-*.md` and `track-*.md`, and `.crew/plan.md`. Keep `lessons.md`, `skills.md`, `guard-allow.json`, the pattern files, `board.json` and `screenshots/` (open UI reviews and their history).
 - If the board is on, run `node "$HOME/.claude/crew-board/board.mjs" prune`: it removes the done cards (the page can do it too).
 - If `node "$HOME/.claude/crew-ui-compare/ui-review.mjs" list` prints a line, put it in the final report.
 - Finish with `git worktree list` and `git status --short`. Report one line: removed, kept and why.

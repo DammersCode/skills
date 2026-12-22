@@ -1,6 +1,7 @@
 ---
 name: quill-learn
-version: 0.0.2
+metadata:
+  version: "0.0.3"
 description: Calibrate the email voice of the quill skill. Runs scoring rounds or learns from the user's own emails, into quill's voice files. Use when the user says "calibrate" or "learn mode" about email writing, or wants to change or extend the email voice or style.
 ---
 

@@ -40,7 +40,8 @@ Helper permission prompts appear in your session.
 | A status question | At most 5 lines from `.crew/state.md`, plus the number of advisor consults so far. |
 | A correction ("don't do X, do Y") | The pilot saves it as a [lesson](#lessons) and confirms in 1 line. |
 | "Looks good" on a UI change | The pilot runs `approve <id>` at once: crew-ui-compare deletes the before and after pictures and keeps a history line. |
-| "I am done" | Before any push, merge, tag or PR that follows, the pilot runs [IMPROVE](#quality-scoring-improve) on the diff, also without a plan. |
+| "I am done" | Before any push, merge, tag or PR that follows, the pilot runs [GUARD](#guard) and [IMPROVE](#quality-scoring-improve) on the diff, also without a plan. |
+| "Find skills for this repo" | The pilot shows a [table of skills](#skills-for-your-stack) for your stack. You pick, it installs. |
 | A publish request ("open the PR") | The pilot runs the command, or prints it for you. |
 
 ## One task in 60 seconds
@@ -84,7 +85,7 @@ The number of consults has no limit; about 5 per task is a recommendation. If a 
 | Gate | When it fires | Who decides | Cost |
 | --- | --- | --- | --- |
 | G1 plan gate | Before the plan locks, if the plan has a risk marker: a new dependency, more than 5 steps, changes across modules, a data migration, or an external or paid API. Otherwise the pilot writes a self-check line. | Every mode: you confirm the plan. | 1 consult or none |
-| G2 stuck gate | When the same error failed twice with the same fix approach. | Mode 1: you. Modes 2 and 3: the pilot. | 1 consult |
+| G2 stuck gate | When the same error failed twice with the same fix approach. The pilot first tests 3 or more possible causes on a real run and attaches the output. | Mode 1: you. Modes 2 and 3: the pilot. | 1 consult |
 | G3 done gate | Before "done", if the plan locked again, G2 fired, or the inspector returned ISSUES. | Mode 1: you. Modes 2 and 3: the pilot. | 1 consult or none |
 | G4 decision gate | Before a costly, architectural, irreversible or security-relevant decision. | Modes 1 and 2: you. Mode 3: the pilot decides cost and architecture while advisor questions remain, and never runs an irreversible or security-relevant action. | 1 consult per plan step, for all its decisions |
 
@@ -164,6 +165,7 @@ self-check: one criterion per step yes, order sound yes, top risks large reports
 - SPEC: the first line names what the work must do: a file, an issue, a PR or an earlier note. `SPEC: none` makes the success criteria of the task the spec. The inspector and G3 check the work against it, and a change that no SPEC line asks for is a finding.
 - Steps: a numbered list. Each step names its files and one completion criterion that quotes its SPEC line, plus at most 2 skills.
 - Self-check: a plan without a risk marker gets this line in place of a G1 consult.
+- Docs: a step that uses a library API follows the official docs of the installed version, and the step names the URL.
 - Prior art: before a large step or a new mechanism, a scout searches for 2 or 3 open-source projects that solved it, and the result goes next to the step. Ideas only, no copied code without a licence check.
 - Replans: all changes to the plan go into one replan window. Added, removed or reordered steps, or new files, trigger G1 again.
 - Loop steps: a step that repeats review rounds and fixes until a stop rule holds (see [the fix loop](#the-fix-loop)). Each round adds one line to `.crew/rounds/log.md`.
@@ -183,6 +185,31 @@ CREW learns from your corrections. When you correct the pilot's behavior or a de
 - Not every correction is a lesson: a change of the task is a replan, and a style or content preference (language, detail level) goes to SKILLS in `.crew/state.md`. The pilot names the class it chose.
 - You can delete any lesson at any time. Ask the pilot, or edit the file.
 - Lessons belong to one clone, unless you track them in git (B3). To carry them to another clone or machine without tracking, copy `lessons.md` there, or ask the pilot to merge two files.
+
+## Skills for your stack
+
+CREW is a base for every stack and holds no rules for one framework. Specialist skills come from their own authors. Once per repo, the pilot reads your manifests, takes known matches (for example react-doctor for React, dotnet/skills for C#), searches the web and the skills index for the rest, and shows a table:
+
+| Column | Content |
+| --- | --- |
+| Skill | Name with a link. |
+| For what | The job it does. |
+| Why in this repo | The file and version that make it fit. |
+| What it brings | The gain, and what CREW does without it. |
+| Cost and risk | Author, stars or installs, licence, scripts or network use. |
+
+You reply with the numbers. Nothing is installed before that, and a declined skill does not come back. The answer is in `.crew/skills.md`. A new language or framework in a plan starts the search again for that part only. Rules: [skill-fit.md](skill-fit.md).
+
+## Guard
+
+An agent can make a check pass by making it weaker. Before "done" and before any push, `guard.mjs` reads the diff and lists:
+
+- new suppressions, such as `eslint-disable`, `# noqa` or `#pragma warning disable`,
+- skipped tests, and files with fewer tests than before,
+- empty catch blocks and "not implemented" stubs,
+- looser config: compiler and lint rules turned off, a lower coverage limit, CI steps that may fail.
+
+It knows JavaScript and TypeScript, Python, C#, Java, Kotlin, Go, Rust, Ruby, PHP and Swift. It costs no agent and does not count old or moved lines. The pilot fixes each line, or you accept it with a reason, and the done report names what you accepted. It reads lines, not syntax trees: a marker inside a string counts too, and a catch block that was only emptied is missed.
 
 ## Quality scoring (IMPROVE)
 
@@ -215,13 +242,13 @@ Setup shows every change as a diff first and applies it only after your yes. Det
 | | `~/.claude/settings.json` | Deny rules that block reads of `.env`, keys, tokens and credentials (A7); mode 3 needs them. A sandbox on macOS, Linux and WSL2, needed for Bash sidecars in mode 3; never on native Windows, where Claude Code would not start. Optional: trust sentences for auto mode. |
 | | `~/.claude/agents/` | 7 agent files: inspector, prober, reviewer, sidecar, sidecar-complex, sidecar-lite, and Explore on the cheap tier (A5). |
 | | `~/.claude/CLAUDE.md` | The bootstrap line: a session in a repo without CREW says so and asks you (A6). |
-| | `~/.claude/crew-tools/` | `session-check.mjs`, `state.mjs`, `improve-select.mjs` and the rubrics (A11). Copy again after every skill update. |
+| | `~/.claude/crew-tools/` | `session-check.mjs`, `state.mjs`, `guard.mjs`, `improve-select.mjs` and the rubrics (A11). Copy again after every skill update. |
 | | `~/.claude/crew-ui-compare/` | `ui-review.mjs` for the UI review (A12). Needed on any machine that works on a UI. |
 | | `~/.claude/crew-board/` | The kanban board (A10). Optional. |
 | Once per repo (Part B) | `CLAUDE.md` | One pointer line to `.crew/pattern.md` (B1). |
 | | `.claude/settings.json` | 3 check hooks with the repo's own lint, typecheck and test commands; a failed check blocks with exit 2 (B2). They run for every Claude Code user of the repo. |
 | | `.git/info/exclude` or `.crew/.gitignore` | Your choice (B3): keep all of `.crew/` local (default, once per clone), or track the shared files with an allowlist in `.crew/.gitignore`. Work files stay out of git either way. |
-| Every session (Part C) | nothing | The session check reads the settings and fills "environment ready for AFK" in the picker. It also reports `.crew/` copies and `~/.claude/crew-tools/` files that are missing or differ from the installed skill, with the step that fixes them. |
+| Every session (Part C) | nothing | The session check reads the settings and fills "environment ready for AFK" in the picker. It also says if the skill table is still missing, and reports `.crew/` copies and `~/.claude/crew-tools/` files that are missing or differ from the installed skill, with the step that fixes them. |
 
 ## What CREW writes in your repo
 
@@ -239,6 +266,8 @@ Everything lives in `.crew/`. "Git" says what B3 does with each file: with the d
 | `scoring/` | IMPROVE | Scoring reports and fix plans. | Kept | Ignored |
 | `scratch/` | Prober | Throwaway tests. | Deleted | Ignored |
 | `improve.json` | You, optional | Repo overrides for the scoring groups. | Kept | Tracked |
+| `skills.md` | [Skills for your stack](#skills-for-your-stack) | The stack, and the skills you installed or declined. | Kept | Tracked |
+| `guard-allow.json` | You accept a [guard](#guard) finding | The finding and your reason. | Kept | Tracked |
 | `board.on`, `board.json` | crew-board, optional | The kanban board. | Done cards pruned | Ignored |
 | `screenshots/` | crew-ui-compare | Before and after pictures, `REVIEW.md` history. | Pictures deleted on approval, history kept | Ignored |
 
@@ -251,7 +280,8 @@ Everything lives in `.crew/`. "Git" says what B3 does with each file: with the d
 | [`SKILL.md`](SKILL.md) | the agent | Entry point: setup, activation, the mode picker. |
 | [`pattern.md`](pattern.md) | the agent | The binding core rules, loaded in every session. |
 | [`pattern-plan.md`](pattern-plan.md) | the agent | The plan-track rules, read only when planning. |
-| [`tools/`](tools/) | the pilot | `state.mjs` (short commands that update `.crew/state.md` and `.crew/track.md`), `session-check.mjs`, and `improve-select.mjs` with `improve/` (the trigger table and one rubric per scoring group). |
+| [`tools/`](tools/) | the pilot | `state.mjs` (short commands that update `.crew/state.md` and `.crew/track.md`), `session-check.mjs`, `guard.mjs` (finds weakened checks), and `improve-select.mjs` with `improve/` (the trigger table and one rubric per scoring group). |
+| [`skill-fit.md`](skill-fit.md) | the pilot | How to find skills for a stack and offer them. |
 | [`setup.md`](setup.md) | you and the agent | Setup and removal. |
 | [`templates.md`](templates.md) | the agent | Briefs, file layouts, log lines. |
 | [`crew-board`](../crew-board/README.md) | you and the pilot | A separate skill: the optional kanban board, one per repo. The pilot mirrors its tasks, you watch them. |

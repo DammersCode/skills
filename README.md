@@ -6,11 +6,11 @@ A skills repo for Claude Code and other agents that support agent skills. A skil
 
 | Skill | Version | What it does |
 | --- | --- | --- |
-| [crew](skills/crew/README.md) | 0.0.75 | A working pattern that saves tokens, for Claude Code and Claude models only. One main session talks to you. An advisor model answers a question when a gate needs it. Cheap helpers look things up, and helpers sized to the fix make fixes. Three modes, and checks in hooks and CI (continuous integration). |
-| [crew-board](skills/crew-board/README.md) | 0.0.1 | The optional kanban board for crew: a local page per repo that shows the pilot's tasks; requires crew. |
-| [crew-ui-compare](skills/crew-ui-compare/README.md) | 0.0.1 | A before and an after screenshot of each visible change on one review page, deleted when you approve it, with a history table; requires crew. |
-| [quill](skills/quill/README.md) | 0.0.2 | Writes a finished email in your voice from raw notes and the previous email; delivers an Outlook-ready HTML file. |
-| [quill-learn](skills/quill-learn/README.md) | 0.0.2 | Calibrates quill's voice files; requires quill. |
+| [crew](skills/crew/README.md) | 0.0.76 | A working pattern that saves tokens, for Claude Code and Claude models only. One main session talks to you. An advisor model answers a question when a gate needs it. Cheap helpers look things up, and helpers sized to the fix make fixes. Three modes, and checks in hooks and CI (continuous integration). |
+| [crew-board](skills/crew-board/README.md) | 0.0.2 | The optional kanban board for crew: a local page per repo that shows the pilot's tasks; requires crew. |
+| [crew-ui-compare](skills/crew-ui-compare/README.md) | 0.0.2 | A before and an after screenshot of each visible change on one review page, deleted when you approve it, with a history table; requires crew. |
+| [quill](skills/quill/README.md) | 0.0.3 | Writes a finished email in your voice from raw notes and the previous email; delivers an Outlook-ready HTML file. |
+| [quill-learn](skills/quill-learn/README.md) | 0.0.3 | Calibrates quill's voice files; requires quill. |
 
 ## Install and update
 
@@ -31,7 +31,7 @@ The update replaces each installed skill folder as a whole. Local edits inside a
 ## Layout
 
 ```
-skills/<name>/SKILL.md    agent entry (frontmatter: name, version, description)
+skills/<name>/SKILL.md    agent entry (frontmatter: name, metadata.version, description)
 skills/<name>/README.md   human overview of that skill only
 skills/<name>/...         the skill's other files
 docs/                     repo-level test material (quill A/B test suite)

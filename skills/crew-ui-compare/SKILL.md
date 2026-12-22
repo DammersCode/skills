@@ -1,6 +1,7 @@
 ---
 name: crew-ui-compare
-version: 0.0.1
+metadata:
+  version: "0.0.2"
 description: Before and after screenshots for every visible UI change in a CREW repo - one review page (.crew/screenshots/index.html), one history table (.crew/screenshots/REVIEW.md), and cleanup as soon as the user approves a change. Requires the crew skill. Use when a change touches anything a user can see (app UI, styles, examples, docs site), when the user approves or rejects a UI change, and before any report, pause or handoff while UI reviews are open.
 ---
 

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { countAgents, freshness, report, summarize } from '../../skills/crew/tools/session-check.mjs';
+import { countAgents, freshness, report, skillFit, summarize } from '../../skills/crew/tools/session-check.mjs';
 
 const secrets = { permissions: { deny: ['Read(**/.env)', 'Read(**/*.pem)'] } };
 const check = (user, project = [], agents = 7) => summarize({ user, project }, agents);
@@ -93,6 +93,15 @@ describe('crew files', () => {
     fs.rmSync(path.join(s.repo, '.crew'), { recursive: true });
     fs.writeFileSync(path.join(s.repo, 'CLAUDE.md'), 'other');
     expect(freshness(s)).toBe('crew files: current');
+  });
+
+  it('asks for the skill table until .crew/skills.md exists, and only in a CREW repo', () => {
+    const s = setup();
+    expect(skillFit(s)).toBe(`skill fit: missing (${path.resolve(s.skillDir, 'skill-fit.md')})`);
+    put(s.repo, '.crew/skills.md', 'STACK: none');
+    expect(skillFit(s)).toBe('skill fit: done');
+    fs.writeFileSync(path.join(s.repo, 'CLAUDE.md'), 'other');
+    expect(skillFit(s)).toBe(null);
   });
 
   it('says so when the skill folder is missing', () => {

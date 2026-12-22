@@ -55,7 +55,7 @@ The pilot writes this when it drafts the plan; it locks on the user's yes. Each 
 
 ```
 SPEC: <file, issue, PR or note, or none>
-<n>. <step> - files <globs> - criterion <one verifiable condition, quoting the SPEC line> - skills <max 2>
+<n>. <step> - files <globs> - criterion <one verifiable condition, quoting the SPEC line> - skills <max 2> - docs <URL and version, if the step uses a library API>
 self-check: one criterion per step <yes|no>, order sound <yes|no>, top risks <1>; <2>
 ```
 
@@ -101,6 +101,15 @@ The pilot appends this after each review round of a LOOP step.
 R<n> <date> must-fix <m> (regressions <r>, new <d>) commits <sha,...> report .crew/rounds/<n>-*.md
 ```
 
+## G2 evidence (in the consult question)
+
+The pilot collects this after the same error failed twice, before it asks the advisor.
+
+```
+error: <signature>, reproduced with <command>
+H<1-n>: <possible cause> - probe <log line or test> - output "<decisive line>" - <confirmed|rejected|open>
+```
+
 ## Consult log line (.crew/state.md OPEN)
 
 The pilot adds the first line after each consult with the advisor. It adds a "skipped" line when a consult fails.
@@ -141,6 +150,7 @@ The pilot sends this when the DONE-CHECKLIST holds. Review depth: 0 for docs-onl
 ```
 Done: <task>. Checks: <command: summary line>, commit <sha>. Consults <n>. Review depth <0|1|2>: <reason>.
 <the line from ui-review.mjs list, if it prints one>
+<each ALLOWED line from guard.mjs, if there is one>
 ```
 
 ## Publish command (after DONE-CHECKLIST)

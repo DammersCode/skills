@@ -35,12 +35,13 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Fix lane | A sidecar or a lane that fixes review findings and shows a failing test before the fix. | [templates: fix-lane brief](templates.md#fix-lane-brief) |
 | FOCUSED | Mode 2, the default, in which the pilot asks you only about hard decisions. | [README: modes](README.md#the-three-modes) |
 | G1 plan gate | The gate before the plan locks, with a consult only if the plan has a risk marker. | [README: gates](README.md#the-four-gates) |
-| G2 stuck gate | The gate after the same error failed twice with the same fix approach. | [README: gates](README.md#the-four-gates) |
+| G2 stuck gate | The gate after the same error failed twice with the same fix approach; the pilot first collects evidence from a real run. | [README: gates](README.md#the-four-gates) |
 | G3 done gate | The gate before "done", with a consult only if something changed after G1. | [README: gates](README.md#the-four-gates) |
 | G4 decision gate | The gate before a costly, architectural, irreversible or security-relevant decision. | [README: gates](README.md#the-four-gates) |
 | Gate | One of the four fixed points G1 to G4 where the pilot can consult the advisor. | [README: gates](README.md#the-four-gates) |
 | Gate fallback | A gate whose consult failed, so that you decide how to go on. | [pattern.md](pattern.md) (MODES) |
 | GRILL | Mode 1, in which the pilot asks you about every decision. | [README: modes](README.md#the-three-modes) |
+| GUARD | The script `guard.mjs`, which lists the checks that a diff makes weaker (suppressions, skipped or removed tests, empty catch blocks, stubs, looser config); each line is fixed, or you accept it with a reason. | [README: guard](README.md#guard) |
 | Hook | A command that Claude Code runs on an event, which blocks the agent and returns the error text when it exits with code 2. | [setup.md B2](setup.md#b2-check-hooks) |
 | IMPROVE | The quality scoring before any push, merge, tag or PR: a script picks the rubrics that the diff needs, and the pilot or read-only scoring agents score them. | [README: quality scoring](README.md#quality-scoring-improve) |
 | Inspector | A read-only helper on the strong tier that reviews a diff, returns PASS or ISSUES, and never changes files, runs tests or merges. | [README: who does what](README.md#who-does-what) |
@@ -88,6 +89,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | SIDE | The section of the state file with the sidecar queue and the lane entries. | [templates: SIDE sidecar entry](templates.md#side-sidecar-entry) |
 | Sidecar | A background helper of the pilot's session that fixes one side finding on a tier that fits the fix: mid for simple, strong in its own worktree for complex, cheap for text-only. | [README: who does what](README.md#who-does-what) |
 | Skill | An instruction folder that an agent loads for one kind of task, at most 2 per plan step. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
+| Skill fit | The table of skills for the stack of your repo that the pilot offers once; your answer goes in `.crew/skills.md`. | [skill-fit.md](skill-fit.md) |
 | SKILLS | The section of the state file with the active skills, your standing preferences and the dropped skills. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | Smoke test | A short test that only shows that the main function still runs. | [setup.md B2](setup.md#b2-check-hooks) |
 | SPEC | The file, issue or note that says what the work must do. The plan names it, and each criterion quotes it. | [README: plans and specs](README.md#plans-and-specs) |

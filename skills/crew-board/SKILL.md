@@ -1,6 +1,7 @@
 ---
 name: crew-board
-version: 0.0.1
+metadata:
+  version: "0.0.2"
 description: The optional CREW kanban board - a local page, one per repo, that mirrors the pilot's tasks from .crew/board.json. Requires the crew skill. Use when .crew/board.on exists in a CREW repo (pattern.md BOARD sends you here at session start), or when the user asks to set up, turn on or turn off the CREW board.
 ---
 

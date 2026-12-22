@@ -1,6 +1,7 @@
 ---
 name: crew
-version: 0.0.75
+metadata:
+  version: "0.0.76"
 description: Set up and run the CREW pattern - a token-efficient Claude Code working pattern. One pilot session (opusplan - Opus plans, Sonnet executes) is the only conversation partner. A Fable advisor can answer one question at each of 4 gates (G1-G4), and the user or the pilot decides. Cheap scouts do lookups, sidecars and lanes fix on a tier sized to the fix, an inspector reviews diffs and a prober tests behavior. 3 modes (1 GRILL / 2 FOCUSED / 3 AFK), checks in hooks and CI (exit-2 hooks, CI backstop), guarded environment (deny rules, sandbox, cloud sessions). Use when the user asks to set up or activate CREW, install the CREW pattern into a repo, pick a CREW mode, or use a CREW command (CHECK).
 ---
 
@@ -14,7 +15,8 @@ GLOSSARY.md defines every term, including the two that are easy to mix up: gate 
 
 - `pattern.md` - the binding core rules. Activation copies it to `.crew/pattern.md` and adds one pointer line to the project CLAUDE.md, so it is active in every session in the repo. Do not reword them.
 - `pattern-plan.md` - the plan-track rules (gates, planning, sidecars, done checklist). Activation copies it to `.crew/pattern-plan.md`; the pilot reads it only on the plan track.
-- `tools/` - `session-check.mjs` (AFK readiness, and `.crew/` copies or crew-tools that differ from the skill), `state.mjs` (updates `.crew/state.md` and `.crew/track.md` with one short command) and `improve-select.mjs` with `improve/` (the trigger table and one rubric per scoring group; it picks the groups from the diff after a plan). Installed by setup.md A11.
+- `tools/` - `session-check.mjs` (AFK readiness, and `.crew/` copies or crew-tools that differ from the skill), `state.mjs` (updates `.crew/state.md` and `.crew/track.md` with one short command), `guard.mjs` (finds checks that the diff weakens) and `improve-select.mjs` with `improve/` (the trigger table and one rubric per scoring group; it picks the groups from the diff after a plan). Installed by setup.md A11.
+- `skill-fit.md` - how the pilot finds skills for the stack of a repo and offers them in a table. The session check names it until `.crew/skills.md` exists.
 - `setup.md` - Part A once per machine (tier map, advisor, agent files, bootstrap line, safety, routing test), Part B once per repo (pattern in CLAUDE.md, check hooks, git exclude), Part C every session (session check).
 - `templates.md` - briefs for the inspector, reviewers, the prober and fix lanes, the state file skeleton, the SIDE entries, the round, consult and lesson log lines, the DECISIONS line, the prior-art result and the publish command.
 - The optional kanban board is its own skill, `crew-board` (on when `.crew/board.on` exists). The before/after review of visible changes is the skill `crew-ui-compare`. pattern.md names both.

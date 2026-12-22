@@ -48,11 +48,17 @@ export function freshness({ skillDir, toolsDir, repo = '.' }) {
   return `crew files: ${issues.length ? issues.join('; ') : 'current'}`;
 }
 
+// The skill table is offered once per repo; .crew/skills.md holds the user's answer.
+export function skillFit({ skillDir, repo = '.' }) {
+  if (!skillDir || !/You are running the CREW pattern/.test(read(path.join(repo, 'CLAUDE.md')) ?? '')) return null;
+  return read(path.join(repo, '.crew/skills.md')) === null ? `skill fit: missing (${path.resolve(skillDir, 'skill-fit.md')})` : 'skill fit: done';
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const load = (files) => files.flatMap((f) => { try { return [JSON.parse(fs.readFileSync(f, 'utf8'))]; } catch { return []; } });
   const home = path.join(os.homedir(), '.claude');
   const user = load([path.join(home, 'settings.json')]);
   const project = load(['.claude/settings.json', '.claude/settings.local.json']);
   const skillDir = [path.join('.claude', 'skills', 'crew'), path.join(home, 'skills', 'crew')].find((d) => fs.existsSync(d));
-  console.log(report(summarize({ user, project })) + '\n' + freshness({ skillDir, toolsDir: path.dirname(fileURLToPath(import.meta.url)) }));
+  console.log([report(summarize({ user, project })), freshness({ skillDir, toolsDir: path.dirname(fileURLToPath(import.meta.url)) }), skillFit({ skillDir })].filter(Boolean).join('\n'));
 }
