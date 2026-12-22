@@ -123,6 +123,17 @@ describe('no quiet way around the guard', () => {
     expect(open()).toEqual([]);
   });
 
+  it('reports a rename inside tests/ that drops the test name, and a move to an ignored folder', () => {
+    put('.crew/improve.json', '{ "ignore": ["^fixtures/"] }');
+    put('tests/a.test.ts', "it('one', () => {});\n");
+    put('fixtures/keep.md', 'x\n');
+    commit();
+    git('mv', 'tests/a.test.ts', 'tests/a.ts');
+    expect(open()).toEqual(['fewer-tests tests/a.test.ts']);
+    git('mv', 'tests/a.ts', 'fixtures/a.test.ts');
+    expect(open()).toEqual(['fewer-tests tests/a.test.ts']);
+  });
+
   it('shows findings in files that the repo ignores', () => {
     put('.crew/improve.json', '{ "ignore": ["^fixtures/"] }');
     put('fixtures/a.ts', '// @ts-ignore\n');

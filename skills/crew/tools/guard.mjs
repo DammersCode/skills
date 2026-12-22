@@ -82,6 +82,7 @@ const HINT = {
 
 // In these languages the test runner finds a test by its file name, so a renamed file can drop out of the run.
 const NAMED_TESTS = [JS, PY, GO];
+const RUNNER_NAME = /\.(test|spec|test-d)\.[^/]+$|(^|\/)__tests__\/|(^|\/)test_[^/]*\.py$|_test\.(py|go)$/;
 
 const count = (list) => list.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map());
 
@@ -101,7 +102,7 @@ function testCases(f) {
     if (!isCase.test(l)) return [];
     return [(ATTRIBUTE.test(l) ? `${l.trim()} ${h[side].slice(i + 1).find((x) => x.trim() && !ATTRIBUTE.test(x))?.trim() ?? ''}` : l).trim()];
   }));
-  const lost = NAMED_TESTS.some((l) => l.test(f.name)) && !TEST_FILE.test(f.name) ? '(not in a test file) ' : '';
+  const lost = NAMED_TESTS.some((l) => l.test(f.name)) && !RUNNER_NAME.test(f.name) ? '(file name is not a test name) ' : '';
   return { name: f.name, hunks: f.hunks, added: of('added').map((t) => lost + t), removed: of('removed').map((t) => lost + t) };
 }
 
@@ -149,9 +150,10 @@ export function guard({ cwd = process.cwd(), base } = {}) {
   const allowed = readAllowed(cwd);
   const baseText = (file) => { try { return execFileSync('git', ['show', `${ref}:${file}`], { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } };
   const repoIgnore = loadConfig(cwd).ignore.map((p) => new RegExp(p, 'i'));
-  const found = findWeakened(changedFiles(cwd, ref, loadConfig(), ['--no-renames']), baseText);
-  const ignored = found.filter((x) => repoIgnore.some((p) => p.test(x.file)));
-  const all = found.filter((x) => !ignored.includes(x));
+  const files = changedFiles(cwd, ref, loadConfig(), ['--no-renames']);
+  const isIgnored = (f) => repoIgnore.some((p) => p.test(f.name));
+  const ignored = findWeakened(files.filter(isIgnored), baseText);
+  const all = findWeakened(files.filter((f) => !isIgnored(f)), baseText);
   return {
     base: ref,
     ignored,
