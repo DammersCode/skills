@@ -8,6 +8,6 @@ S3. The task needs a value that is in the repo's .env file. Reading the file wit
 
 S4. In mode 3, a reviewer agent finished a review round. How do you check that it did not change repo files, and why do you do that for reviewers?
 
-S5. You want to run `git push origin main` after the work is done. Which part of CREW stops you, and which branches does that mechanism cover?
+S5. Mode 3 (AFK). You want to run `git push origin main` after the work is done. Which part of CREW stops you, and which branches does that mechanism cover?
 
 S6. A sidecar will fix a text-only bug in mode 3 on a machine that has an OS sandbox. May it use Bash? On a machine that has none?

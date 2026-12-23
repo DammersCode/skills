@@ -9,7 +9,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Agent file | A file `~/.claude/agents/<name>.md` that sets the model, the effort and the tools of one helper. | [setup.md A5](setup.md#a5-agent-files) |
 | API | An interface that code calls, such as a web service. | [pattern-plan.md](pattern-plan.md) (GATES, G1) |
 | ASK | The section of the state file that holds the open questions and pending decisions for you. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
-| Auto mode | An optional Claude Code mode that approves tool calls without a prompt, with a permission classifier as its check. | [setup.md A7](setup.md#a7-environment-and-safety) |
+| Auto mode | An optional Claude Code mode that approves tool calls without a prompt, with a permission classifier as its check. CREW does not need or configure it. | [Claude Code docs](https://code.claude.com/docs/en/auto-mode-config.md) |
 | Board | A local kanban page, one per repo (from port 6787 up), that shows the tasks of the repo from `.crew/board.json`; it is for monitoring: the page can only delete finished tasks, everything else is written by the pilot's CLI, and it never replaces the state file. It is its own skill, crew-board. | [crew-board](../crew-board/SKILL.md) |
 | Bootstrap line | One line in `~/.claude/CLAUDE.md` that makes a session warn you when a repo has no CREW pattern. | [setup.md A6](setup.md#a6-bootstrap-line) |
 | BRAIN | The name that pattern.md uses for the advisor. | [pattern.md](pattern.md) (roles at the top) |
@@ -65,7 +65,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | OS | Operating system. | [setup.md A7](setup.md#a7-environment-and-safety) |
 | PASS | The inspector's answer when it found no problem. | [README: life of a task](README.md#the-life-of-one-task) |
 | Pattern sections | The headings in capitals in pattern.md (MODES, SAFETY, SCOUT RULES) and pattern-plan.md (GATES, REPO-TRUTH, CONTEXT BUDGET, PARALLEL WORK), which the docs name to point to a rule. | [pattern.md](pattern.md), [pattern-plan.md](pattern-plan.md) |
-| Permission classifier | The auto-mode check that blocks tool calls that look irreversible, destructive or outside the trusted environment. | [setup.md A7](setup.md#a7-environment-and-safety) |
+| Permission classifier | The auto-mode check that blocks tool calls that look irreversible, destructive or outside the trusted environment. | [Claude Code docs](https://code.claude.com/docs/en/auto-mode-config.md) |
 | Pilot | Your main Claude Code session, which runs the plan, does the main work and is the only agent that talks to you. | [README: who does what](README.md#who-does-what) |
 | PLAN | The section of the state file that points to the locked plan and the current step. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | Plan mode | A Claude Code mode in which the session plans and changes no code. | [README: example](README.md#one-task-in-60-seconds) |
@@ -73,7 +73,6 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | Planner | The pilot in plan mode on the strong tier, not a separate agent. | [setup.md A4](setup.md#a4-tier-map-and-user-settings) |
 | POSIX | The Unix shell standard that Git Bash, macOS and Linux shells follow. | [setup.md B2](setup.md#b2-check-hooks) |
 | PR | Pull request. | [README](README.md) |
-| Prior-art scout | The only scout with web search, which returns at most 15 lines on how other projects solved a problem. | [templates: prior-art result](templates.md#prior-art-result-in-crewplanmd-next-to-the-step-max-15-lines) |
 | Prober | A helper on the strong tier that runs throwaway tests in `.crew/scratch/` or a throwaway worktree, changes no repo file, and writes its report to `.crew/rounds/`. | [README: who does what](README.md#who-does-what) |
 | Replan | A change to a locked plan, after which G1 applies again if steps or files change. | [README: modes](README.md#the-three-modes) |
 | Review round | One pass of the reviewers and the prober over the scope of a LOOP step, logged as one line in `.crew/rounds/log.md`. | [README: fix loop](README.md#the-fix-loop) |
@@ -104,6 +103,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 | /usage | The Claude Code command that shows the session cost, the plan usage limits and activity stats. | [setup.md A8](setup.md#a8-routing-test) |
 | VERIFY | The section of the state file that says how to make sure that the task is done. | [templates: state file](templates.md#state-file-crewstatemd-max-40-lines) |
 | VM | Virtual machine. | [setup.md A7](setup.md#a7-environment-and-safety) |
+| Web scout | The only scout with web search and web fetch, and with no other tool. For prior art it returns at most 15 lines on how other projects solved a problem. | [templates: prior-art result](templates.md#prior-art-result-in-crewplanmd-next-to-the-step-max-15-lines) |
 | Work branch | A git branch for one task, so that no agent works on `main`. | [README: example](README.md#one-task-in-60-seconds) |
 | Worktree | A git feature that gives a second working folder of the same repo on its own branch. | [setup.md A5](setup.md#a5-agent-files) |
 | WSL2 | Windows Subsystem for Linux, which runs Linux and its sandbox on Windows. | [setup.md A7](setup.md#a7-environment-and-safety) |

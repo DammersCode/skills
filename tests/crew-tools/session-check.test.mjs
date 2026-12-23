@@ -37,22 +37,22 @@ describe('session check', () => {
 });
 
 describe('part A complete', () => {
-  it('needs the secrets rule and all eight agent files', () => {
+  it('needs the secrets rule and all nine agent files', () => {
     expect(check([secrets]).partA).toBe(true);
     expect(check([secrets], [], ['brain.md']).partA).toBe(false);
     expect(check([]).partA).toBe(false);
   });
 
   it('reports the count in its own line', () => {
-    expect(report(check([secrets]))).toContain('part A complete: yes (agent files 8/8)');
-    expect(report(check([secrets], [], ['brain.md']))).toContain('part A complete: no (agent files 7/8, missing brain.md: redo A5, then A8)');
+    expect(report(check([secrets]))).toContain('part A complete: yes (agent files 9/9)');
+    expect(report(check([secrets], [], ['brain.md']))).toContain('part A complete: no (agent files 8/9, missing brain.md: redo A5, then A8)');
   });
 
   it('names the agent files that a folder misses', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crew-agents-'));
-    expect(missingAgents(dir)).toHaveLength(8);
+    expect(missingAgents(dir)).toHaveLength(9);
     for (const n of ['inspector.md', 'prober.md', 'crew-scout.md', 'other.md']) fs.writeFileSync(path.join(dir, n), 'x');
-    expect(missingAgents(dir)).toEqual(['brain.md', 'sidecar.md', 'sidecar-complex.md', 'sidecar-lite.md', 'reviewer.md']);
+    expect(missingAgents(dir)).toEqual(['brain.md', 'web-scout.md', 'sidecar.md', 'sidecar-complex.md', 'sidecar-lite.md', 'reviewer.md']);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });

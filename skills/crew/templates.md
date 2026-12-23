@@ -51,10 +51,11 @@ Report max 10 lines: files, commits, test output lines, extras, deviations.
 
 ## Plan (.crew/plan.md)
 
-The pilot writes this when it drafts the plan; it locks on the user's yes. Each step has one completion criterion and lists the files it touches. If the plan has no risk marker, G1 needs no consult, and the pilot adds the self-check line instead.
+The pilot writes this when it drafts the plan; it locks on the user's yes. Each step has one completion criterion and lists the files it touches. If the plan has no risk marker, G1 needs no consult, and the pilot adds the self-check line instead. PUBLISH names every tag, release, and push or merge to a branch other than the work branch that the plan allows; the user sees it before the yes.
 
 ```
 SPEC: <file, issue, PR or note, or none>
+PUBLISH: <push, merge, tag or release, with the target, or none>
 <n>. <step> - files <globs> - criterion <one verifiable condition, quoting the SPEC line> - skills <max 2> - docs <URL and version, if the step uses a library API>
 self-check: one criterion per step <yes|no>, order sound <yes|no>, top risks <1>; <2>
 ```
@@ -150,7 +151,7 @@ The pilot adds this after each decision of the user.
 
 ## Prior-art result (in .crew/plan.md next to the step, max 15 lines)
 
-The prior-art scout returns this before a large plan step or a new mechanism.
+The web-scout returns this before a large plan step or a new mechanism.
 
 ```
 <owner/repo>@<commit> - <licence> - technique: <one line> - copy/avoid: <one line> - idea only: <yes|no>
@@ -168,7 +169,7 @@ Done: <task>. Checks: <command: summary line>, commit <sha>. Consults <n>. Revie
 
 ## Publish command (after DONE-CHECKLIST)
 
-The pilot hands this to the user when the work is ready to publish and the user has not asked it to run the command.
+The pilot hands this to the user when the work is ready to publish and neither the request nor the PUBLISH line of the plan names it.
 
 ```
 Ready to publish: <target>. Run: <exact command>. Checks: <check output lines, commit>.

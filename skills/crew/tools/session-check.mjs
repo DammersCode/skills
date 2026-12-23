@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const AGENT_FILES = ['inspector', 'brain', 'prober', 'sidecar', 'sidecar-complex', 'sidecar-lite', 'reviewer', 'Explore'].map((n) => n + '.md');
+export const AGENT_FILES = ['inspector', 'brain', 'web-scout', 'prober', 'sidecar', 'sidecar-complex', 'sidecar-lite', 'reviewer', 'Explore'].map((n) => n + '.md');
 export const missingAgents = (dir = path.join(os.homedir(), '.claude', 'agents')) => AGENT_FILES.filter((f) => !fs.existsSync(path.join(dir, f)) && !(f === 'Explore.md' && fs.existsSync(path.join(dir, 'crew-scout.md'))));
 
 // user: settings objects from the user level; project: settings objects from the repo
