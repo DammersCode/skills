@@ -14,14 +14,16 @@ Settings changes, hooks and agent files apply to a running session. Only the fir
 
 Skip Part A only if the session check (C1) prints `part A complete: yes`. The model setting alone does not count: a user who set opusplan by hand has no deny rules and no agent files. If the check says no, run the steps it names.
 
+Update from crew 0.0.79 or older: Claude Code [turns the `/advisor` feature off in January 2027](https://code.claude.com/docs/en/advisor.md), so the advisor is now the agent file `brain.md`. In this order: redo A11, create `brain.md` (A5), run the brain call of A8, remove `advisorModel` from `~/.claude/settings.json`, and redo B1 in each CREW repo.
+
 Part A changes your user settings for every project: the default model becomes opusplan, and the built-in Explore agent runs on Haiku.
 
 JSON fragments: if `~/.claude/settings.json` does not exist, create it with `{}`. Put each fragment as a top-level key inside the outer braces. If the key exists, merge the entries into it.
 
 ### A1. Read the current docs
 
-- Do (Agent or you): read the Claude Code docs pages [settings](https://code.claude.com/docs/en/settings.md), [advisor](https://code.claude.com/docs/en/advisor.md), [subagents](https://code.claude.com/docs/en/sub-agents.md), [worktrees](https://code.claude.com/docs/en/worktrees.md), [permissions](https://code.claude.com/docs/en/permissions.md), [sandboxing](https://code.claude.com/docs/en/sandboxing.md), [auto mode](https://code.claude.com/docs/en/auto-mode-config.md) and [hooks](https://code.claude.com/docs/en/hooks.md).
-- Expect: these names in this file match the docs: `model`, `advisorModel`, `worktree.baseRef`, `permissions.deny`, `autoMode.environment`, the `sandbox` keys, the agent frontmatter fields, and the hook events `PreToolUse`, `PostToolUse`, `TaskCompleted` and `Stop`.
+- Do (Agent or you): read the Claude Code docs pages [settings](https://code.claude.com/docs/en/settings.md), [subagents](https://code.claude.com/docs/en/sub-agents.md), [worktrees](https://code.claude.com/docs/en/worktrees.md), [permissions](https://code.claude.com/docs/en/permissions.md), [sandboxing](https://code.claude.com/docs/en/sandboxing.md), [auto mode](https://code.claude.com/docs/en/auto-mode-config.md) and [hooks](https://code.claude.com/docs/en/hooks.md).
+- Expect: these names in this file match the docs: `model`, `worktree.baseRef`, `permissions.deny`, `autoMode.environment`, the `sandbox` keys, the agent frontmatter fields, and the hook events `PreToolUse`, `PostToolUse`, `TaskCompleted` and `Stop`.
 - If not: use the name from the docs, and open an issue in [DammersCode/skills](https://github.com/DammersCode/skills/issues).
 
 ### A2. Back up
@@ -43,7 +45,7 @@ pattern.md names model tiers only. This table maps each tier to a model. When mo
 | Tier | Model | Used by | Setting |
 | --- | --- | --- | --- |
 | strong | Opus 5.5 | planner (opusplan plan mode), inspector, prober, sidecar-complex | `model: opus` |
-| advisor | Fable 5.2 | advisor (BRAIN in pattern.md) | `advisorModel: fable` |
+| advisor | Fable 5.2 | brain, the advisor at the gates (BRAIN in pattern.md) | `model: fable` |
 | mid | Sonnet 5.5 | pilot execution (opusplan), sidecar, one-shot sketch | `model: sonnet` |
 | cheap | Haiku 5.5 | scouts (Explore), text-only sidecars (dispatch `sidecar` with `model: haiku`) | `model: haiku` |
 
@@ -52,15 +54,14 @@ pattern.md names model tiers only. This table maps each tier to a model. When mo
   ```json
   {
     "model": "opusplan",
-    "advisorModel": "fable",
     "worktree": { "baseRef": "head" }
   }
   ```
 
-  `opusplan` plans on Opus and executes on Sonnet. `baseRef: head` makes a sidecar worktree start from your current commit, not from the default branch. Fable 5.2 needs Claude Code v2.1.321 or later. Some plans bill Fable to usage credits: then `/model` shows "Requires usage credits" on the Fable row, and you accept once with `/model fable`. Then switch the session back with `/model opusplan`. The `advisorModel` setting stays `fable`. No setting caps the advisor calls, and the pattern sets no cap either: about 5 consults per task is a recommendation.
-- Expect: `/advisor` prints the Fable advisor, `/model` shows opusplan.
-- If not: update Claude Code (`claude update`). If the Fable row in `/model` is grayed out, or you use Bedrock, Vertex or Foundry, you have no Fable advisor. Setup goes on without it: CREW still runs, and each gate that needs a consult stops and asks you (pattern-plan.md GATES).
-- Optional: if a subagent without a `model` field must not inherit the pilot's model, set `CLAUDE_CODE_SUBAGENT_MODEL` (for example to `sonnet`) in the `env` block of the settings. The `model` field of an agent file wins over it.
+  `opusplan` plans on Opus and executes on Sonnet. `baseRef: head` makes a sidecar worktree start from your current commit, not from the default branch. Fable 5.2 needs Claude Code v2.1.321 or later. Some plans bill Fable to usage credits: then `/model` shows "Requires usage credits" on the Fable row, and you accept once with `/model fable`. Then switch the session back with `/model opusplan`. No setting caps the advisor calls, and the pattern sets no cap either: about 5 consults per task is a recommendation.
+- Expect: `/model` shows opusplan and a Fable row that is not grayed out.
+- If not: update Claude Code (`claude update`). If the Fable row in `/model` is grayed out, or you use Bedrock, Vertex or Foundry, you have no Fable advisor. Create the `brain` file anyway. CREW still runs, and each gate that needs a consult stops and asks you (pattern-plan.md GATES).
+- Optional: if a subagent without a `model` field must not inherit the pilot's model, set `CLAUDE_CODE_SUBAGENT_MODEL` (for example to `sonnet`) in the `env` block of the settings. The `model` field of an agent file wins over it. Do not set `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`: it overrides the agent files, and then every gate consult fails.
 
 ### A5. Agent files
 
@@ -79,24 +80,26 @@ pattern.md names model tiers only. This table maps each tier to a model. When mo
   Return PASS or ISSUES with concrete findings (file:line). Makes no code changes.
   ```
 
-  Create the other six files the same way:
+  Create the other seven files the same way:
 
   | File | model, effort | tools | Description and body |
   | --- | --- | --- | --- |
   | `Explore.md` (name `Explore`) | `haiku`, `low` | Read, Grep, Glob | "Read-only scout for one narrow lookup." Body: "Answer the query only. Return at most 25 lines, one finding per line with file:line. No summary." |
+  | `brain.md` | `fable`, `high` | Read, Grep, Glob | "Advisor for CREW gates. Invoke only for one consult question at gate G1, G2, G3 or G4, never for other work." Body: "First line: the exact model ID you run on, then `tier ok` if it is a Fable model, else `wrong tier`. Then answer the one question in the brief. Read the files it names before you answer. Decide, never write code. Return at most 10 lines: decision, reason, top risk, what would change the decision. If evidence is missing, name it; do not guess." |
   | `prober.md` | `opus`, `high` | Read, Grep, Glob, Write, Bash | "Behavior prober." Body: "Write and run throwaway tests only in .crew/scratch/ or a throwaway worktree. Never edit, stage or commit repo files. Write the full report to .crew/rounds/; return only must-fix + counts + the report path." |
   | `sidecar.md` | `sonnet`, `medium` | Read, Grep, Glob, Write, Edit, Bash | "Background fixer for one simple side finding." Body: "Fix only the finding in the brief, in the listed files. Report at most 10 lines: files, test output, deviations, commit hash." |
   | `sidecar-lite.md` | `sonnet`, `medium` | Read, Grep, Glob, Write, Edit | "Background fixer without Bash, for mode 3 on a machine without a sandbox." Body: same as `sidecar`, plus "You cannot run commands. The pilot runs the tests." |
   | `reviewer.md` | `opus`, `high` | Read, Grep, Glob, Write | "Reviewer for review rounds." Body: "Review the work against the brief. Write the full report only to .crew/rounds/. Return only must-fix + counts + the report path." |
   | `sidecar-complex.md` | `opus`, `high`, plus `isolation: worktree` | Read, Grep, Glob, Write, Edit, Bash | "Background fixer for a complex, multi-file or architectural finding, on its own branch." Body: same as `sidecar`. |
 
-- Expect: `/agents` lists all seven.
+- Expect: `/agents` lists all eight.
 - If not: check the file name, the `---` lines and the `name` field. If the `agents` folder is new, start a new session.
 
 Notes:
 
 - The `Explore` file replaces the built-in Explore agent on every project of the machine, so open questions never go to it (pattern.md SCOUT RULES). To limit it to CREW, name it `crew-scout` and dispatch scouts to that name.
-- The inspector has no Bash, Write or Edit, so the tool list enforces read-only. Running tests stays a pilot duty.
+- Claude Code can replace a blocked model with another one, and the pilot gets no notice. That is why the brain names its model in the first line: without `tier ok` the consult counts as failed (pattern-plan.md GATES). If you map the advisor tier to another model, change the model name in the body too.
+- The inspector and the brain have no Bash, Write or Edit, so the tool list enforces read-only. Running tests stays a pilot duty.
 - The prober's scratch-only rule is a prompt rule, not a tool limit. The pilot compares `git status` before and after each run (pattern.md, PROBER role).
 - Reviewers use `reviewer.md`: Bash and Edit are not in its tool list. Its limit to write only in `.crew/rounds/` is a prompt rule, so the pilot compares `git status` before and after each reviewer run, as for the prober. Reviewer brief: templates.md.
 - `sidecar-lite` has no Bash. The pilot dispatches it in mode 3 on a machine without a sandbox, where sidecars must not run shell commands.
@@ -166,8 +169,8 @@ Push and PR (pull request) need no ask rules. An ask rule on a push stalls mode 
 
 ### A8. Routing test
 
-- Do (You): in a session, send `Use the Explore agent to find where the main entry file of this repo is`, then `Use the inspector agent to review the last commit`.
-- Expect: `/tasks` lists both subagents with their model (Explore on Haiku, inspector on Opus), and `/usage` shows tokens for both models.
+- Do (You): in a session, send `Use the Explore agent to find where the main entry file of this repo is`, then `Use the inspector agent to review the last commit`, then `Use the brain agent for a gate G1 test question: which model do you run on?`.
+- Expect: `/tasks` lists the three subagents with their model (Explore on Haiku, inspector on Opus, brain on Fable), the brain answer starts with a `tier ok` line (`wrong tier` is correct without Fable access), and `/usage` shows tokens for all three models.
 - If not: check the `model` field of the agent file. Claude Code can show the requested model instead of the served one (Issue #43869), so the `/usage` numbers are the stronger signal.
 
 Run this test again after every Claude Code update or model change. Also run `/doctor` (Expect: no error lines), and make sure that CLAUDE.md, the agent files and the skills name no stale model, because sidecars inherit the project CLAUDE.md.
@@ -184,7 +187,7 @@ Optional: skip it to save tokens. The kanban board is its own skill, crew-board.
 
 ### A11. State helper
 
-- Do (Agent): copy the folder `tools/` from the installed skill folder, with its subfolder `improve/` (trigger table and one rubric per group), to `~/.claude/crew-tools/` (do it again after a skill update, and then also redo A10 and A12 and redo B1 in each CREW repo; the session check line `crew files` names what is outdated). Then run `node "$HOME/.claude/crew-tools/state.mjs" lines` in any repo.
+- Do (Agent): copy the folder `tools/` from the installed skill folder, with its subfolder `improve/` (trigger table and one rubric per group), to `~/.claude/crew-tools/` (do it again after a skill update, and then also redo A10 and A12 and redo B1 in each CREW repo; the session check names outdated copies and missing agent files). Then run `node "$HOME/.claude/crew-tools/state.mjs" lines` in any repo.
 - Expect: it prints `0/40`, or the line count of the current `.crew/state.md`.
 - If not: Node 18 or later is required. Check `node --version`.
 
@@ -291,7 +294,7 @@ Ask the user once per repo, before the first commit: "Track the shared CREW file
 The pilot runs this at every session start. Its result fills the picker line "environment ready for AFK: yes/no". It is read-only. It reads the deny rules, the ask rules and the sandbox from the user and project settings. It does not read managed settings.
 
 - Do (Agent, at every session start): in the repo root, run `node "$HOME/.claude/crew-tools/session-check.mjs"` (A11 installed it). The command works in Git Bash and in PowerShell.
-- Expect: five lines in a CREW repo, for example `deny 12, ask 0, secrets rule true, sandbox true`, `environment ready for AFK: yes`, `part A complete: yes (agent files 7/7)` `crew files: current` and `skill fit: done`.
+- Expect: five lines in a CREW repo, for example `deny 12, ask 0, secrets rule true, sandbox true`, `environment ready for AFK: yes`, `part A complete: yes (agent files 8/8)` `crew files: current` and `skill fit: done`.
 - If not: `secrets rule false` means no `Read(**/.env...)` deny rule exists (A7 step 1).  `(no Bash sidecars)` means no sandbox: mode 3 runs without Bash sidecars. `crew files` names copies that are missing or differ from the installed skill, and the step that fixes them (B1 for `.crew/`, A11 for `~/.claude/crew-tools/`). With tracked copies, a difference can mean that your installed skill is older than the repo: update the skill first, then redo B1.
 - Repos with browser tests: run the smallest browser test file once. A missing-browser error turns the line into "no (browser missing)". A browser download (for example `npx playwright install chromium`) runs only after the user's yes.
 
@@ -311,4 +314,4 @@ Run after the DONE-CHECKLIST passed. Goal: nothing of this task is left that nob
 ## Remove CREW
 
 - From a repo: delete the pattern (or the pointer line and `.crew/pattern.md`) from `CLAUDE.md` and the three hooks from `.claude/settings.json`, with "track" also the tracked files in `.crew/` and `.crew/.gitignore`, and commit. In each later session in that repo, the bootstrap line asks: reply that you accept a session without CREW.
-- From the machine: restore the backups from A2. The restore also removes settings that you changed after A2, so compare the files first. Then delete the A5 agent files in `~/.claude/agents/` (`inspector.md`, `prober.md`, `sidecar.md`, `sidecar-complex.md`, `sidecar-lite.md`, `reviewer.md`, `Explore.md`) unless the backup has a file of the same name, and delete the folders `~/.claude/crew-board/`, `~/.claude/crew-ui-compare/` and `~/.claude/crew-tools/` and the bootstrap line in `~/.claude/CLAUDE.md`. Last, delete the skill folders `~/.claude/skills/crew/`, `~/.claude/skills/crew-board/` and `~/.claude/skills/crew-ui-compare/`.
+- From the machine: restore the backups from A2. The restore also removes settings that you changed after A2, so compare the files first. Then delete the A5 agent files in `~/.claude/agents/` (`inspector.md`, `brain.md`, `prober.md`, `sidecar.md`, `sidecar-complex.md`, `sidecar-lite.md`, `reviewer.md`, `Explore.md`) unless the backup has a file of the same name, and delete the folders `~/.claude/crew-board/`, `~/.claude/crew-ui-compare/` and `~/.claude/crew-tools/` and the bootstrap line in `~/.claude/CLAUDE.md`. Last, delete the skill folders `~/.claude/skills/crew/`, `~/.claude/skills/crew-board/` and `~/.claude/skills/crew-ui-compare/`.

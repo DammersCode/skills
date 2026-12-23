@@ -5,11 +5,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const AGENT_FILES = ['inspector', 'prober', 'sidecar', 'sidecar-complex', 'sidecar-lite', 'reviewer', 'Explore'].map((n) => n + '.md');
-export const countAgents = (dir = path.join(os.homedir(), '.claude', 'agents')) => AGENT_FILES.filter((f) => fs.existsSync(path.join(dir, f)) || (f === 'Explore.md' && fs.existsSync(path.join(dir, 'crew-scout.md')))).length;
+export const AGENT_FILES = ['inspector', 'brain', 'prober', 'sidecar', 'sidecar-complex', 'sidecar-lite', 'reviewer', 'Explore'].map((n) => n + '.md');
+export const missingAgents = (dir = path.join(os.homedir(), '.claude', 'agents')) => AGENT_FILES.filter((f) => !fs.existsSync(path.join(dir, f)) && !(f === 'Explore.md' && fs.existsSync(path.join(dir, 'crew-scout.md'))));
 
 // user: settings objects from the user level; project: settings objects from the repo
-export function summarize({ user = [], project = [] }, agents = countAgents()) {
+export function summarize({ user = [], project = [] }, missing = missingAgents()) {
   let deny = 0, ask = 0, secretsRule = false, sandbox = false;
   for (const j of [...user, ...project]) {
     const rules = j.permissions?.deny || [];
@@ -17,14 +17,14 @@ export function summarize({ user = [], project = [] }, agents = countAgents()) {
     secretsRule ||= rules.some((r) => /^Read\(\*\*\/\.env/.test(r));
     sandbox ||= j.sandbox?.enabled === true;
   }
-  return { deny, ask, secretsRule, sandbox, agents, ready: secretsRule, partA: secretsRule && agents === AGENT_FILES.length };
+  return { deny, ask, secretsRule, sandbox, missing, ready: secretsRule, partA: secretsRule && !missing.length };
 }
 
 export function report(s) {
   return [
     `deny ${s.deny}, ask ${s.ask}, secrets rule ${s.secretsRule}, sandbox ${s.sandbox}`,
     `environment ready for AFK: ${s.ready ? 'yes' : 'no'}${s.sandbox ? '' : ' (no Bash sidecars; needs your explicit go)'}`,
-    `part A complete: ${s.partA ? 'yes' : 'no'} (agent files ${s.agents}/${AGENT_FILES.length})`,
+    `part A complete: ${s.partA ? 'yes' : 'no'} (agent files ${AGENT_FILES.length - s.missing.length}/${AGENT_FILES.length}${s.missing.length ? `, missing ${s.missing.join(', ')}: redo A5, then A8` : ''})`,
   ].join('\n');
 }
 

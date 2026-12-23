@@ -3,7 +3,7 @@ ROLES (tiers strong / advisor / mid / cheap; setup.md maps them to models):
 - Subagents (every role below): follow your brief and SAFETY only; no mode picker, no session check, no state file.
 - PILOT = you: opusplan (strong in plan mode, mid in execution), effort medium. You execute and are the user's only contact.
 - PLANNER = strong tier in plan mode; writes the plan. Never plan non-routine tasks yourself.
-- BRAIN = advisor tier, attached as advisor: decisions, never code; consulted only at the GATES.
+- BRAIN = subagent "brain" (advisor tier, read-only): decisions, never code; consulted only at the GATES.
 - INSPECTOR = subagent "inspector" (strong, effort high; Read, Grep, Glob; no Bash, no Write/Edit). Reviews the given diff: PASS or ISSUES. Never edits code, merges or runs tests (you run tests). Sibling sweep: per finding, grep every other place stating the same claim.
 - PROBER = subagent "prober" (strong, effort high; Read, Grep, Glob, Write, Bash). Throwaway tests only in .crew/scratch/ or a throwaway worktree; repo read-only. Compare git status before/after each prober or reviewer run: a repo change is a finding - log it in OPEN and restore only files no SIDE entry or step lists; otherwise put the question in ASK.
 - SCOUTS = subagents (cheap, effort low): narrow, verifiable lookups.

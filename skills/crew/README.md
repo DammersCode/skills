@@ -68,7 +68,7 @@ How to read the diagrams:
 ```mermaid
 flowchart LR
   U(["You"]) <-->|"talk"| P["Pilot<br/>your Claude Code session<br/>plans on the strong tier,<br/>works on the mid tier"]
-  P -->|"sends a gate question,<br/>gets an answer"| A["Advisor<br/>advisor tier, writes no code"]
+  P -->|"sends a gate question,<br/>gets an answer"| A["Advisor, the brain agent<br/>advisor tier, read-only"]
   P -->|"sends a lookup,<br/>gets file:line findings"| S["Scouts<br/>cheap tier"]
   P -->|"sends a fix brief,<br/>gets commits"| SC["Sidecars, background fixes<br/>mid, strong or cheap tier"]
   P -->|"sends a lane brief,<br/>gets a branch"| L["Lanes<br/>other sessions"]
@@ -87,7 +87,7 @@ The number of consults has no limit; about 5 per task is a recommendation. If a 
 | G1 plan gate | Before the plan locks, if the plan has a risk marker: a new dependency, more than 5 steps, changes across modules, a data migration, or an external or paid API. Otherwise the pilot writes a self-check line. | Every mode: you confirm the plan. | 1 consult or none |
 | G2 stuck gate | When the same error failed twice with the same fix approach. The pilot first tests 3 or more possible causes on a real run and attaches the output. | Mode 1: you. Modes 2 and 3: the pilot. | 1 consult |
 | G3 done gate | Before "done", if the plan locked again, G2 fired, or the inspector returned ISSUES. | Mode 1: you. Modes 2 and 3: the pilot. | 1 consult or none |
-| G4 decision gate | Before a costly, architectural, irreversible or security-relevant decision. | Modes 1 and 2: you. Mode 3: the pilot decides cost and architecture while advisor questions remain, and never runs an irreversible or security-relevant action. | 1 consult per plan step, for all its decisions |
+| G4 decision gate | Before a costly, architectural, irreversible or security-relevant decision. | Modes 1 and 2: you. Mode 3: the pilot decides cost and architecture with the advisor, and never runs an irreversible or security-relevant action. | 1 consult per plan step, for all its decisions |
 
 ## The three modes
 
@@ -126,7 +126,7 @@ flowchart TD
   E["Pilot works the plan<br/>step by step"]
   E -.->|"same error twice"| G2{{"G2 stuck gate<br/>advisor: root cause"}}
   G2 -.->|"new approach"| E
-  E -.->|"costly, architectural,<br/>irreversible or security"| G4{{"G4 decision gate<br/>advisor, then you<br/>mode 3: pilot while questions remain,<br/>never irreversible"}}
+  E -.->|"costly, architectural,<br/>irreversible or security"| G4{{"G4 decision gate<br/>advisor, then you<br/>mode 3: pilot with the advisor,<br/>never irreversible"}}
   G4 -.->|"decision"| E
   E --> I["Inspector<br/>reviews the diff"]
   I -.->|"ISSUES"| E
@@ -238,9 +238,9 @@ Setup shows every change as a diff first and applies it only after your yes. Det
 
 | When | Where | What changes |
 | --- | --- | --- |
-| Once per machine (Part A) | `~/.claude/settings.json` | `model: opusplan` (Opus plans, Sonnet works), `advisorModel: fable`, `worktree.baseRef: head`. A backup comes first (A2). |
+| Once per machine (Part A) | `~/.claude/settings.json` | `model: opusplan` (Opus plans, Sonnet works), `worktree.baseRef: head`. A backup comes first (A2). |
 | | `~/.claude/settings.json` | Deny rules that block reads of `.env`, keys, tokens and credentials (A7); mode 3 needs them. A sandbox on macOS, Linux and WSL2, needed for Bash sidecars in mode 3; never on native Windows, where Claude Code would not start. Optional: trust sentences for auto mode. |
-| | `~/.claude/agents/` | 7 agent files: inspector, prober, reviewer, sidecar, sidecar-complex, sidecar-lite, and Explore on the cheap tier (A5). |
+| | `~/.claude/agents/` | 8 agent files: brain (the advisor, on Fable), inspector, prober, reviewer, sidecar, sidecar-complex, sidecar-lite, and Explore on the cheap tier (A5). |
 | | `~/.claude/CLAUDE.md` | The bootstrap line: a session in a repo without CREW says so and asks you (A6). |
 | | `~/.claude/crew-tools/` | `session-check.mjs`, `state.mjs`, `guard.mjs`, `improve-select.mjs` and the rubrics (A11). Copy again after every skill update. |
 | | `~/.claude/crew-ui-compare/` | `ui-review.mjs` for the UI review (A12). Needed on any machine that works on a UI. |

@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { countAgents, freshness, report, skillFit, summarize } from '../../skills/crew/tools/session-check.mjs';
+import { missingAgents, freshness, report, skillFit, summarize } from '../../skills/crew/tools/session-check.mjs';
 
 const secrets = { permissions: { deny: ['Read(**/.env)', 'Read(**/*.pem)'] } };
-const check = (user, project = [], agents = 7) => summarize({ user, project }, agents);
+const check = (user, project = [], missing = []) => summarize({ user, project }, missing);
 
 describe('session check', () => {
   it('is ready with the secrets rule', () => {
@@ -37,22 +37,22 @@ describe('session check', () => {
 });
 
 describe('part A complete', () => {
-  it('needs the secrets rule and all seven agent files', () => {
+  it('needs the secrets rule and all eight agent files', () => {
     expect(check([secrets]).partA).toBe(true);
-    expect(check([secrets], [], 6).partA).toBe(false);
+    expect(check([secrets], [], ['brain.md']).partA).toBe(false);
     expect(check([]).partA).toBe(false);
   });
 
   it('reports the count in its own line', () => {
-    expect(report(check([secrets]))).toContain('part A complete: yes (agent files 7/7)');
-    expect(report(check([secrets], [], 2))).toContain('part A complete: no (agent files 2/7)');
+    expect(report(check([secrets]))).toContain('part A complete: yes (agent files 8/8)');
+    expect(report(check([secrets], [], ['brain.md']))).toContain('part A complete: no (agent files 7/8, missing brain.md: redo A5, then A8)');
   });
 
-  it('counts the agent files in a folder', () => {
+  it('names the agent files that a folder misses', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'crew-agents-'));
-    expect(countAgents(dir)).toBe(0);
-    for (const n of ['inspector.md', 'prober.md', 'Explore.md', 'other.md']) fs.writeFileSync(path.join(dir, n), 'x');
-    expect(countAgents(dir)).toBe(3);
+    expect(missingAgents(dir)).toHaveLength(8);
+    for (const n of ['inspector.md', 'prober.md', 'crew-scout.md', 'other.md']) fs.writeFileSync(path.join(dir, n), 'x');
+    expect(missingAgents(dir)).toEqual(['brain.md', 'sidecar.md', 'sidecar-complex.md', 'sidecar-lite.md', 'reviewer.md']);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });

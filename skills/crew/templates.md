@@ -101,12 +101,25 @@ The pilot appends this after each review round of a LOOP step.
 R<n> <date> must-fix <m> (regressions <r>, new <d>) commits <sha,...> report .crew/rounds/<n>-*.md
 ```
 
+## Consult brief
+
+The pilot sends this to the brain at a gate. The brain does not see the conversation, so everything that decides the question is in the brief or in a file that the brief names. The answer must start with a line that says "tier ok"; without it the consult failed.
+
+```
+Gate <G1|G2|G3|G4>. Question: <one question>.
+Task: <goal, success criteria and the user's constraints, or "TASK in .crew/state.md" once it is written>.
+Plan: <.crew/plan.md, or the full draft text if the file is missing or older than the draft>.
+Read first: <.crew/state.md if it exists, other files that decide the question>.
+Evidence: <G1: risk markers, and on a re-lock what changed since the last review | G2: the evidence block below | G3: each plan criterion with its check output, inspector results | G4: options with cost and impact>.
+```
+
 ## G2 evidence (in the consult question)
 
 The pilot collects this after the same error failed twice, before it asks the advisor.
 
 ```
 error: <signature>, reproduced with <command>
+tried: <the fix approach that failed twice, commit or file:line>
 H<1-n>: <possible cause> - probe <log line or test> - output "<decisive line>" - <confirmed|rejected|open>
 ```
 

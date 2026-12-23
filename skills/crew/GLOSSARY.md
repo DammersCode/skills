@@ -4,7 +4,7 @@ Every CREW term in one sentence. "Used in" links to the place that shows the ter
 
 | Term | Meaning | Used in |
 | --- | --- | --- |
-| Advisor | A separate model on the advisor tier (Fable) that answers one question at a gate and writes no code. | [README: who does what](README.md#who-does-what) |
+| Advisor | The read-only subagent `brain` on the advisor tier (Fable). It answers one question at a gate and writes no code. | [README: who does what](README.md#who-does-what) |
 | AFK | "Away from keyboard": mode 3, in which the pilot runs the confirmed plan alone, and stops with the open decision in ASK when a limit is reached or an irreversible or security-relevant action comes up. | [README: modes](README.md#the-three-modes) |
 | Agent file | A file `~/.claude/agents/<name>.md` that sets the model, the effort and the tools of one helper. | [setup.md A5](setup.md#a5-agent-files) |
 | API | An interface that code calls, such as a web service. | [pattern-plan.md](pattern-plan.md) (GATES, G1) |
