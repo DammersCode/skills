@@ -134,6 +134,20 @@ describe('no quiet way around the guard', () => {
     expect(open()).toEqual(['fewer-tests tests/a.test.ts']);
   });
 
+  it.each([
+    ['test/a.js', 'src/a.js', true],
+    ['foo_test.js', 'foo.js', true],
+    ['src/a.js', 'test/a.js', false],
+    ['tests/a.ts', 'tests/a.test.ts', false],
+    ['test/a.js', 'test/sub/a.js', false],
+  ])('move of a test from %s to %s is reported: %s', (from, to, reported) => {
+    put(from, "it('one', () => {});\n");
+    commit();
+    put(to, "it('one', () => {});\n");
+    fs.rmSync(path.join(dir, from));
+    expect(open()).toEqual(reported ? [`fewer-tests ${from}`] : []);
+  });
+
   it('shows findings in files that the repo ignores', () => {
     put('.crew/improve.json', '{ "ignore": ["^fixtures/"] }');
     put('fixtures/a.ts', '// @ts-ignore\n');

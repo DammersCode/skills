@@ -82,7 +82,9 @@ const HINT = {
 
 // In these languages the test runner finds a test by its file name, so a renamed file can drop out of the run.
 const NAMED_TESTS = [JS, PY, GO];
-const RUNNER_NAME = /\.(test|spec|test-d)\.[^/]+$|(^|\/)__tests__\/|(^|\/)test_[^/]*\.py$|_test\.(py|go)$/;
+const RUNNER_NAME = /\.(test|spec|test-d)\.[^/]+$|(^|\/)__tests__\/|(^|\/)test_[^/]*\.py$|_test\.(py|go|[mc]?[jt]sx?)$/;
+// 2: the runner finds the file by name, 1: only its folder says test, 0: neither
+const testRank = (name) => !NAMED_TESTS.some((l) => l.test(name)) || RUNNER_NAME.test(name) ? 2 : TEST_FILE.test(name) ? 1 : 0;
 
 const count = (list) => list.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map());
 
@@ -102,8 +104,18 @@ function testCases(f) {
     if (!isCase.test(l)) return [];
     return [(ATTRIBUTE.test(l) ? `${l.trim()} ${h[side].slice(i + 1).find((x) => x.trim() && !ATTRIBUTE.test(x))?.trim() ?? ''}` : l).trim()];
   }));
-  const lost = NAMED_TESTS.some((l) => l.test(f.name)) && !RUNNER_NAME.test(f.name) ? '(file name is not a test name) ' : '';
-  return { name: f.name, hunks: f.hunks, added: of('added').map((t) => lost + t), removed: of('removed').map((t) => lost + t) };
+  return { name: f.name, added: of('added'), removed: of('removed') };
+}
+
+// A moved test counts as kept only if the new file is at least as sure to run as the old one.
+function withoutMovedTests(files) {
+  const added = files.flatMap((f) => f.added.map((text) => ({ text, rank: testRank(f.name), file: f, used: false })));
+  const left = files.map((f) => ({ ...f, removed: f.removed.filter((text) => {
+    const match = added.find((a) => !a.used && a.text === text && a.rank >= testRank(f.name));
+    if (match) match.used = true;
+    return !match;
+  }) }));
+  return left.map((f, i) => ({ ...f, added: added.filter((a) => a.file === files[i] && !a.used) }));
 }
 
 // baseText(file) is the old content: an approval must not cover a second, later copy of the same line.
@@ -128,7 +140,7 @@ export function findWeakened(files, baseText = () => '') {
       for (const l of f.added) { const m = THRESHOLD.exec(l); if (m && old.get(m[1]) > Number(m[2])) hit('config', f.name, `${m[1]} ${old.get(m[1])} -> ${m[2]}`); }
     }
   }
-  for (const f of withoutMoves(files.map(testCases))) {
+  for (const f of withoutMovedTests(files.map(testCases))) {
     const fewer = f.removed.length - f.added.length;
     if (fewer > 0) hit('fewer-tests', f.name, `${fewer} fewer: ${f.removed.join(' ; ')}`);
   }
