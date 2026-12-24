@@ -53,3 +53,12 @@ Run for 0.0.71 (IMPROVE rule, 8 scenarios in `scenarios-improve.md`, 14 facts in
 | Short | 127 | 12, 11 |
 
 The short variant lost "fix lane with a test that fails before the fix" and the `ignore` key of `.crew/improve.json`, so the long text stays. A functional run on a scratch repo (a small change to a server file, a new warning, a new label) selected 7 of 15 groups, logged two track lines, and wrote one scoring brief and one report; no source file changed.
+
+Run for 0.0.82 (shorter wording, each rule in one place; same method, 3 Haiku runs per variant, one blind strict grader, all three scenario sets, max 75 per run):
+
+| Variant | `pattern.md` | `pattern-plan.md` | Runs | Mean |
+| --- | --- | --- | --- | --- |
+| 0.0.81 | 1,900 words | 2,399 words | 67, 65, 67 | 66.3 |
+| 0.0.82 | 1,635 words | 2,009 words | 67, 66, 66 | 66.3 |
+
+Before this run, a sentence-by-sentence comparison of both texts found 12 changes in meaning, and 45 more situations found one (GUARD at the end of a routine task). All are repaired. After the run, two sentences were made clearer: a push that the user named (S4), and which corrections become a lesson (S14). Both then passed in 3 of 3 runs; the full set was not run again.
